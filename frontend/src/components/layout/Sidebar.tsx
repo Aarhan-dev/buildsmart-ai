@@ -22,7 +22,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const menuItems = [
     { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard },
     { id: 'projects', label: 'Projects Hub', icon: FolderKanban },
-    { id: 'towers', label: 'Towers & Floors', icon: Building },
+    { id: 'project-settings', label: 'Project Settings & Revisions', icon: Settings },
+    { id: 'towers', label: 'Towers & Custom Floors', icon: Building },
     { id: 'inventory', label: 'Flats & Unit Matrix', icon: Building2 },
     { id: 'sales', label: 'Sales & Customers', icon: ShoppingBag },
     { id: 'tasks', label: 'Tasks & Milestones', icon: HardHat },
@@ -126,9 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile Drawer Overlay */}
       {isOpenMobile && (
         <div className="fixed inset-0 z-40 md:hidden flex">
-          {/* Backdrop */}
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm" onClick={onCloseMobile} />
-          {/* Drawer Panel */}
           <div className="relative w-72 max-w-[80vw] bg-slate-950 border-r border-slate-800 z-50 h-full shadow-2xl">
             {sidebarContent}
           </div>

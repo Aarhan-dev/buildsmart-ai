@@ -3,7 +3,7 @@ import {
   CompanyProfile, Project, Tower, Floor, Unit, Customer, PaymentRecord,
   Task, Milestone, Material, InventoryTransaction, Worker, Contractor,
   Vendor, Expense, DailyReport, Camera, Incident, DocumentItem, UnitStatus,
-  TeamMember, RoleType, User
+  TeamMember, RoleType, User, BudgetRevision, TimelineRevision, ProjectActivityLog, WorkforceLog
 } from '../types';
 import { authService } from '../services/authService';
 
@@ -133,6 +133,40 @@ interface BuilderDataContextType {
   addCustomField: (entity: 'project' | 'unit' | 'customer', name: string) => void;
   removeCustomField: (entity: 'project' | 'unit' | 'customer', name: string) => void;
 
+
+  // Revisions & Activity Audit Log
+  budgetRevisions: BudgetRevision[];
+  addBudgetRevision: (rev: Omit<BudgetRevision, 'id' | 'date' | 'user_name'>) => BudgetRevision;
+  timelineRevisions: TimelineRevision[];
+  addTimelineRevision: (rev: Omit<TimelineRevision, 'id' | 'date' | 'user_name'>) => TimelineRevision;
+  activityLogs: ProjectActivityLog[];
+  logActivity: (action: string, prevVal?: string, newVal?: string, details?: string, projectId?: string) => void;
+
+  // Workforce Deployment Logs
+  workforceLogs: WorkforceLog[];
+  addWorkforceLog: (w: Omit<WorkforceLog, 'id'>) => WorkforceLog;
+  deleteWorkforceLog: (id: string) => void;
+
+  // Flexible Floor & Unit Template Management
+  updateFloor: (id: string, updates: Partial<Floor>) => void;
+  deleteFloor: (id: string) => void;
+  applyFloorTemplateToRange: (options: {
+    projectId: string;
+    towerId: string;
+    startFloor: number;
+    endFloor: number;
+    unitTemplates: {
+      bhk: string;
+      unitType?: string;
+      carpetArea: number;
+      basePrice: number;
+      otherCharges: number;
+      facing?: string;
+      parking?: string;
+    }[];
+  }) => void;
+  duplicateFloorConfiguration: (sourceFloorId: string, targetFloorIds: string[]) => void;
+
   // Computed Metrics
   metrics: {
     totalProjects: number;
@@ -222,6 +256,10 @@ const BASE_KEYS = {
   CUSTOM_PROJ_FIELDS: 'custom_proj_fields',
   CUSTOM_UNIT_FIELDS: 'custom_unit_fields',
   CUSTOM_CUST_FIELDS: 'custom_cust_fields',
+  BUDGET_REVISIONS: 'budget_revisions',
+  TIMELINE_REVISIONS: 'timeline_revisions',
+  ACTIVITY_LOGS: 'activity_logs',
+  WORKFORCE_LOGS: 'workforce_logs',
 };
 
 export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -259,6 +297,10 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [customProjectFields, setCustomProjectFields] = useState<string[]>(() => getStoredForUser(userId, BASE_KEYS.CUSTOM_PROJ_FIELDS, []));
   const [customUnitFields, setCustomUnitFields] = useState<string[]>(() => getStoredForUser(userId, BASE_KEYS.CUSTOM_UNIT_FIELDS, []));
   const [customCustomerFields, setCustomCustomerFields] = useState<string[]>(() => getStoredForUser(userId, BASE_KEYS.CUSTOM_CUST_FIELDS, []));
+  const [budgetRevisions, setBudgetRevisions] = useState<BudgetRevision[]>(() => getStoredForUser(userId, BASE_KEYS.BUDGET_REVISIONS, []));
+  const [timelineRevisions, setTimelineRevisions] = useState<TimelineRevision[]>(() => getStoredForUser(userId, BASE_KEYS.TIMELINE_REVISIONS, []));
+  const [activityLogs, setActivityLogs] = useState<ProjectActivityLog[]>(() => getStoredForUser(userId, BASE_KEYS.ACTIVITY_LOGS, []));
+  const [workforceLogs, setWorkforceLogs] = useState<WorkforceLog[]>(() => getStoredForUser(userId, BASE_KEYS.WORKFORCE_LOGS, []));
 
   // When user changes (login/logout/switch), reload ALL data from that user's storage
   const setCurrentUser = useCallback((user: User | null) => {
@@ -294,6 +336,10 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setCustomProjectFields(getStoredForUser(uid, BASE_KEYS.CUSTOM_PROJ_FIELDS, []));
     setCustomUnitFields(getStoredForUser(uid, BASE_KEYS.CUSTOM_UNIT_FIELDS, []));
     setCustomCustomerFields(getStoredForUser(uid, BASE_KEYS.CUSTOM_CUST_FIELDS, []));
+    setBudgetRevisions(getStoredForUser(uid, BASE_KEYS.BUDGET_REVISIONS, []));
+    setTimelineRevisions(getStoredForUser(uid, BASE_KEYS.TIMELINE_REVISIONS, []));
+    setActivityLogs(getStoredForUser(uid, BASE_KEYS.ACTIVITY_LOGS, []));
+    setWorkforceLogs(getStoredForUser(uid, BASE_KEYS.WORKFORCE_LOGS, []));
   }, []);
 
   // Sync all state to user-keyed localStorage
@@ -321,6 +367,10 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.CUSTOM_PROJ_FIELDS, customProjectFields); }, [userId, customProjectFields]);
   useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.CUSTOM_UNIT_FIELDS, customUnitFields); }, [userId, customUnitFields]);
   useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.CUSTOM_CUST_FIELDS, customCustomerFields); }, [userId, customCustomerFields]);
+  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.BUDGET_REVISIONS, budgetRevisions); }, [userId, budgetRevisions]);
+  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.TIMELINE_REVISIONS, timelineRevisions); }, [userId, timelineRevisions]);
+  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.ACTIVITY_LOGS, activityLogs); }, [userId, activityLogs]);
+  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.WORKFORCE_LOGS, workforceLogs); }, [userId, workforceLogs]);
 
   const selectedProject = projects.find(p => p.id === selectedProjectId) || (projects.length > 0 ? projects[0] : null);
 
@@ -578,6 +628,196 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
   const updateIncidentStatus = (id: string, status: 'new' | 'acknowledged' | 'resolved') => setIncidents(prev => prev.map(i => i.id === id ? { ...i, status } : i));
 
+
+  // --- Activity Audit Logger ---
+  const logActivity = (action: string, prevVal?: string, newVal?: string, details?: string, projectId?: string) => {
+    const currentProjId = projectId || selectedProjectId || (projects[0] ? projects[0].id : 'global');
+    const newLog: ProjectActivityLog = {
+      id: `act_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+      project_id: currentProjId,
+      action,
+      previous_value: prevVal,
+      new_value: newVal,
+      details,
+      date: new Date().toISOString(),
+      user_name: currentUser?.full_name || 'Builder Admin'
+    };
+    setActivityLogs(prev => [newLog, ...prev]);
+  };
+
+  // --- Budget Revisions ---
+  const addBudgetRevision = (revData: Omit<BudgetRevision, 'id' | 'date' | 'user_name'>) => {
+    const newRev: BudgetRevision = {
+      ...revData,
+      id: `brev_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+      date: new Date().toISOString(),
+      user_name: currentUser?.full_name || 'Builder Admin'
+    };
+    setBudgetRevisions(prev => [newRev, ...prev]);
+    // Also update project current budget
+    setProjects(prev => prev.map(p => p.id === revData.project_id ? { ...p, budget: revData.new_amount } : p));
+    logActivity(
+      'Project Budget Revised',
+      `₹ ${revData.previous_amount.toLocaleString('en-IN')}`,
+      `₹ ${revData.new_amount.toLocaleString('en-IN')}`,
+      `Reason: ${revData.reason}`,
+      revData.project_id
+    );
+    return newRev;
+  };
+
+  // --- Timeline Revisions ---
+  const addTimelineRevision = (revData: Omit<TimelineRevision, 'id' | 'date' | 'user_name'>) => {
+    const newRev: TimelineRevision = {
+      ...revData,
+      id: `trev_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+      date: new Date().toISOString(),
+      user_name: currentUser?.full_name || 'Builder Admin'
+    };
+    setTimelineRevisions(prev => [newRev, ...prev]);
+    setProjects(prev => prev.map(p => {
+      if (p.id === revData.project_id) {
+        return {
+          ...p,
+          expected_end_date: revData.new_target_date,
+          start_date: revData.new_start_date || p.start_date
+        };
+      }
+      return p;
+    }));
+    logActivity(
+      'Target Completion Timeline Revised',
+      revData.previous_target_date,
+      revData.new_target_date,
+      `Reason: ${revData.reason}`,
+      revData.project_id
+    );
+    return newRev;
+  };
+
+  // --- Workforce Deployment Logs ---
+  const addWorkforceLog = (wData: Omit<WorkforceLog, 'id'>) => {
+    const newLog: WorkforceLog = {
+      ...wData,
+      id: `wlog_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`
+    };
+    setWorkforceLogs(prev => [newLog, ...prev]);
+    return newLog;
+  };
+  const deleteWorkforceLog = (id: string) => setWorkforceLogs(prev => prev.filter(w => w.id !== id));
+
+  // --- Floor CRUD & Template Application ---
+  const updateFloor = (id: string, updates: Partial<Floor>) => {
+    setFloors(prev => prev.map(f => f.id === id ? { ...f, ...updates } : f));
+  };
+  const deleteFloor = (id: string) => {
+    setFloors(prev => prev.filter(f => f.id !== id));
+    setUnits(prev => prev.filter(u => u.floor_id !== id));
+  };
+
+  const applyFloorTemplateToRange = (options: {
+    projectId: string;
+    towerId: string;
+    startFloor: number;
+    endFloor: number;
+    unitTemplates: {
+      bhk: string;
+      unitType?: string;
+      carpetArea: number;
+      basePrice: number;
+      otherCharges: number;
+      facing?: string;
+      parking?: string;
+    }[];
+  }) => {
+    const tower = towers.find(t => t.id === options.towerId);
+    const towerPrefix = tower?.name ? tower.name.replace(/[^A-Za-z0-9]/g, '').substring(0, 3).toUpperCase() : 'T';
+
+    // Remove existing units in this floor range for this tower
+    setUnits(prev => prev.filter(u => !(u.tower_id === options.towerId && u.floor_number >= options.startFloor && u.floor_number <= options.endFloor)));
+
+    const newUnits: Unit[] = [];
+    const newFloors: Floor[] = [];
+
+    for (let f = options.startFloor; f <= options.endFloor; f++) {
+      const floorId = `floor_${options.towerId}_${f}`;
+      newFloors.push({
+        id: floorId,
+        tower_id: options.towerId,
+        floor_number: f,
+        floor_name: `Floor ${f}`,
+        floor_type: 'Residential',
+        units_count: options.unitTemplates.length,
+        construction_progress: 0
+      });
+
+      options.unitTemplates.forEach((tmpl, idx) => {
+        const unitNumber = `${towerPrefix}-${f}${String(idx + 1).padStart(2, '0')}`;
+        newUnits.push({
+          id: `unit_${options.towerId}_${f}_${idx + 1}_${Date.now()}`,
+          project_id: options.projectId,
+          tower_id: options.towerId,
+          floor_id: floorId,
+          flat_no: unitNumber,
+          floor_number: f,
+          bhk: tmpl.bhk,
+          unit_type: tmpl.unitType || 'Residential',
+          carpet_area: tmpl.carpetArea,
+          built_up_area: Math.round(tmpl.carpetArea * 1.25),
+          super_built_up_area: Math.round(tmpl.carpetArea * 1.45),
+          facing: tmpl.facing || 'East',
+          parking: tmpl.parking || '1 Covered',
+          base_price: tmpl.basePrice,
+          other_charges: tmpl.otherCharges,
+          total_price: tmpl.basePrice + tmpl.otherCharges,
+          status: 'available',
+          created_at: new Date().toISOString()
+        });
+      });
+    }
+
+    setFloors(prev => [...prev.filter(fl => !(fl.tower_id === options.towerId && fl.floor_number >= options.startFloor && fl.floor_number <= options.endFloor)), ...newFloors]);
+    setUnits(prev => [...prev, ...newUnits]);
+    logActivity(
+      'Floor Template Applied',
+      `Floors ${options.startFloor}–${options.endFloor}`,
+      `${options.unitTemplates.length} units per floor (${options.unitTemplates.map(u => u.bhk).join(', ')})`,
+      `Applied to Tower ${tower?.name || options.towerId}`,
+      options.projectId
+    );
+  };
+
+  const duplicateFloorConfiguration = (sourceFloorId: string, targetFloorIds: string[]) => {
+    const sourceFloor = floors.find(f => f.id === sourceFloorId);
+    if (!sourceFloor) return;
+    const sourceUnits = units.filter(u => u.floor_id === sourceFloorId);
+    if (sourceUnits.length === 0) return;
+
+    targetFloorIds.forEach(targetId => {
+      const targetFloor = floors.find(f => f.id === targetId);
+      if (!targetFloor) return;
+      const tower = towers.find(t => t.id === targetFloor.tower_id);
+      const towerPrefix = tower?.name ? tower.name.replace(/[^A-Za-z0-9]/g, '').substring(0, 3).toUpperCase() : 'T';
+
+      // Remove existing units in target floor
+      setUnits(prev => prev.filter(u => u.floor_id !== targetId));
+
+      const duplicatedUnits: Unit[] = sourceUnits.map((u, idx) => ({
+        ...u,
+        id: `unit_${targetFloor.tower_id}_${targetFloor.floor_number}_${idx + 1}_${Date.now()}`,
+        floor_id: targetId,
+        floor_number: targetFloor.floor_number,
+        flat_no: `${towerPrefix}-${targetFloor.floor_number}${String(idx + 1).padStart(2, '0')}`,
+        status: 'available',
+        customer_id: undefined,
+        created_at: new Date().toISOString()
+      }));
+
+      setUnits(prev => [...prev, ...duplicatedUnits]);
+      updateFloor(targetId, { units_count: duplicatedUnits.length });
+    });
+  };
+
   // --- DYNAMIC METRICS ---
   const filteredUnits = selectedProjectId ? units.filter(u => u.project_id === selectedProjectId) : units;
   const filteredCustomers = selectedProjectId ? customers.filter(c => c.project_id === selectedProjectId) : customers;
@@ -634,6 +874,12 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       dailyReports, addDailyReport, documents, addDocument, updateDocument, deleteDocument,
       cameras, addCamera, deleteCamera, incidents, addIncident, updateIncidentStatus,
       customProjectFields, customUnitFields, customCustomerFields, addCustomField, removeCustomField,
+      budgetRevisions, addBudgetRevision,
+      timelineRevisions, addTimelineRevision,
+      activityLogs, logActivity,
+      workforceLogs, addWorkforceLog, deleteWorkforceLog,
+      updateFloor, deleteFloor,
+      applyFloorTemplateToRange, duplicateFloorConfiguration,
       metrics
     }}>
       {children}

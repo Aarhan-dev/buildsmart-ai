@@ -24,6 +24,13 @@ export type ProjectType =
   | 'Redevelopment';
 
 export interface Project {
+  status?: 'planning' | 'in_progress' | 'on_hold' | 'completed' | 'delayed';
+  original_budget?: number;
+  original_start_date?: string;
+  original_end_date?: string;
+  possession_date?: string;
+  rera_completion_date?: string;
+  category_budgets?: Record<string, number>;
   id: string;
   project_code: string;
   name: string;
@@ -46,6 +53,10 @@ export interface Project {
 }
 
 export interface Tower {
+  basement_floors?: number;
+  podium_floors?: number;
+  ground_floor?: boolean;
+  notes?: string;
   id: string;
   project_id: string;
   name: string; // e.g. "Tower A", "Building 1", "Wing B"
@@ -59,6 +70,7 @@ export interface Tower {
 }
 
 export interface Floor {
+  notes?: string;
   id: string;
   tower_id: string;
   floor_number: number; // e.g. 1, 2, 3...
@@ -71,6 +83,8 @@ export interface Floor {
 export type UnitStatus = 'available' | 'hold' | 'booked' | 'sold' | 'cancelled';
 
 export interface Unit {
+  unit_type?: string;
+  custom_notes?: string;
   id: string;
   project_id: string;
   tower_id: string;
@@ -210,13 +224,24 @@ export interface Contractor {
   category: string; // Civil, RCC, Electrical, Plumbing, Painting, Glazing, Waterproofing, HVAC
   contract_value: number;
   assigned_project_id: string;
+  assigned_tower_ids?: string[];
+  assigned_floors?: string;
   start_date?: string;
   end_date?: string;
+  status?: 'active' | 'completed' | 'on_hold' | 'terminated';
+  documents_count?: number;
   amount_paid: number;
   performance_rating?: number; // 1 to 5
+  notes?: string;
 }
 
 export interface Vendor {
+  purchase_value?: number;
+  amount_paid?: number;
+  pending_payment?: number;
+  materials_supplied?: string;
+  status?: 'active' | 'preferred' | 'inactive';
+  notes?: string;
   id: string;
   name: string;
   company: string;
@@ -344,6 +369,10 @@ export interface CustomField {
 export type RoleType = 'builder' | 'pm' | 'site_engineer' | 'contractor' | 'worker' | 'admin';
 
 export interface TeamMember {
+  assigned_tower_id?: string;
+  assigned_floor_or_package?: string;
+  specialization?: string;
+  department?: string;
   id: string;
   name: string;
   username?: string;
@@ -354,4 +383,54 @@ export interface TeamMember {
   status: 'active' | 'invited' | 'suspended';
   invited_at: string;
   joined_at?: string;
+}
+
+
+export interface BudgetRevision {
+  id: string;
+  project_id: string;
+  previous_amount: number;
+  new_amount: number;
+  reason: string;
+  date: string;
+  user_name: string;
+}
+
+export interface TimelineRevision {
+  id: string;
+  project_id: string;
+  previous_target_date: string;
+  new_target_date: string;
+  previous_start_date?: string;
+  new_start_date?: string;
+  reason: string;
+  date: string;
+  user_name: string;
+}
+
+export interface ProjectActivityLog {
+  id: string;
+  project_id: string;
+  action: string;
+  previous_value?: string;
+  new_value?: string;
+  details?: string;
+  date: string;
+  user_name: string;
+}
+
+export interface WorkforceLog {
+  id: string;
+  project_id: string;
+  contractor_id?: string;
+  category: string; // Skilled, Semi-skilled, Unskilled, Civil, Electrical, Plumbing, Carpentry, Painting, Custom
+  skill_type?: string;
+  workers_count: number;
+  tower_id?: string;
+  floor?: string;
+  shift: 'Day' | 'Night';
+  date: string;
+  labour_cost?: number;
+  status: 'present' | 'absent' | 'half_day';
+  notes?: string;
 }

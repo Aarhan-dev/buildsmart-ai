@@ -12,6 +12,7 @@ import { ProjectWizardModal } from './components/onboarding/ProjectWizardModal';
 import { AuthLandingPage } from './pages/AuthLandingPage';
 import { Dashboard } from './pages/Dashboard';
 import { ProjectsPage } from './pages/Projects';
+import { ProjectSettingsPage } from './pages/ProjectSettingsPage';
 import { TowersPage } from './pages/TowersPage';
 import { UnitInventoryPage } from './pages/UnitInventoryPage';
 import { SalesCustomersPage } from './pages/SalesCustomersPage';
@@ -80,7 +81,7 @@ const MainAppContent: React.FC = () => {
 
       {/* Main Workspace */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Sidebar (Desktop persistent + Mobile drawer) */}
+        {/* Sidebar */}
         <Sidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -104,6 +105,7 @@ const MainAppContent: React.FC = () => {
               onSelectProject={setActiveTab}
             />
           )}
+          {activeTab === 'project-settings' && <ProjectSettingsPage />}
           {activeTab === 'towers' && <TowersPage />}
           {activeTab === 'inventory' && <UnitInventoryPage />}
           {activeTab === 'sales' && <SalesCustomersPage />}
