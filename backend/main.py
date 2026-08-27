@@ -20,11 +20,13 @@ from backend.app.api.analytics_assistant import router as intelligence_router
 from backend.app.api.search_dashboard import router as dashboard_router
 
 # Initialize database schema
-Base.metadata.create_all(bind=engine)
+# Base.metadata.create_all(bind=engine)
 
 # Seed initial database records
-with SessionLocal() as db_session:
-    populate_seed_data(db_session)
+# Seed initial database records
+# Disabled temporarily because Supabase uses the existing UUID-based schema.
+# with SessionLocal() as db_session:
+#     populate_seed_data(db_session)
 
 app = FastAPI(
     title="BuildSmart AI API",

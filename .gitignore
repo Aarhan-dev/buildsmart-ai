@@ -24,3 +24,4 @@ yarn-error.log*
 backend/buildsmart.db
 backend/uploads/*
 !backend/uploads/.gitkeep
+backend/.env
