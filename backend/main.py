@@ -20,7 +20,7 @@ from backend.app.api.analytics_assistant import router as intelligence_router
 from backend.app.api.search_dashboard import router as dashboard_router
 
 # Initialize database schema
-# Base.metadata.create_all(bind=engine)
+Base.metadata.create_all(bind=engine)
 
 # Seed initial database records
 # Seed initial database records

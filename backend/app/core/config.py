@@ -4,7 +4,6 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-# Load backend/.env
 load_dotenv(BASE_DIR / ".env")
 
 UPLOAD_DIR = BASE_DIR / "uploads"
@@ -15,24 +14,26 @@ for sub in ["photos", "documents", "snapshots", "videos"]:
 
 
 class Settings:
-    PROJECT_NAME: str = "BuildSmart AI"
-    VERSION: str = "1.0.0"
-    API_V1_STR: str = "/api"
+    PROJECT_NAME = "BuildSmart AI"
+    VERSION = "1.0.0"
+    API_V1_STR = "/api"
 
-    SECRET_KEY: str = os.getenv(
+    SECRET_KEY = os.getenv(
         "SECRET_KEY",
-        "buildsmart-ai-production-super-secret-key-2026"
+        "buildsmart-ai-local-secret-change-me"
     )
 
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7
+    ALGORITHM = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7
 
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        f"sqlite:///{BASE_DIR}/buildsmart.db"
+    DATABASE_URL = os.getenv("DATABASE_URL")
+
+    UPLOAD_PATH = str(UPLOAD_DIR)
+
+
+if not Settings.DATABASE_URL:
+    raise RuntimeError(
+        "DATABASE_URL is missing. Make sure backend/.env exists."
     )
-
-    UPLOAD_PATH: str = str(UPLOAD_DIR)
-
 
 settings = Settings()
