@@ -6,6 +6,7 @@ import {
   TeamMember, RoleType, User, BudgetRevision, TimelineRevision, ProjectActivityLog, WorkforceLog
 } from '../types';
 import { authService } from '../services/authService';
+import { projectService } from '../services/projectService';
 
 interface BuilderDataContextType {
   // Auth & Current User
