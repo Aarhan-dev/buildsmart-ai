@@ -19,6 +19,7 @@ from backend.app.api.documents_reports import router as site_data_router
 from backend.app.api.ai_monitoring import router as ai_monitoring_router
 from backend.app.api.analytics_assistant import router as intelligence_router
 from backend.app.api.search_dashboard import router as dashboard_router
+from backend.app.api.workspace import router as workspace_router
 
 # Initialize database schema
 Base.metadata.create_all(bind=engine)
@@ -59,6 +60,7 @@ app.include_router(site_data_router, prefix=settings.API_V1_STR)
 app.include_router(ai_monitoring_router, prefix=settings.API_V1_STR)
 app.include_router(intelligence_router, prefix=settings.API_V1_STR)
 app.include_router(dashboard_router, prefix=settings.API_V1_STR)
+app.include_router(workspace_router, prefix=settings.API_V1_STR)
 
 @app.get("/")
 def root():

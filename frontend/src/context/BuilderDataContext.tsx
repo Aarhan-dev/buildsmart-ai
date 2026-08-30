@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { 
   CompanyProfile, Project, Tower, Floor, Unit, Customer, PaymentRecord,
   Task, Milestone, Material, InventoryTransaction, Worker, Contractor,
@@ -7,6 +7,7 @@ import {
 } from '../types';
 import { authService } from '../services/authService';
 import { projectService } from '../services/projectService';
+import { workspaceService, WorkspaceData } from '../services/workspaceService';
 
 interface BuilderDataContextType {
   // Auth & Current User
@@ -273,6 +274,12 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const userId = currentUser?.id;
 
+  // Cloud workspace synchronization
+  const cloudLoadedForUser = useRef<string | number | null>(null);
+  const cloudSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loadingCloudWorkspace = useRef(false);
+
+
   // All state initialized from user-keyed storage
   const [company, setCompany] = useState<CompanyProfile | null>(() => getStoredForUser(userId, BASE_KEYS.COMPANY, null));
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>(() => getStoredForUser(userId, BASE_KEYS.TEAM, []));
@@ -343,41 +350,179 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setWorkforceLogs(getStoredForUser(uid, BASE_KEYS.WORKFORCE_LOGS, []));
   }, []);
 
-  // Sync all state to user-keyed localStorage
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.COMPANY, company); }, [userId, company]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.TEAM, teamMembers); }, [userId, teamMembers]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.BUDGET_CATEGORIES, budgetCategories); }, [userId, budgetCategories]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.PROJECTS, projects); }, [userId, projects]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.SELECTED_PROJECT, selectedProjectId); }, [userId, selectedProjectId]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.TOWERS, towers); }, [userId, towers]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.FLOORS, floors); }, [userId, floors]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.UNITS, units); }, [userId, units]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.CUSTOMERS, customers); }, [userId, customers]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.PAYMENTS, payments); }, [userId, payments]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.TASKS, tasks); }, [userId, tasks]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.MILESTONES, milestones); }, [userId, milestones]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.MATERIALS, materials); }, [userId, materials]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.WORKERS, workers); }, [userId, workers]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.CONTRACTORS, contractors); }, [userId, contractors]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.VENDORS, vendors); }, [userId, vendors]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.EXPENSES, expenses); }, [userId, expenses]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.DAILY_REPORTS, dailyReports); }, [userId, dailyReports]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.DOCUMENTS, documents); }, [userId, documents]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.CAMERAS, cameras); }, [userId, cameras]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.INCIDENTS, incidents); }, [userId, incidents]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.CUSTOM_PROJ_FIELDS, customProjectFields); }, [userId, customProjectFields]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.CUSTOM_UNIT_FIELDS, customUnitFields); }, [userId, customUnitFields]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.CUSTOM_CUST_FIELDS, customCustomerFields); }, [userId, customCustomerFields]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.BUDGET_REVISIONS, budgetRevisions); }, [userId, budgetRevisions]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.TIMELINE_REVISIONS, timelineRevisions); }, [userId, timelineRevisions]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.ACTIVITY_LOGS, activityLogs); }, [userId, activityLogs]);
-  useEffect(() => { if (userId) saveForUser(userId, BASE_KEYS.WORKFORCE_LOGS, workforceLogs); }, [userId, workforceLogs]);
+  // Cloud workspace synchronization
+  const buildWorkspaceData = useCallback((): WorkspaceData => ({
+    company,
+    team: teamMembers,
+    budget_categories: budgetCategories,
+    projects,
+    selected_project_id: selectedProjectId,
+    towers,
+    floors,
+    units,
+    customers,
+    payments,
+    tasks,
+    milestones,
+    materials,
+    workers,
+    contractors,
+    vendors,
+    expenses,
+    daily_reports: dailyReports,
+    documents,
+    cameras,
+    incidents,
+    custom_proj_fields: customProjectFields,
+    custom_unit_fields: customUnitFields,
+    custom_cust_fields: customCustomerFields,
+    budget_revisions: budgetRevisions,
+    timeline_revisions: timelineRevisions,
+    activity_logs: activityLogs,
+    workforce_logs: workforceLogs,
+  }), [
+    company, teamMembers, budgetCategories, projects, selectedProjectId,
+    towers, floors, units, customers, payments, tasks, milestones,
+    materials, workers, contractors, vendors, expenses, dailyReports,
+    documents, cameras, incidents, customProjectFields, customUnitFields,
+    customCustomerFields, budgetRevisions, timelineRevisions,
+    activityLogs, workforceLogs,
+  ]);
+
+  // Load cloud workspace after login
+  useEffect(() => {
+    if (!userId) {
+      cloudLoadedForUser.current = null;
+      return;
+    }
+
+    const uid = String(userId);
+
+    if (cloudLoadedForUser.current === uid) return;
+
+    let cancelled = false;
+
+    const loadCloudWorkspace = async () => {
+      loadingCloudWorkspace.current = true;
+
+      try {
+        const data = await workspaceService.load();
+
+        if (cancelled) return;
+
+        if (Object.keys(data).length > 0) {
+          if (data.company !== undefined) setCompany(data.company);
+          if (data.team !== undefined) setTeamMembers(data.team);
+          if (data.budget_categories !== undefined) setBudgetCategories(data.budget_categories);
+          if (data.projects !== undefined) setProjects(data.projects);
+          if (data.selected_project_id !== undefined) setSelectedProjectId(data.selected_project_id);
+          if (data.towers !== undefined) setTowers(data.towers);
+          if (data.floors !== undefined) setFloors(data.floors);
+          if (data.units !== undefined) setUnits(data.units);
+          if (data.customers !== undefined) setCustomers(data.customers);
+          if (data.payments !== undefined) setPayments(data.payments);
+          if (data.tasks !== undefined) setTasks(data.tasks);
+          if (data.milestones !== undefined) setMilestones(data.milestones);
+          if (data.materials !== undefined) setMaterials(data.materials);
+          if (data.workers !== undefined) setWorkers(data.workers);
+          if (data.contractors !== undefined) setContractors(data.contractors);
+          if (data.vendors !== undefined) setVendors(data.vendors);
+          if (data.expenses !== undefined) setExpenses(data.expenses);
+          if (data.daily_reports !== undefined) setDailyReports(data.daily_reports);
+          if (data.documents !== undefined) setDocuments(data.documents);
+          if (data.cameras !== undefined) setCameras(data.cameras);
+          if (data.incidents !== undefined) setIncidents(data.incidents);
+          if (data.custom_proj_fields !== undefined) setCustomProjectFields(data.custom_proj_fields);
+          if (data.custom_unit_fields !== undefined) setCustomUnitFields(data.custom_unit_fields);
+          if (data.custom_cust_fields !== undefined) setCustomCustomerFields(data.custom_cust_fields);
+          if (data.budget_revisions !== undefined) setBudgetRevisions(data.budget_revisions);
+          if (data.timeline_revisions !== undefined) setTimelineRevisions(data.timeline_revisions);
+          if (data.activity_logs !== undefined) setActivityLogs(data.activity_logs);
+          if (data.workforce_logs !== undefined) setWorkforceLogs(data.workforce_logs);
+        }
+
+        cloudLoadedForUser.current = uid;
+      } catch (error) {
+        console.error("Failed to load cloud workspace:", error);
+      } finally {
+        loadingCloudWorkspace.current = false;
+      }
+    };
+
+    loadCloudWorkspace();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // Save workspace to Supabase/PostgreSQL
+  useEffect(() => {
+    if (!userId) return;
+
+    const uid = String(userId);
+
+    if (cloudLoadedForUser.current !== uid) return;
+    if (loadingCloudWorkspace.current) return;
+
+    if (cloudSaveTimer.current) {
+      clearTimeout(cloudSaveTimer.current);
+    }
+
+    cloudSaveTimer.current = setTimeout(() => {
+      workspaceService.save(buildWorkspaceData()).catch((error: unknown) => {
+        console.error("Failed to save cloud workspace:", error);
+      });
+    }, 700);
+
+    return () => {
+      if (cloudSaveTimer.current) {
+        clearTimeout(cloudSaveTimer.current);
+      }
+    };
+  }, [userId, buildWorkspaceData]);
 
   const selectedProject = projects.find(p => p.id === selectedProjectId) || (projects.length > 0 ? projects[0] : null);
 
   const logout = () => {
+    if (cloudSaveTimer.current) {
+      clearTimeout(cloudSaveTimer.current);
+    }
+
+    cloudLoadedForUser.current = null;
+    loadingCloudWorkspace.current = false;
+
     authService.signOut();
     setCurrentUserState(null);
+
+    setCompany(null);
+    setTeamMembers([]);
+    setBudgetCategories(DEFAULT_BUDGET_CATEGORIES);
+    setProjects([]);
+    setSelectedProjectId(null);
+    setTowers([]);
+    setFloors([]);
+    setUnits([]);
+    setCustomers([]);
+    setPayments([]);
+    setTasks([]);
+    setMilestones([]);
+    setMaterials([]);
+    setWorkers([]);
+    setContractors([]);
+    setVendors([]);
+    setExpenses([]);
+    setDailyReports([]);
+    setDocuments([]);
+    setCameras([]);
+    setIncidents([]);
+    setCustomProjectFields([]);
+    setCustomUnitFields([]);
+    setCustomCustomerFields([]);
+    setBudgetRevisions([]);
+    setTimelineRevisions([]);
+    setActivityLogs([]);
+    setWorkforceLogs([]);
   };
 
   const saveCompanyProfile = (profile: CompanyProfile) => setCompany(profile);
