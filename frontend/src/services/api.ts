@@ -1,12 +1,17 @@
 import axios from 'axios';
 
-const getBaseURL = () => {
+const getBaseURL = (): string => {
+  // If explicitly configured in environment (Vercel / .env.local)
+  if (import.meta.env.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL;
+  }
+
   // Production: Vercel frontend → Render backend
-  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
     return 'https://buildsmart-ai-miu0.onrender.com/api';
   }
 
-  // Local development
+  // Local development fallback
   return 'http://localhost:8000/api';
 };
 
@@ -31,7 +36,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      if (!window.location.pathname.includes('/login')) {
+      if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
         localStorage.removeItem('buildsmart_token');
         localStorage.removeItem('buildsmart_user');
       }

@@ -1,8 +1,10 @@
 import json
 import uuid
+import os
+import shutil
 from typing import List, Optional
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, Body
+from fastapi import APIRouter, Depends, HTTPException, Body, UploadFile, File
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.core.security import get_current_user
@@ -118,6 +120,148 @@ def process_stream_frame(
         
     db.commit()
     return result
+
+
+@router.post("/analyze-image/{camera_id}")
+async def analyze_image(
+    camera_id: int,
+    image: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    """
+    Analyze an uploaded construction-site image using the trained YOLO PPE model.
+    """
+
+    camera = db.query(Camera).filter(Camera.id == camera_id).first()
+
+    if not camera:
+        raise HTTPException(
+            status_code=404,
+            detail="Camera not found"
+        )
+
+    zones = (
+        db.query(RestrictedZone)
+        .filter(
+            RestrictedZone.camera_id == camera_id,
+            RestrictedZone.is_active == True
+        )
+        .all()
+    )
+
+    formatted_zones = []
+
+    for z in zones:
+        try:
+            poly = json.loads(z.polygon_coords)
+
+            formatted_zones.append({
+                "name": z.zone_name,
+                "severity": z.severity,
+                "polygon": poly
+            })
+
+        except Exception:
+            continue
+
+    upload_dir = "backend/uploads/ai_monitoring"
+    os.makedirs(upload_dir, exist_ok=True)
+
+    safe_filename = os.path.basename(image.filename or "frame.jpg")
+
+    file_path = os.path.join(
+        upload_dir,
+        f"{uuid.uuid4().hex}_{safe_filename}"
+    )
+
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(image.file, buffer)
+
+    try:
+
+        result = AIVisionEngine.analyze_image(
+            image_path=file_path,
+            camera_id=camera_id,
+            restricted_zones=formatted_zones
+        )
+
+        for detection in result.get("detections", []):
+
+            ai_detection = AIDetection(
+                camera_id=camera_id,
+                timestamp=datetime.utcnow(),
+                frame_image_url=file_path,
+                worker_track_id=detection["worker_track_id"],
+                bbox=json.dumps(detection["bbox"]),
+                has_helmet=detection["has_helmet"],
+                has_vest=detection["has_vest"],
+                has_gloves=detection["has_gloves"],
+                has_boots=detection["has_boots"],
+                in_restricted_zone=detection["in_restricted_zone"],
+                confidence=detection["confidence"]
+            )
+
+            db.add(ai_detection)
+
+        for violation in result.get("violations", []):
+
+            inc_code = (
+                f"INC-{datetime.utcnow().strftime('%Y%m%d')}-"
+                f"{uuid.uuid4().hex[:4].upper()}"
+            )
+
+            incident = Incident(
+                incident_code=inc_code,
+                project_id=camera.project_id,
+                camera_id=camera.id,
+                type=violation["type"],
+                severity=violation["severity"],
+                timestamp=datetime.utcnow().strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                snapshot_url=file_path,
+                description=violation["description"],
+                status="new",
+                assigned_to="Lead Safety Supervisor"
+            )
+
+            db.add(incident)
+
+            notification = Notification(
+                project_id=camera.project_id,
+                title=(
+                    "AI Safety Violation: "
+                    f"{violation['type'].replace('_', ' ').title()}"
+                ),
+                message=violation["description"],
+                type="safety_violation",
+                priority=(
+                    "high"
+                    if violation["severity"] in ["high", "critical"]
+                    else "medium"
+                ),
+                is_read=False
+            )
+
+            db.add(notification)
+
+        db.commit()
+
+        return {
+            "success": True,
+            "filename": safe_filename,
+            **result
+        }
+
+    except Exception as e:
+
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"AI image analysis failed: {str(e)}"
+        )
 
 @router.get("/incidents", response_model=List[IncidentResponse])
 def list_incidents(project_id: Optional[int] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):

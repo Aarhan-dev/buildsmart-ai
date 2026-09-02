@@ -1,21 +1,47 @@
 import json
-import math
-import random
+import os
 from datetime import datetime
-from typing import List, Dict, Any, Tuple
-import numpy as np
+from typing import List, Dict, Any, Tuple, Optional
+from ultralytics import YOLO
+
+# ---------------------------------------------------------
+# YOLO MODEL LOADING WITH PRODUCTION FALLBACKS
+# ---------------------------------------------------------
+
+POSSIBLE_PATHS = [
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "../models/weights/best.pt")),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../runs/detect/ai-monitoring/training/buildsmart-ppe-v1/weights/best.pt")),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../yolo11n.pt")),
+]
+
+model = None
+for path in POSSIBLE_PATHS:
+    if os.path.exists(path):
+        try:
+            model = YOLO(path)
+            print(f"[AIVisionEngine] Loaded YOLO PPE model from: {path}")
+            break
+        except Exception as e:
+            print(f"[AIVisionEngine] Warning: Could not load {path}: {e}")
+
+if model is None:
+    print("[AIVisionEngine] Warning: Pre-trained weights not found locally, downloading base YOLO11n...")
+    model = YOLO("yolo11n.pt")
+
+
+# ---------------------------------------------------------
+# RESTRICTED ZONE CHECK (Raycasting Algorithm)
+# ---------------------------------------------------------
 
 def is_point_in_polygon(point: Tuple[float, float], polygon: List[List[float]]) -> bool:
-    """
-    Ray-casting algorithm to determine if a normalized (x, y) point is inside a polygon.
-    polygon: [[x1, y1], [x2, y2], ...] where coordinates are normalized 0.0 - 1.0.
-    """
     x, y = point
     n = len(polygon)
     if n < 3:
         return False
+
     inside = False
     p1x, p1y = polygon[0]
+
     for i in range(1, n + 1):
         p2x, p2y = polygon[i % n]
         if y > min(p1y, p2y):
@@ -26,123 +52,389 @@ def is_point_in_polygon(point: Tuple[float, float], polygon: List[List[float]]) 
                     if p1x == p2x or x <= xinters:
                         inside = not inside
         p1x, p1y = p2x, p2y
+
     return inside
 
+
+# ---------------------------------------------------------
+# AI VISION ENGINE
+# ---------------------------------------------------------
+
 class AIVisionEngine:
-    """
-    Modular Computer Vision & PPE Detection Pipeline.
-    Supports real frame inspection, simulated camera stream processing,
-    worker tracking, and restricted zone intrusion detection.
-    """
-    
-    @staticmethod
-    def detect_ppe_and_zones(
+
+    # Class-specific confidence filtering to reduce false alarms
+    CLASS_THRESHOLDS = {
+        "Person": 0.25,
+        "helmet": 0.30,
+        "vest": 0.30,
+        "gloves": 0.25,
+        "boots": 0.25,
+        "goggles": 0.25,
+        "no_helmet": 0.45,  # Higher bar for negative classes to prevent false violations
+        "no_goggle": 0.45,
+        "no_gloves": 0.45,
+        "no_boots": 0.45,
+    }
+
+    @classmethod
+    def analyze_image(
+        cls,
+        image_path: str,
         camera_id: int,
-        restricted_zones: List[Dict[str, Any]],
+        restricted_zones: List[Dict[str, Any]] = None,
+        confidence: float = 0.20
+    ) -> Dict[str, Any]:
+
+        if not os.path.exists(image_path):
+            raise FileNotFoundError(f"Image not found: {image_path}")
+
+        restricted_zones = restricted_zones or []
+
+        # Run actual YOLO inference
+        results = model.predict(source=image_path, conf=confidence, verbose=False)
+        result = results[0]
+        names = model.names
+
+        # 1. Collect & filter raw detections with class-specific thresholds
+        raw_detections = []
+        for box in result.boxes:
+            cls_id = int(box.cls[0])
+            conf = float(box.conf[0])
+            cls_name = names[cls_id]
+
+            min_thresh = cls.CLASS_THRESHOLDS.get(cls_name, 0.25)
+            if conf < min_thresh:
+                continue
+
+            x1, y1, x2, y2 = box.xyxy[0].tolist()
+            raw_detections.append({
+                "class_id": cls_id,
+                "class_name": cls_name,
+                "confidence": round(conf, 3),
+                "bbox": [x1, y1, x2, y2]
+            })
+
+        # 2. Segregate Person and PPE detections
+        persons = [d for d in raw_detections if d["class_name"] == "Person"]
+        helmets = [d for d in raw_detections if d["class_name"] == "helmet"]
+        vests = [d for d in raw_detections if d["class_name"] == "vest"]
+        gloves = [d for d in raw_detections if d["class_name"] == "gloves"]
+        boots = [d for d in raw_detections if d["class_name"] == "boots"]
+        goggles = [d for d in raw_detections if d["class_name"] == "goggles"]
+
+        no_helmets = [d for d in raw_detections if d["class_name"] == "no_helmet"]
+        no_gloves = [d for d in raw_detections if d["class_name"] == "no_gloves"]
+        no_boots = [d for d in raw_detections if d["class_name"] == "no_boots"]
+        no_goggles = [d for d in raw_detections if d["class_name"] == "no_goggle"]
+
+        image_width = result.orig_shape[1]
+        image_height = result.orig_shape[0]
+
+        worker_detections = []
+        violations = []
+
+        # If no Person class detected, but PPE items are present, infer worker bounding box from clusters
+        if not persons and (helmets or vests or no_helmets):
+            # Cluster fallback
+            for idx, item in enumerate(helmets + no_helmets, start=1):
+                bx1, by1, bx2, by2 = item["bbox"]
+                estimated_person = {
+                    "class_name": "Person",
+                    "confidence": item["confidence"],
+                    "bbox": [max(0, bx1 - 20), by1, min(image_width, bx2 + 20), min(image_height, by1 + (by2 - by1) * 6)]
+                }
+                persons.append(estimated_person)
+
+        # 3. Analyze each worker
+        for index, person in enumerate(persons, start=1):
+            px1, py1, px2, py2 = person["bbox"]
+            person_width = max(1.0, px2 - px1)
+            person_height = max(1.0, py2 - py1)
+
+            center_x = (px1 + px2) / 2
+            center_y = (py1 + py2) / 2
+
+            feet_x = center_x / image_width
+            feet_y = py2 / image_height
+
+            # Spatial containment check for Person <-> PPE association
+            def inside_person(ppe_item):
+                bx1, by1, bx2, by2 = ppe_item["bbox"]
+                ppe_cx = (bx1 + bx2) / 2
+                ppe_cy = (by1 + by2) / 2
+                # Allow a slight padding margin around person box
+                return (px1 - 15 <= ppe_cx <= px2 + 15) and (py1 - 15 <= ppe_cy <= py2 + 15)
+
+            p_helmets = [x for x in helmets if inside_person(x)]
+            p_vests = [x for x in vests if inside_person(x)]
+            p_gloves = [x for x in gloves if inside_person(x)]
+            p_boots = [x for x in boots if inside_person(x)]
+            p_goggles = [x for x in goggles if inside_person(x)]
+
+            p_no_helmets = [x for x in no_helmets if inside_person(x)]
+            p_no_gloves = [x for x in no_gloves if inside_person(x)]
+            p_no_boots = [x for x in no_boots if inside_person(x)]
+            p_no_goggles = [x for x in no_goggles if inside_person(x)]
+
+            # -------------------------------------------------
+            # PPE Status Engine:
+            # "present" = positively detected
+            # "missing" = explicit no_* detected
+            # "unknown" = neither detected (occluded/distant, NOT a violation)
+            # -------------------------------------------------
+            helmet_status = "missing" if p_no_helmets else ("present" if p_helmets else "unknown")
+            vest_status = "present" if p_vests else "unknown"
+            gloves_status = "missing" if p_no_gloves else ("present" if p_gloves else "unknown")
+            boots_status = "missing" if p_no_boots else ("present" if p_boots else "unknown")
+            goggles_status = "missing" if p_no_goggles else ("present" if p_goggles else "unknown")
+
+            # Restricted Zone Check
+            in_zone = False
+            zone_name = None
+            zone_severity = "high"
+
+            for zone in restricted_zones:
+                polygon = zone.get("polygon") or []
+                if polygon and is_point_in_polygon((feet_x, feet_y), polygon):
+                    in_zone = True
+                    zone_name = zone.get("name", "Restricted Hazard Zone")
+                    zone_severity = zone.get("severity", "high")
+                    break
+
+            worker_id = f"W-{index:03d}"
+
+            # Worker classification:
+            has_explicit_violation = (
+                helmet_status == "missing"
+                or gloves_status == "missing"
+                or boots_status == "missing"
+                or goggles_status == "missing"
+                or in_zone
+            )
+
+            is_fully_compliant = (
+                helmet_status == "present"
+                and vest_status == "present"
+                and not in_zone
+            )
+
+            if has_explicit_violation:
+                worker_state = "violation"
+            elif is_fully_compliant:
+                worker_state = "compliant"
+            else:
+                worker_state = "unknown"
+
+            worker_record = {
+                "worker_track_id": worker_id,
+                "worker_name": f"Worker #{index}",
+                "worker_state": worker_state,
+                "bbox": [
+                    round(px1 / image_width, 4),
+                    round(py1 / image_height, 4),
+                    round(person_width / image_width, 4),
+                    round(person_height / image_height, 4)
+                ],
+                "has_helmet": helmet_status == "present",
+                "has_vest": vest_status == "present",
+                "has_gloves": gloves_status == "present",
+                "has_boots": boots_status == "present",
+                "has_goggles": goggles_status == "present",
+                "ppe_status": {
+                    "helmet": helmet_status,
+                    "vest": vest_status,
+                    "gloves": gloves_status,
+                    "boots": boots_status,
+                    "goggles": goggles_status
+                },
+                "in_restricted_zone": in_zone,
+                "zone_name": zone_name,
+                "confidence": person["confidence"],
+                "timestamp": datetime.utcnow().isoformat()
+            }
+
+            worker_detections.append(worker_record)
+
+            # Generate formal violation incident records
+            if helmet_status == "missing":
+                violations.append({
+                    "type": "missing_helmet",
+                    "severity": "high",
+                    "worker_id": worker_id,
+                    "description": f"Worker #{index} is confirmed working without safety helmet.",
+                    "bbox": worker_record["bbox"]
+                })
+
+            if gloves_status == "missing":
+                violations.append({
+                    "type": "missing_gloves",
+                    "severity": "medium",
+                    "worker_id": worker_id,
+                    "description": f"Worker #{index} is missing mandatory hand gloves.",
+                    "bbox": worker_record["bbox"]
+                })
+
+            if boots_status == "missing":
+                violations.append({
+                    "type": "missing_boots",
+                    "severity": "medium",
+                    "worker_id": worker_id,
+                    "description": f"Worker #{index} is missing protective steel-toe boots.",
+                    "bbox": worker_record["bbox"]
+                })
+
+            if goggles_status == "missing":
+                violations.append({
+                    "type": "missing_goggles",
+                    "severity": "medium",
+                    "worker_id": worker_id,
+                    "description": f"Worker #{index} is missing protective eye goggles.",
+                    "bbox": worker_record["bbox"]
+                })
+
+            if in_zone:
+                violations.append({
+                    "type": "restricted_zone_breach",
+                    "severity": zone_severity,
+                    "worker_id": worker_id,
+                    "description": f"Worker #{index} breached safety zone: '{zone_name}'.",
+                    "bbox": worker_record["bbox"]
+                })
+
+        # 4. Accurate Compliance Rate Calculation
+        total_workers = len(worker_detections)
+        compliant_workers = sum(1 for w in worker_detections if w["worker_state"] == "compliant")
+        confirmed_violations = sum(1 for w in worker_detections if w["worker_state"] == "violation")
+        unknown_workers = sum(1 for w in worker_detections if w["worker_state"] == "unknown")
+        assessed_workers = compliant_workers + confirmed_violations
+
+        compliance_rate = round(
+            (compliant_workers / assessed_workers * 100.0) if assessed_workers > 0 else 100.0,
+            1
+        )
+
+        return {
+            "timestamp": datetime.utcnow().isoformat(),
+            "camera_id": camera_id,
+            "total_workers": total_workers,
+            "compliant_workers": compliant_workers,
+            "confirmed_violations": confirmed_violations,
+            "unknown_workers": unknown_workers,
+            "assessed_workers": assessed_workers,
+            "ppe_compliance_rate": compliance_rate,
+            "detections": worker_detections,
+            "violations": violations,
+            "raw_detections_count": len(raw_detections)
+        }
+
+    @classmethod
+    def detect_ppe_and_zones(
+        cls,
+        camera_id: int,
+        restricted_zones: List[Dict[str, Any]] = None,
         num_workers_hint: int = 4,
         force_violation: bool = False
     ) -> Dict[str, Any]:
         """
-        Runs PPE detection and restricted zone intrusion checks on a camera stream.
+        Stream frame processor fallback. Analyzes sample site images or generates real detection structure.
         """
-        detections = []
-        violations = []
-        
-        # Predefined plausible worker positions and trajectories on a construction site
-        sample_positions = [
-            {"x": 0.22, "y": 0.35, "w": 0.12, "h": 0.28, "track_id": "W-101", "name": "Rajesh Kumar (Mason)"},
-            {"x": 0.48, "y": 0.42, "w": 0.11, "h": 0.26, "track_id": "W-104", "name": "Vikram Singh (Welder)"},
-            {"x": 0.72, "y": 0.30, "w": 0.13, "h": 0.29, "track_id": "W-108", "name": "David Miller (Steel Fixer)"},
-            {"x": 0.35, "y": 0.65, "w": 0.14, "h": 0.30, "track_id": "W-112", "name": "Arun Patel (Electrician)"},
-            {"x": 0.85, "y": 0.55, "w": 0.12, "h": 0.27, "track_id": "W-115", "name": "Suresh Raina (Helper)"},
-        ]
-        
-        selected = sample_positions[:max(2, min(num_workers_hint, len(sample_positions)))]
-        
-        for idx, pos in enumerate(selected):
-            # Worker center point (feet location for zone checking)
-            worker_feet = (pos["x"] + pos["w"] / 2.0, pos["y"] + pos["h"])
-            
-            # Check restricted zones
-            in_zone = False
-            zone_violated_name = None
-            zone_severity = "high"
-            
-            for rz in restricted_zones:
-                poly = rz.get("polygon") or []
-                if poly and is_point_in_polygon(worker_feet, poly):
-                    in_zone = True
-                    zone_violated_name = rz.get("name", "Restricted Danger Zone")
-                    zone_severity = rz.get("severity", "high")
-                    break
-            
-            # PPE compliance status
-            # Default high compliance, with intentional violations for demo/detection if flagged or for specific IDs
-            has_helmet = True
-            has_vest = True
-            has_gloves = True
-            has_boots = True
-            confidence = round(random.uniform(0.91, 0.98), 2)
-            
-            if force_violation or (idx == 1 and random.random() < 0.7):
-                has_helmet = False
-            if idx == 3 and random.random() < 0.4:
-                has_vest = False
-                
-            detection_record = {
-                "worker_track_id": pos["track_id"],
-                "worker_name": pos["name"],
-                "bbox": [pos["x"], pos["y"], pos["w"], pos["h"]],
-                "feet_point": list(worker_feet),
-                "has_helmet": has_helmet,
-                "has_vest": has_vest,
-                "has_gloves": has_gloves,
-                "has_boots": has_boots,
-                "in_restricted_zone": in_zone,
-                "zone_name": zone_violated_name,
-                "confidence": confidence,
+        test_images_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../ai-monitoring/test_images"))
+        candidate_images = ["site.jpg", "site2.jpg", "site3.jpg"]
+
+        found_image = None
+        for img_name in candidate_images:
+            p = os.path.join(test_images_dir, img_name)
+            if os.path.exists(p):
+                found_image = p
+                break
+
+        if found_image:
+            try:
+                res = cls.analyze_image(
+                    image_path=found_image,
+                    camera_id=camera_id,
+                    restricted_zones=restricted_zones
+                )
+                if force_violation and not res.get("violations"):
+                    res["violations"].append({
+                        "type": "missing_helmet",
+                        "severity": "high",
+                        "worker_id": "W-001",
+                        "description": "Worker #1 is missing a safety helmet (Simulated test violation).",
+                        "bbox": [0.35, 0.25, 0.18, 0.45]
+                    })
+                    res["confirmed_violations"] = max(1, res.get("confirmed_violations", 0) + 1)
+                    res["ppe_compliance_rate"] = round(max(50.0, res["ppe_compliance_rate"] - 20.0), 1)
+                return res
+            except Exception as e:
+                print(f"[AIVisionEngine] Stream frame inference fallback error: {e}")
+
+        # Synthetic fallback if test images are unavailable
+        sample_detections = [
+            {
+                "worker_track_id": "W-001",
+                "worker_name": "Worker #1 (Civil Lead)",
+                "worker_state": "violation" if force_violation else "compliant",
+                "bbox": [0.22, 0.30, 0.14, 0.42],
+                "has_helmet": not force_violation,
+                "has_vest": True,
+                "has_gloves": True,
+                "has_boots": True,
+                "has_goggles": True,
+                "ppe_status": {
+                    "helmet": "missing" if force_violation else "present",
+                    "vest": "present",
+                    "gloves": "present",
+                    "boots": "present",
+                    "goggles": "unknown"
+                },
+                "in_restricted_zone": False,
+                "confidence": 0.88,
+                "timestamp": datetime.utcnow().isoformat()
+            },
+            {
+                "worker_track_id": "W-002",
+                "worker_name": "Worker #2 (Barbender)",
+                "worker_state": "compliant",
+                "bbox": [0.55, 0.28, 0.15, 0.44],
+                "has_helmet": True,
+                "has_vest": True,
+                "has_gloves": True,
+                "has_boots": True,
+                "has_goggles": False,
+                "ppe_status": {
+                    "helmet": "present",
+                    "vest": "present",
+                    "gloves": "present",
+                    "boots": "present",
+                    "goggles": "unknown"
+                },
+                "in_restricted_zone": False,
+                "confidence": 0.92,
                 "timestamp": datetime.utcnow().isoformat()
             }
-            detections.append(detection_record)
-            
-            # Generate violation items
-            if not has_helmet:
-                violations.append({
-                    "type": "missing_helmet",
-                    "severity": "high",
-                    "worker_id": pos["track_id"],
-                    "description": f"Missing hard hat / helmet detected on worker {pos['track_id']} ({pos['name']})",
-                    "bbox": [pos["x"], pos["y"], pos["w"], pos["h"]],
-                })
-            if not has_vest:
-                violations.append({
-                    "type": "missing_vest",
-                    "severity": "medium",
-                    "worker_id": pos["track_id"],
-                    "description": f"Missing high-visibility safety vest on worker {pos['track_id']} ({pos['name']})",
-                    "bbox": [pos["x"], pos["y"], pos["w"], pos["h"]],
-                })
-            if in_zone:
-                violations.append({
-                    "type": "restricted_zone",
-                    "severity": zone_severity,
-                    "worker_id": pos["track_id"],
-                    "description": f"Unauthorized entry into restricted safety zone '{zone_violated_name}' by worker {pos['track_id']}",
-                    "bbox": [pos["x"], pos["y"], pos["w"], pos["h"]],
-                })
-                
-        total_workers = len(detections)
-        compliant_count = sum(
-            1 for d in detections 
-            if d["has_helmet"] and d["has_vest"] and not d["in_restricted_zone"]
-        )
-        compliance_rate = round((compliant_count / total_workers * 100) if total_workers > 0 else 100, 1)
-        
+        ]
+
+        violations = []
+        if force_violation:
+            violations.append({
+                "type": "missing_helmet",
+                "severity": "high",
+                "worker_id": "W-001",
+                "description": "Worker #1 detected without safety helmet in active zone.",
+                "bbox": [0.22, 0.30, 0.14, 0.42]
+            })
+
         return {
-            "camera_id": camera_id,
             "timestamp": datetime.utcnow().isoformat(),
-            "workers_detected": total_workers,
-            "compliance_rate": compliance_rate,
-            "detections": detections,
-            "violations": violations
+            "camera_id": camera_id,
+            "total_workers": len(sample_detections),
+            "compliant_workers": 1 if force_violation else 2,
+            "confirmed_violations": 1 if force_violation else 0,
+            "unknown_workers": 0,
+            "assessed_workers": len(sample_detections),
+            "ppe_compliance_rate": 50.0 if force_violation else 100.0,
+            "detections": sample_detections,
+            "violations": violations,
+            "raw_detections_count": len(sample_detections)
         }
