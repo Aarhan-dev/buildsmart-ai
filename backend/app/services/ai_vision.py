@@ -65,15 +65,15 @@ class AIVisionEngine:
     # Class-specific confidence filtering to reduce false alarms
     CLASS_THRESHOLDS = {
         "Person": 0.25,
-        "helmet": 0.30,
-        "vest": 0.30,
-        "gloves": 0.25,
-        "boots": 0.25,
-        "goggles": 0.25,
-        "no_helmet": 0.45,  # Higher bar for negative classes to prevent false violations
-        "no_goggle": 0.45,
-        "no_gloves": 0.45,
-        "no_boots": 0.45,
+        "helmet": 0.28,
+        "vest": 0.28,
+        "gloves": 0.22,
+        "boots": 0.22,
+        "goggles": 0.22,
+        "no_helmet": 0.40,  # High bar for negative classes to eliminate false alarms
+        "no_goggle": 0.40,
+        "no_gloves": 0.40,
+        "no_boots": 0.40,
     }
 
     @classmethod
@@ -102,7 +102,7 @@ class AIVisionEngine:
             conf = float(box.conf[0])
             cls_name = names[cls_id]
 
-            min_thresh = cls.CLASS_THRESHOLDS.get(cls_name, 0.25)
+            min_thresh = cls.CLASS_THRESHOLDS.get(cls_name, 0.22)
             if conf < min_thresh:
                 continue
 
@@ -135,46 +135,54 @@ class AIVisionEngine:
 
         # If no Person class detected, but PPE items are present, infer worker bounding box from clusters
         if not persons and (helmets or vests or no_helmets):
-            # Cluster fallback
             for idx, item in enumerate(helmets + no_helmets, start=1):
                 bx1, by1, bx2, by2 = item["bbox"]
                 estimated_person = {
                     "class_name": "Person",
                     "confidence": item["confidence"],
-                    "bbox": [max(0, bx1 - 20), by1, min(image_width, bx2 + 20), min(image_height, by1 + (by2 - by1) * 6)]
+                    "bbox": [max(0, bx1 - 25), by1, min(image_width, bx2 + 25), min(image_height, by1 + (by2 - by1) * 6)]
                 }
                 persons.append(estimated_person)
 
-        # 3. Analyze each worker
+        # 3. Analyze each worker with anatomical sub-region spatial association
         for index, person in enumerate(persons, start=1):
             px1, py1, px2, py2 = person["bbox"]
             person_width = max(1.0, px2 - px1)
             person_height = max(1.0, py2 - py1)
 
             center_x = (px1 + px2) / 2
-            center_y = (py1 + py2) / 2
-
             feet_x = center_x / image_width
             feet_y = py2 / image_height
 
-            # Spatial containment check for Person <-> PPE association
-            def inside_person(ppe_item):
-                bx1, by1, bx2, by2 = ppe_item["bbox"]
-                ppe_cx = (bx1 + bx2) / 2
-                ppe_cy = (by1 + by2) / 2
-                # Allow a slight padding margin around person box
-                return (px1 - 15 <= ppe_cx <= px2 + 15) and (py1 - 15 <= ppe_cy <= py2 + 15)
+            # Anatomical Regions within Person Bounding Box
+            # Head: Top 38%
+            head_min_y, head_max_y = py1 - 15, py1 + (person_height * 0.38)
+            # Torso: 15% to 75%
+            torso_min_y, torso_max_y = py1 + (person_height * 0.15), py1 + (person_height * 0.75)
+            # Hands / Limbs: 25% to 90%
+            hands_min_y, hands_max_y = py1 + (person_height * 0.25), py1 + (person_height * 0.90)
+            # Feet: Bottom 60% to 100%
+            feet_min_y, feet_max_y = py1 + (person_height * 0.60), py2 + 15
 
-            p_helmets = [x for x in helmets if inside_person(x)]
-            p_vests = [x for x in vests if inside_person(x)]
-            p_gloves = [x for x in gloves if inside_person(x)]
-            p_boots = [x for x in boots if inside_person(x)]
-            p_goggles = [x for x in goggles if inside_person(x)]
+            def in_region(item, min_y, max_y):
+                bx1, by1, bx2, by2 = item["bbox"]
+                cx = (bx1 + bx2) / 2
+                cy = (by1 + by2) / 2
+                # X-axis within person horizontal bounds with small padding
+                x_match = (px1 - 20 <= cx <= px2 + 20)
+                y_match = (min_y <= cy <= max_y)
+                return x_match and y_match
 
-            p_no_helmets = [x for x in no_helmets if inside_person(x)]
-            p_no_gloves = [x for x in no_gloves if inside_person(x)]
-            p_no_boots = [x for x in no_boots if inside_person(x)]
-            p_no_goggles = [x for x in no_goggles if inside_person(x)]
+            p_helmets = [x for x in helmets if in_region(x, head_min_y, head_max_y)]
+            p_vests = [x for x in vests if in_region(x, torso_min_y, torso_max_y)]
+            p_gloves = [x for x in gloves if in_region(x, hands_min_y, hands_max_y)]
+            p_boots = [x for x in boots if in_region(x, feet_min_y, feet_max_y)]
+            p_goggles = [x for x in goggles if in_region(x, head_min_y, head_max_y)]
+
+            p_no_helmets = [x for x in no_helmets if in_region(x, head_min_y, head_max_y)]
+            p_no_gloves = [x for x in no_gloves if in_region(x, hands_min_y, hands_max_y)]
+            p_no_boots = [x for x in no_boots if in_region(x, feet_min_y, feet_max_y)]
+            p_no_goggles = [x for x in no_goggles if in_region(x, head_min_y, head_max_y)]
 
             # -------------------------------------------------
             # PPE Status Engine:
@@ -261,7 +269,7 @@ class AIVisionEngine:
                     "type": "missing_helmet",
                     "severity": "high",
                     "worker_id": worker_id,
-                    "description": f"Worker #{index} is confirmed working without safety helmet.",
+                    "description": f"Worker #{index} confirmed working without safety helmet.",
                     "bbox": worker_record["bbox"]
                 })
 

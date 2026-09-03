@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Camera, RestrictedZone } from '../../types';
 import { 
-  Play, Pause, RefreshCw, AlertTriangle, ShieldCheck, ShieldAlert, 
+  Play, Pause, AlertTriangle, ShieldCheck, ShieldAlert, 
   Eye, Sliders, Camera as CameraIcon, Upload, CheckCircle2,
-  HardHat, Radio, Video
+  HardHat, Radio, Video as VideoIcon, Film
 } from 'lucide-react';
+import { useBuilderData } from '../../context/BuilderDataContext';
 import api from '../../services/api';
 
 interface CameraLiveMonitorProps {
@@ -13,21 +14,27 @@ interface CameraLiveMonitorProps {
 }
 
 export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, onOpenZoneEditor }) => {
+  const { addIncident, selectedProject } = useBuilderData();
   const [isPlaying, setIsPlaying] = useState(true);
   const [detectionData, setDetectionData] = useState<any>(null);
   const [zones, setZones] = useState<RestrictedZone[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
-  const [activeInputMode, setActiveInputMode] = useState<'stream' | 'webcam' | 'upload'>('stream');
+  const [activeInputMode, setActiveInputMode] = useState<'stream' | 'webcam' | 'photo' | 'video'>('stream');
   
   // Webcam state
   const [webcamActive, setWebcamActive] = useState(false);
   const [webcamError, setWebcamError] = useState<string | null>(null);
 
-  // Uploaded inspection image state
+  // Uploaded media state
   const [uploadedImageSrc, setUploadedImageSrc] = useState<string | null>(null);
+  const [uploadedVideoSrc, setUploadedVideoSrc] = useState<string | null>(null);
+
+  // Debounce logged incidents to prevent duplicate logs on consecutive frames
+  const lastLoggedIncidentsRef = useRef<Record<string, number>>({});
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const webcamVideoRef = useRef<HTMLVideoElement>(null);
+  const uploadedVideoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const captureCanvasRef = useRef<HTMLCanvasElement>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -41,6 +48,38 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
     }
   };
 
+  // Helper to dispatch incident into real-time BuilderDataContext Safety ledger
+  const syncViolationsToSafetyLedger = useCallback((violations: any[]) => {
+    if (!violations || violations.length === 0) return;
+    const now = Date.now();
+    const projId = selectedProject ? selectedProject.id : camera.project_id;
+
+    violations.forEach(v => {
+      const dedupeKey = `${camera.id}_${v.worker_id || 'W'}_${v.type}`;
+      const lastLogged = lastLoggedIncidentsRef.current[dedupeKey] || 0;
+      
+      // Log at most once every 30 seconds per worker/violation pair
+      if (now - lastLogged > 30000) {
+        lastLoggedIncidentsRef.current[dedupeKey] = now;
+        try {
+          addIncident({
+            incident_code: `INC-AI-${Date.now().toString().slice(-4)}`,
+            project_id: projId,
+            type: v.type ? v.type.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) : 'Safety Violation',
+            severity: v.severity || 'high',
+            timestamp: new Date().toISOString(),
+            location: camera.location || 'Site Camera Zone',
+            description: v.description || 'AI automated PPE non-compliance detection.',
+            assigned_person: 'Lead Safety Supervisor',
+            status: 'new'
+          });
+        } catch (err) {
+          console.warn('Could not sync incident to ledger:', err);
+        }
+      }
+    });
+  }, [camera.id, camera.location, camera.project_id, selectedProject, addIncident]);
+
   // 1. Backend Stream / Sample frame analysis
   const runDetection = useCallback(async (forced = false) => {
     try {
@@ -48,13 +87,16 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
       const res = await api.post(`/ai-monitoring/process-stream/${camera.id}?force_violation=${forced}`);
       if (res.data) {
         setDetectionData(res.data);
+        if (res.data.violations && res.data.violations.length > 0) {
+          syncViolationsToSafetyLedger(res.data.violations);
+        }
       }
     } catch (e) {
       console.warn('Process stream detection fallback:', e);
     } finally {
       setAnalyzing(false);
     }
-  }, [camera.id]);
+  }, [camera.id, syncViolationsToSafetyLedger]);
 
   // 2. Webcam Setup & Live Frame Analysis
   const startWebcam = async () => {
@@ -70,6 +112,8 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
       }
       setWebcamActive(true);
       setActiveInputMode('webcam');
+      setUploadedImageSrc(null);
+      setUploadedVideoSrc(null);
     } catch (err: any) {
       console.error('Webcam error:', err);
       setWebcamError(err.message || 'Could not access webcam. Please verify browser permissions.');
@@ -85,25 +129,27 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
     setActiveInputMode('stream');
   };
 
-  // Analyze current webcam frame via AI API
-  const analyzeWebcamFrame = useCallback(async () => {
-    if (!webcamVideoRef.current || !webcamActive || analyzing) return;
+  // Analyze active video frame (Webcam or Uploaded Video) via AI API
+  const analyzeVideoElementFrame = useCallback(async (videoElem: HTMLVideoElement) => {
+    if (!videoElem || analyzing) return;
 
     try {
       setAnalyzing(true);
-      const video = webcamVideoRef.current;
       const captureCanvas = captureCanvasRef.current || document.createElement('canvas');
-      captureCanvas.width = video.videoWidth || 640;
-      captureCanvas.height = video.videoHeight || 480;
+      captureCanvas.width = videoElem.videoWidth || 640;
+      captureCanvas.height = videoElem.videoHeight || 480;
       const ctx = captureCanvas.getContext('2d');
       if (!ctx) return;
 
-      ctx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
+      ctx.drawImage(videoElem, 0, 0, captureCanvas.width, captureCanvas.height);
 
       captureCanvas.toBlob(async (blob) => {
-        if (!blob) return;
+        if (!blob) {
+          setAnalyzing(false);
+          return;
+        }
         const formData = new FormData();
-        formData.append('image', blob, 'webcam_frame.jpg');
+        formData.append('image', blob, 'video_frame.jpg');
 
         try {
           const res = await api.post(`/ai-monitoring/analyze-image/${camera.id}`, formData, {
@@ -111,9 +157,12 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
           });
           if (res.data) {
             setDetectionData(res.data);
+            if (res.data.violations && res.data.violations.length > 0) {
+              syncViolationsToSafetyLedger(res.data.violations);
+            }
           }
         } catch (apiErr) {
-          console.warn('Webcam frame AI analysis fallback:', apiErr);
+          console.warn('Frame AI analysis fallback:', apiErr);
         } finally {
           setAnalyzing(false);
         }
@@ -122,32 +171,46 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
       console.error('Frame capture error:', err);
       setAnalyzing(false);
     }
-  }, [camera.id, webcamActive, analyzing]);
+  }, [camera.id, analyzing, syncViolationsToSafetyLedger]);
 
-  // 3. User Image Upload Analysis
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // 3. User Media (Photo / Video) Upload
+  const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      const previewUrl = URL.createObjectURL(file);
-      setUploadedImageSrc(previewUrl);
-      setActiveInputMode('upload');
+      const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+      const url = URL.createObjectURL(file);
+
       stopWebcam();
 
-      try {
-        setAnalyzing(true);
-        const formData = new FormData();
-        formData.append('image', file);
+      if (isVid) {
+        setUploadedVideoSrc(url);
+        setUploadedImageSrc(null);
+        setActiveInputMode('video');
+      } else {
+        setUploadedImageSrc(url);
+        setUploadedVideoSrc(null);
+        setActiveInputMode('photo');
 
-        const res = await api.post(`/ai-monitoring/analyze-image/${camera.id}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        if (res.data) {
-          setDetectionData(res.data);
+        // Direct single-image inference
+        try {
+          setAnalyzing(true);
+          const formData = new FormData();
+          formData.append('image', file);
+
+          const res = await api.post(`/ai-monitoring/analyze-image/${camera.id}`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+          });
+          if (res.data) {
+            setDetectionData(res.data);
+            if (res.data.violations && res.data.violations.length > 0) {
+              syncViolationsToSafetyLedger(res.data.violations);
+            }
+          }
+        } catch (err) {
+          console.warn('Image analysis API error:', err);
+        } finally {
+          setAnalyzing(false);
         }
-      } catch (err) {
-        console.warn('Image analysis API error:', err);
-      } finally {
-        setAnalyzing(false);
       }
     }
   };
@@ -157,22 +220,26 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
     runDetection(false);
   }, [fetchZones, runDetection]);
 
-  // Periodic polling for stream mode
+  // Periodic polling for stream / webcam / video analysis
   useEffect(() => {
     let interval: any;
     if (isPlaying && activeInputMode === 'stream') {
       interval = setInterval(() => {
         runDetection(false);
       }, 5000);
-    } else if (isPlaying && activeInputMode === 'webcam' && webcamActive) {
+    } else if (isPlaying && activeInputMode === 'webcam' && webcamActive && webcamVideoRef.current) {
       interval = setInterval(() => {
-        analyzeWebcamFrame();
-      }, 4000);
+        analyzeVideoElementFrame(webcamVideoRef.current!);
+      }, 3500);
+    } else if (isPlaying && activeInputMode === 'video' && uploadedVideoRef.current) {
+      interval = setInterval(() => {
+        analyzeVideoElementFrame(uploadedVideoRef.current!);
+      }, 3500);
     }
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isPlaying, activeInputMode, webcamActive, runDetection, analyzeWebcamFrame]);
+  }, [isPlaying, activeInputMode, webcamActive, runDetection, analyzeVideoElementFrame]);
 
   // Render bounding boxes & restricted zones on Canvas overlay
   useEffect(() => {
@@ -263,6 +330,10 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
     }
   }, [detectionData, zones]);
 
+  // Check overall violations for prominent Camera Feed Alert Overlay
+  const hasViolations = detectionData?.violations && detectionData.violations.length > 0;
+  const violationCount = detectionData?.violations?.length || 0;
+
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden shadow-lg flex flex-col text-xs">
       
@@ -298,14 +369,14 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
             </button>
           )}
 
-          {/* Image Upload Trigger */}
+          {/* Media Upload Trigger (Photos & Videos) */}
           <label className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition">
             <Upload className="h-3.5 w-3.5 text-blue-400" />
-            <span>Upload Photo</span>
+            <span>Upload Photo/Video</span>
             <input
               type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
+              accept="image/*,video/*"
+              onChange={handleMediaUpload}
               className="hidden"
             />
           </label>
@@ -327,7 +398,7 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
             onClick={() => runDetection(true)}
             disabled={analyzing}
             className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 text-[11px] font-bold flex items-center gap-1 transition disabled:opacity-50"
-            title="Simulate Confirmed PPE Violation"
+            title="Simulate Confirmed PPE Violation & Real-Time Incident Logging"
           >
             <AlertTriangle className="h-3.5 w-3.5" />
             <span>Test Breach</span>
@@ -350,7 +421,7 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
         )}
 
         {/* Mode 2: User Uploaded Image Feed */}
-        {activeInputMode === 'upload' && uploadedImageSrc && (
+        {activeInputMode === 'photo' && uploadedImageSrc && (
           <img
             src={uploadedImageSrc}
             alt="Uploaded Construction Inspection"
@@ -358,7 +429,20 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
           />
         )}
 
-        {/* Mode 3: Stream Video / Mock Feed */}
+        {/* Mode 3: User Uploaded Video Feed */}
+        {activeInputMode === 'video' && uploadedVideoSrc && (
+          <video
+            ref={uploadedVideoRef}
+            src={uploadedVideoSrc}
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="w-full h-full object-contain bg-slate-950"
+          />
+        )}
+
+        {/* Mode 4: Stream Video / Mock Feed */}
         {activeInputMode === 'stream' && (
           camera.stream_url ? (
             <video
@@ -406,6 +490,23 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
           )}
         </div>
 
+        {/* PROMINENT REAL-TIME CAMERA FEED ALERT OVERLAY */}
+        {hasViolations ? (
+          <div className="absolute top-3 right-3 flex items-center gap-2 pointer-events-none animate-bounce">
+            <div className="bg-rose-600/95 text-white backdrop-blur-md px-3 py-1 rounded-xl text-[11px] font-black border border-rose-400/50 flex items-center gap-1.5 shadow-2xl">
+              <AlertTriangle className="h-4 w-4 text-amber-300" />
+              <span>⚠️ {violationCount} SAFETY VIOLATION{violationCount > 1 ? 'S' : ''} DETECTED</span>
+            </div>
+          </div>
+        ) : (
+          <div className="absolute top-3 right-3 flex items-center gap-2 pointer-events-none">
+            <div className="bg-emerald-950/80 text-emerald-400 backdrop-blur-md px-2.5 py-0.5 rounded-lg text-[10px] font-bold border border-emerald-500/30 flex items-center gap-1">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>PROTOCOLS COMPLIANT</span>
+            </div>
+          </div>
+        )}
+
         {/* Bottom Compliance & Worker Metrics Bar */}
         <div className="absolute bottom-3 inset-x-3 flex items-center justify-between bg-slate-950/85 backdrop-blur-md px-3.5 py-1.5 rounded-xl text-[11px] border border-slate-800 shadow-xl">
           <span className="text-slate-300">
@@ -428,7 +529,7 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
       {/* Footer Info & Control Bar */}
       <div className="px-4 py-2.5 bg-slate-950/80 border-t border-slate-800 text-[11px] flex items-center justify-between">
         <div className="flex items-center gap-2 text-slate-400">
-          <span>Feed: <strong className="text-slate-300">{camera.stream_type}</strong></span>
+          <span>Feed: <strong className="text-slate-300">{activeInputMode.toUpperCase()}</strong></span>
           <span>•</span>
           <span>Resolution: <strong className="text-slate-300">{camera.resolution}</strong></span>
         </div>
