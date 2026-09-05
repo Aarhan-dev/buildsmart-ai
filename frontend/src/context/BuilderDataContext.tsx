@@ -314,6 +314,7 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   // When user changes (login/logout/switch), reload ALL data from that user's storage
   const setCurrentUser = useCallback((user: User | null) => {
+    setWorkspaceLoading(!!user);
     setCurrentUserState(user);
     if (user) {
       localStorage.setItem('buildsmart_current_user', JSON.stringify(user));
