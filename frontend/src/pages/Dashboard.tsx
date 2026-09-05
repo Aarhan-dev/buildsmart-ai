@@ -14,7 +14,20 @@ interface DashboardProps {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreateProject, onOpenAssistant }) => {
-  const { company, projects, selectedProject, metrics, towers, units, customers } = useBuilderData();
+  const { company, projects, selectedProject, metrics, towers, units, customers, workspaceLoading } = useBuilderData();
+
+  // Wait for the cloud workspace before deciding whether the builder has projects
+  if (workspaceLoading) {
+    return (
+      <div className="p-8 min-h-[70vh] flex flex-col items-center justify-center text-center">
+        <div className="h-10 w-10 rounded-full border-4 border-slate-700 border-t-amber-500 animate-spin mb-5" />
+        <h2 className="text-lg font-bold text-white">Loading your workspace...</h2>
+        <p className="text-xs text-slate-400 mt-2">
+          Syncing your projects and construction data.
+        </p>
+      </div>
+    );
+  }
 
   // If builder has no projects, show clean, friendly empty state
   if (projects.length === 0) {

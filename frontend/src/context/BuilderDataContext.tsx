@@ -14,6 +14,7 @@ interface BuilderDataContextType {
   currentUser: User | null;
   setCurrentUser: (user: User | null) => void;
   logout: () => void;
+  workspaceLoading: boolean;
 
   // Company / Organization
   company: CompanyProfile | null;
@@ -278,6 +279,7 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const cloudLoadedForUser = useRef<string | number | null>(null);
   const cloudSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadingCloudWorkspace = useRef(false);
+  const [workspaceLoading, setWorkspaceLoading] = useState(!!userId);
 
 
   // All state initialized from user-keyed storage
@@ -393,17 +395,23 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   useEffect(() => {
     if (!userId) {
       cloudLoadedForUser.current = null;
+      loadingCloudWorkspace.current = false;
+      setWorkspaceLoading(false);
       return;
     }
 
     const uid = String(userId);
 
-    if (cloudLoadedForUser.current === uid) return;
+    if (cloudLoadedForUser.current === uid) {
+      setWorkspaceLoading(false);
+      return;
+    }
 
     let cancelled = false;
 
     const loadCloudWorkspace = async () => {
       loadingCloudWorkspace.current = true;
+      setWorkspaceLoading(true);
 
       try {
         const data = await workspaceService.load();
@@ -445,7 +453,10 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       } catch (error) {
         console.error("Failed to load cloud workspace:", error);
       } finally {
-        loadingCloudWorkspace.current = false;
+        if (!cancelled) {
+          loadingCloudWorkspace.current = false;
+          setWorkspaceLoading(false);
+        }
       }
     };
 
@@ -491,6 +502,7 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     cloudLoadedForUser.current = null;
     loadingCloudWorkspace.current = false;
+    setWorkspaceLoading(false);
 
     authService.signOut();
     setCurrentUserState(null);
@@ -1005,7 +1017,7 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   return (
     <BuilderDataContext.Provider value={{
-      currentUser, setCurrentUser, logout,
+      currentUser, setCurrentUser, logout, workspaceLoading,
       company, saveCompanyProfile, budgetCategories, addBudgetCategory, removeBudgetCategory, renameBudgetCategory,
       teamMembers, inviteTeamMember, removeTeamMember,
       projects, selectedProject, setSelectedProject: (p) => setSelectedProjectId(p ? p.id : null), addProject, updateProject, deleteProject,
