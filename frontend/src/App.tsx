@@ -31,7 +31,7 @@ import { TeamManagementPage } from './pages/TeamManagementPage';
 import { CompanyProfileSettingsPage } from './pages/CompanyProfileSettingsPage';
 
 const MainAppContent: React.FC = () => {
-  const { currentUser, company, projects } = useBuilderData();
+  const { currentUser, company, projects, workspaceLoading } = useBuilderData();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
@@ -56,7 +56,20 @@ const MainAppContent: React.FC = () => {
     return <AuthLandingPage />;
   }
 
-  // 2. If authenticated but company profile not created yet, show onboarding
+  // 2. Wait for the cloud workspace before rendering onboarding or the app
+  if (workspaceLoading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-950 text-center">
+        <div className="h-10 w-10 rounded-full border-4 border-slate-700 border-t-amber-500 animate-spin mb-5" />
+        <h2 className="text-lg font-bold text-white">Loading your workspace...</h2>
+        <p className="text-xs text-slate-400 mt-2">
+          Syncing your projects and construction data.
+        </p>
+      </div>
+    );
+  }
+
+  // 3. If authenticated but company profile not created yet, show onboarding
   if (!company) {
     return (
       <CompanySetupModal
