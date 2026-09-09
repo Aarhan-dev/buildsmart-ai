@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Camera, RestrictedZone } from '../../types';
 import { 
-  Play, Pause, AlertTriangle, ShieldCheck, ShieldAlert, 
-  Eye, Sliders, Camera as CameraIcon, Upload, CheckCircle2,
-  HardHat, Radio, Video as VideoIcon, Film
+  Play, Pause, AlertTriangle, ShieldCheck, 
+  Sliders, Camera as CameraIcon, Upload,
+  Radio
 } from 'lucide-react';
 import { useBuilderData } from '../../context/BuilderDataContext';
 import api from '../../services/api';
@@ -24,6 +24,8 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
   // Webcam state
   const [webcamActive, setWebcamActive] = useState(false);
   const [webcamError, setWebcamError] = useState<string | null>(null);
+  // Pending webcam stream — held until the <video> element mounts
+  const pendingStreamRef = useRef<MediaStream | null>(null);
 
   // Uploaded media state
   const [uploadedImageSrc, setUploadedImageSrc] = useState<string | null>(null);
@@ -39,14 +41,14 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
   const captureCanvasRef = useRef<HTMLCanvasElement>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
 
-  const fetchZones = async () => {
+  const fetchZones = useCallback(async () => {
     try {
       const res = await api.get(`/ai-monitoring/zones?camera_id=${camera.id}`);
       setZones(res.data);
     } catch (e) {
-      console.warn('Could not fetch zones:', e);
+      // zones not available - ignore
     }
-  };
+  }, [camera.id]);
 
   // Helper to dispatch incident into real-time BuilderDataContext Safety ledger
   const syncViolationsToSafetyLedger = useCallback((violations: any[]) => {
@@ -54,7 +56,7 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
     const now = Date.now();
     const projId = selectedProject ? selectedProject.id : camera.project_id;
 
-    violations.forEach(v => {
+    violations.forEach((v: any) => {
       const dedupeKey = `${camera.id}_${v.worker_id || 'W'}_${v.type}`;
       const lastLogged = lastLoggedIncidentsRef.current[dedupeKey] || 0;
       
@@ -80,8 +82,9 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
     });
   }, [camera.id, camera.location, camera.project_id, selectedProject, addIncident]);
 
-  // 1. Backend Stream / Sample frame analysis
+  // Backend Stream / Sample frame analysis
   const runDetection = useCallback(async (forced = false) => {
+    if (analyzing) return;
     try {
       setAnalyzing(true);
       const res = await api.post(`/ai-monitoring/process-stream/${camera.id}?force_violation=${forced}`);
@@ -92,68 +95,84 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
         }
       }
     } catch (e) {
-      console.warn('Process stream detection fallback:', e);
+      console.warn('Process stream detection error:', e);
     } finally {
       setAnalyzing(false);
     }
-  }, [camera.id, syncViolationsToSafetyLedger]);
+  }, [camera.id, analyzing, syncViolationsToSafetyLedger]);
 
-  // 2. Webcam Setup & Live Frame Analysis
+  // ----------------------------------------------------------------
+  // WEBCAM: request stream, switch mode, then attach in a ref callback
+  // ----------------------------------------------------------------
   const startWebcam = async () => {
     setWebcamError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'environment' }
       });
       mediaStreamRef.current = stream;
-      if (webcamVideoRef.current) {
-        webcamVideoRef.current.srcObject = stream;
-        await webcamVideoRef.current.play();
-      }
+      pendingStreamRef.current = stream;   // store for the ref-callback to pick up
+
+      // Switch mode AFTER we have the stream — this causes the <video> to mount
       setWebcamActive(true);
       setActiveInputMode('webcam');
       setUploadedImageSrc(null);
       setUploadedVideoSrc(null);
     } catch (err: any) {
       console.error('Webcam error:', err);
-      setWebcamError(err.message || 'Could not access webcam. Please verify browser permissions.');
+      setWebcamError(err.message || 'Could not access webcam. Check browser permissions.');
     }
   };
 
-  const stopWebcam = () => {
+  // Ref-callback: fires when the webcam <video> element mounts/unmounts.
+  // This is the reliable place to attach the MediaStream.
+  const webcamRefCallback = useCallback((node: HTMLVideoElement | null) => {
+    // Save the node so interval code can read .videoWidth etc.
+    (webcamVideoRef as React.MutableRefObject<HTMLVideoElement | null>).current = node;
+
+    if (node && pendingStreamRef.current) {
+      node.srcObject = pendingStreamRef.current;
+      pendingStreamRef.current = null;
+      node.play().catch(e => console.warn('webcam play():', e));
+    }
+  }, []);
+
+  const stopWebcam = useCallback(() => {
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getTracks().forEach(t => t.stop());
       mediaStreamRef.current = null;
     }
+    pendingStreamRef.current = null;
     setWebcamActive(false);
     setActiveInputMode('stream');
-  };
+  }, []);
 
   // Analyze active video frame (Webcam or Uploaded Video) via AI API
   const analyzeVideoElementFrame = useCallback(async (videoElem: HTMLVideoElement) => {
     if (!videoElem || analyzing) return;
+    if (!videoElem.videoWidth || !videoElem.videoHeight) return; // not ready
 
     try {
       setAnalyzing(true);
+      const w = videoElem.videoWidth;
+      const h = videoElem.videoHeight;
       const captureCanvas = captureCanvasRef.current || document.createElement('canvas');
-      captureCanvas.width = videoElem.videoWidth || 640;
-      captureCanvas.height = videoElem.videoHeight || 480;
+      captureCanvas.width = w;
+      captureCanvas.height = h;
       const ctx = captureCanvas.getContext('2d');
-      if (!ctx) return;
+      if (!ctx) { setAnalyzing(false); return; }
 
-      ctx.drawImage(videoElem, 0, 0, captureCanvas.width, captureCanvas.height);
+      ctx.drawImage(videoElem, 0, 0, w, h);
 
       captureCanvas.toBlob(async (blob) => {
-        if (!blob) {
-          setAnalyzing(false);
-          return;
-        }
+        if (!blob) { setAnalyzing(false); return; }
         const formData = new FormData();
-        formData.append('image', blob, 'video_frame.jpg');
+        formData.append('image', blob, 'frame.jpg');
 
         try {
+          // IMPORTANT: do NOT set Content-Type manually — let browser set multipart boundary
           const res = await api.post(`/ai-monitoring/analyze-image/${camera.id}`, formData, {
-            headers: { 'Content-Type': 'multipart/form-data' }
+            headers: { 'Content-Type': undefined as any }
           });
           if (res.data) {
             setDetectionData(res.data);
@@ -162,7 +181,7 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
             }
           }
         } catch (apiErr) {
-          console.warn('Frame AI analysis fallback:', apiErr);
+          console.warn('Frame AI analysis error:', apiErr);
         } finally {
           setAnalyzing(false);
         }
@@ -173,75 +192,92 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
     }
   }, [camera.id, analyzing, syncViolationsToSafetyLedger]);
 
-  // 3. User Media (Photo / Video) Upload
+  // User Media (Photo / Video) Upload
   const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
-      const url = URL.createObjectURL(file);
+    if (!e.target.files || !e.target.files[0]) return;
+    const file = e.target.files[0];
+    const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+    const url = URL.createObjectURL(file);
 
-      stopWebcam();
+    stopWebcam();
 
-      if (isVid) {
-        setUploadedVideoSrc(url);
-        setUploadedImageSrc(null);
-        setActiveInputMode('video');
-      } else {
-        setUploadedImageSrc(url);
-        setUploadedVideoSrc(null);
-        setActiveInputMode('photo');
+    if (isVid) {
+      setUploadedVideoSrc(url);
+      setUploadedImageSrc(null);
+      setActiveInputMode('video');
+    } else {
+      setUploadedImageSrc(url);
+      setUploadedVideoSrc(null);
+      setActiveInputMode('photo');
 
-        // Direct single-image inference
-        try {
-          setAnalyzing(true);
-          const formData = new FormData();
-          formData.append('image', file);
+      // Direct single-image inference
+      try {
+        setAnalyzing(true);
+        const formData = new FormData();
+        formData.append('image', file);
 
-          const res = await api.post(`/ai-monitoring/analyze-image/${camera.id}`, formData, {
-            headers: { 'Content-Type': 'multipart/form-data' }
-          });
-          if (res.data) {
-            setDetectionData(res.data);
-            if (res.data.violations && res.data.violations.length > 0) {
-              syncViolationsToSafetyLedger(res.data.violations);
-            }
+        // IMPORTANT: let browser set Content-Type with multipart boundary
+        const res = await api.post(`/ai-monitoring/analyze-image/${camera.id}`, formData, {
+          headers: { 'Content-Type': undefined as any }
+        });
+        if (res.data) {
+          setDetectionData(res.data);
+          if (res.data.violations && res.data.violations.length > 0) {
+            syncViolationsToSafetyLedger(res.data.violations);
           }
-        } catch (err) {
-          console.warn('Image analysis API error:', err);
-        } finally {
-          setAnalyzing(false);
         }
+      } catch (err) {
+        console.warn('Image analysis API error:', err);
+      } finally {
+        setAnalyzing(false);
       }
     }
+
+    // Reset the input so re-uploading the same file works
+    e.target.value = '';
   };
 
+  // Initial load
   useEffect(() => {
     fetchZones();
-    runDetection(false);
-  }, [fetchZones, runDetection]);
+  }, [fetchZones]);
 
   // Periodic polling for stream / webcam / video analysis
   useEffect(() => {
-    let interval: any;
+    let interval: ReturnType<typeof setInterval> | undefined;
+
     if (isPlaying && activeInputMode === 'stream') {
+      // Initial run + polling
+      runDetection(false);
+      interval = setInterval(() => { runDetection(false); }, 6000);
+    } else if (isPlaying && activeInputMode === 'webcam' && webcamActive) {
       interval = setInterval(() => {
-        runDetection(false);
-      }, 5000);
-    } else if (isPlaying && activeInputMode === 'webcam' && webcamActive && webcamVideoRef.current) {
-      interval = setInterval(() => {
-        analyzeVideoElementFrame(webcamVideoRef.current!);
-      }, 3500);
+        const v = webcamVideoRef.current;
+        if (v && v.readyState >= 2) analyzeVideoElementFrame(v);
+      }, 4000);
     } else if (isPlaying && activeInputMode === 'video' && uploadedVideoRef.current) {
       interval = setInterval(() => {
-        analyzeVideoElementFrame(uploadedVideoRef.current!);
-      }, 3500);
+        const v = uploadedVideoRef.current;
+        if (v && v.readyState >= 2) analyzeVideoElementFrame(v);
+      }, 4000);
     }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isPlaying, activeInputMode, webcamActive, runDetection, analyzeVideoElementFrame]);
 
-  // Render bounding boxes & restricted zones on Canvas overlay
+    return () => { if (interval) clearInterval(interval); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlaying, activeInputMode, webcamActive]);
+
+  // Cleanup webcam on unmount
+  useEffect(() => {
+    return () => {
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach(t => t.stop());
+      }
+    };
+  }, []);
+
+  // ----------------------------------------------------------------
+  // Canvas overlay: draw bounding boxes + zone polygons + PPE badges
+  // ----------------------------------------------------------------
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -272,15 +308,14 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // Zone Tag
           ctx.fillStyle = 'rgba(239, 68, 68, 0.9)';
           ctx.fillRect(coords[0][0] * canvas.width, coords[0][1] * canvas.height - 18, 120, 18);
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 9px sans-serif';
-          ctx.fillText(`⚠️ ${zone.zone_name}`, coords[0][0] * canvas.width + 4, coords[0][1] * canvas.height - 5);
+          ctx.fillText(`ZONE: ${zone.zone_name}`, coords[0][0] * canvas.width + 4, coords[0][1] * canvas.height - 5);
         }
-      } catch (err) {
-        // Ignore JSON parse errors for non-polygon entries
+      } catch {
+        // skip malformed zones
       }
     });
 
@@ -293,10 +328,10 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
         const rw = w * canvas.width;
         const rh = h * canvas.height;
 
-        const isViolation = d.worker_state === 'violation' || d.in_restricted_zone || (d.ppe_status?.helmet === 'missing');
-        const isCompliant = d.worker_state === 'compliant' || (!isViolation && d.has_helmet && d.has_vest);
+        const isViolation = d.worker_state === 'violation';
+        const isCompliant = d.worker_state === 'compliant';
         
-        const boxColor = isViolation ? '#ef4444' : isCompliant ? '#10b981' : '#94a3b8';
+        const boxColor = isViolation ? '#ef4444' : isCompliant ? '#22c55e' : '#94a3b8';
 
         // Draw Bounding Box
         ctx.strokeStyle = boxColor;
@@ -304,35 +339,50 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
         ctx.strokeRect(rx, ry, rw, rh);
 
         // Header Tag
-        ctx.fillStyle = isViolation ? 'rgba(239, 68, 68, 0.9)' : isCompliant ? 'rgba(16, 185, 129, 0.9)' : 'rgba(51, 65, 85, 0.9)';
-        ctx.fillRect(rx, ry - 20, Math.max(rw, 110), 20);
-
+        ctx.fillStyle = isViolation ? 'rgba(239, 68, 68, 0.92)' : isCompliant ? 'rgba(34, 197, 94, 0.92)' : 'rgba(51, 65, 85, 0.92)';
+        const tagW = Math.max(rw, 130);
+        ctx.fillRect(rx, ry - 22, tagW, 22);
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 10px sans-serif';
-        const label = `${d.worker_track_id} • ${Math.round((d.confidence || 0.85) * 100)}%`;
+        ctx.font = 'bold 11px sans-serif';
+        const label = `${d.worker_track_id || 'W'} ${isViolation ? 'VIOLATION' : isCompliant ? 'OK' : '?'}  ${Math.round((d.confidence || 0.8) * 100)}%`;
         ctx.fillText(label, rx + 4, ry - 6);
 
-        // Sub Status Badges
-        const helmetStatus = d.ppe_status?.helmet || (d.has_helmet ? 'present' : 'unknown');
-        const vestStatus = d.ppe_status?.vest || (d.has_vest ? 'present' : 'unknown');
-
+        // PPE sub-badges below bounding box
+        const ppe = d.ppe_status || {};
         let badgeY = ry + rh + 14;
         ctx.font = 'bold 9px sans-serif';
 
-        // Helmet badge
-        ctx.fillStyle = helmetStatus === 'present' ? '#10b981' : helmetStatus === 'missing' ? '#ef4444' : '#94a3b8';
-        ctx.fillText(`⛑️ Helmet: ${helmetStatus.toUpperCase()}`, rx, badgeY);
+        const items: [string, string][] = [
+          ['Helmet', ppe.helmet || 'unknown'],
+          ['Vest', ppe.vest || 'unknown'],
+          ['Gloves', ppe.gloves || 'unknown'],
+          ['Boots', ppe.boots || 'unknown'],
+        ];
 
-        // Vest badge
-        ctx.fillStyle = vestStatus === 'present' ? '#10b981' : vestStatus === 'missing' ? '#ef4444' : '#94a3b8';
-        ctx.fillText(`🦺 Vest: ${vestStatus.toUpperCase()}`, rx + 65, badgeY);
+        let badgeX = rx;
+        items.forEach(([name, status]) => {
+          if (status === 'unknown') return; // only show confirmed present/missing
+          ctx.fillStyle = status === 'present' ? '#22c55e' : '#ef4444';
+          const icon = status === 'present' ? '✓' : '✗';
+          const text = `${icon} ${name}`;
+          ctx.fillText(text, badgeX, badgeY);
+          badgeX += ctx.measureText(text).width + 8;
+        });
       });
     }
   }, [detectionData, zones]);
 
-  // Check overall violations for prominent Camera Feed Alert Overlay
-  const hasViolations = detectionData?.violations && detectionData.violations.length > 0;
-  const violationCount = detectionData?.violations?.length || 0;
+  // ----------------------------------------------------------------
+  // Violation alert state
+  // ----------------------------------------------------------------
+  const violations = detectionData?.violations || [];
+  const hasViolations = violations.length > 0;
+  const violationCount = violations.length;
+
+  // Build a violation summary for the overlay
+  const violationSummary = hasViolations 
+    ? violations.map((v: any) => v.description || v.type).join(' | ')
+    : '';
 
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden shadow-lg flex flex-col text-xs">
@@ -348,7 +398,7 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
         </div>
 
         {/* Input Mode Switchers */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {/* Webcam Toggle */}
           {!webcamActive ? (
             <button
@@ -369,10 +419,10 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
             </button>
           )}
 
-          {/* Media Upload Trigger (Photos & Videos) */}
+          {/* Media Upload Trigger */}
           <label className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition">
             <Upload className="h-3.5 w-3.5 text-blue-400" />
-            <span>Upload Photo/Video</span>
+            <span>Upload</span>
             <input
               type="file"
               accept="image/*,video/*"
@@ -381,15 +431,14 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
             />
           </label>
 
-          {/* Zone Editor Trigger */}
+          {/* Zone Editor */}
           {onOpenZoneEditor && (
             <button 
               onClick={() => onOpenZoneEditor(camera)}
               className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold flex items-center gap-1 transition"
-              title="Edit Restricted Danger Zones"
             >
               <Sliders className="h-3.5 w-3.5" />
-              <span>Zones ({zones.length})</span>
+              <span>Zones</span>
             </button>
           )}
 
@@ -398,38 +447,46 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
             onClick={() => runDetection(true)}
             disabled={analyzing}
             className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 text-[11px] font-bold flex items-center gap-1 transition disabled:opacity-50"
-            title="Simulate Confirmed PPE Violation & Real-Time Incident Logging"
           >
             <AlertTriangle className="h-3.5 w-3.5" />
-            <span>Test Breach</span>
+            <span>Test</span>
           </button>
         </div>
       </div>
 
+      {/* Webcam Error Banner */}
+      {webcamError && (
+        <div className="bg-rose-900/60 border-b border-rose-700 px-4 py-2 text-rose-200 text-[11px] flex items-center gap-2">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <span>{webcamError}</span>
+        </div>
+      )}
+
       {/* Video & AI Canvas Viewport */}
       <div className="relative aspect-video bg-black flex items-center justify-center overflow-hidden select-none">
         
-        {/* Mode 1: Webcam Feed */}
-        {activeInputMode === 'webcam' && (
+        {/* Mode: Webcam Feed — always render when webcamActive so ref-callback fires */}
+        {webcamActive && (
           <video
-            ref={webcamVideoRef}
+            ref={webcamRefCallback}
             autoPlay
             playsInline
             muted
             className="w-full h-full object-cover"
+            style={{ display: activeInputMode === 'webcam' ? 'block' : 'none' }}
           />
         )}
 
-        {/* Mode 2: User Uploaded Image Feed */}
+        {/* Mode: User Uploaded Image */}
         {activeInputMode === 'photo' && uploadedImageSrc && (
           <img
             src={uploadedImageSrc}
-            alt="Uploaded Construction Inspection"
+            alt="Uploaded Site Photo"
             className="w-full h-full object-contain bg-slate-950"
           />
         )}
 
-        {/* Mode 3: User Uploaded Video Feed */}
+        {/* Mode: User Uploaded Video */}
         {activeInputMode === 'video' && uploadedVideoSrc && (
           <video
             ref={uploadedVideoRef}
@@ -442,26 +499,21 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
           />
         )}
 
-        {/* Mode 4: Stream Video / Mock Feed */}
+        {/* Mode: Stream / Mock Feed */}
         {activeInputMode === 'stream' && (
           camera.stream_url ? (
             <video
               ref={videoRef}
               src={camera.stream_url}
-              autoPlay
-              loop
-              muted
-              playsInline
+              autoPlay loop muted playsInline
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full relative">
-              <img 
-                src="https://images.unsplash.com/photo-1541888946425-d0fbb18086f6?w=800&auto=format&fit=crop&q=80" 
-                alt="Site Camera Stream"
-                className="w-full h-full object-cover opacity-75"
-              />
-            </div>
+            <img 
+              src="https://images.unsplash.com/photo-1541888946425-d0fbb18086f6?w=800&auto=format&fit=crop&q=80" 
+              alt="Site Camera Stream"
+              className="w-full h-full object-cover opacity-75"
+            />
           )
         )}
 
@@ -476,75 +528,107 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
         {/* Hidden capture canvas for frame extraction */}
         <canvas ref={captureCanvasRef} className="hidden" />
 
-        {/* Top Status Banner */}
+        {/* Top-left: Status indicator */}
         <div className="absolute top-3 left-3 flex items-center gap-2 pointer-events-none">
           <div className="bg-slate-950/85 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 shadow-md">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping"></span>
-            <span>AI PPE DETECTOR • {activeInputMode.toUpperCase()}</span>
+            <span>AI PPE • {activeInputMode.toUpperCase()}</span>
           </div>
-
           {analyzing && (
             <div className="bg-amber-500/90 text-slate-950 px-2 py-0.5 rounded text-[10px] font-bold animate-pulse">
-              Inference Running...
+              Analyzing…
             </div>
           )}
         </div>
 
-        {/* PROMINENT REAL-TIME CAMERA FEED ALERT OVERLAY */}
+        {/* Top-right: VIOLATION / COMPLIANT badge */}
         {hasViolations ? (
-          <div className="absolute top-3 right-3 flex items-center gap-2 pointer-events-none animate-bounce">
-            <div className="bg-rose-600/95 text-white backdrop-blur-md px-3 py-1 rounded-xl text-[11px] font-black border border-rose-400/50 flex items-center gap-1.5 shadow-2xl">
-              <AlertTriangle className="h-4 w-4 text-amber-300" />
-              <span>⚠️ {violationCount} SAFETY VIOLATION{violationCount > 1 ? 'S' : ''} DETECTED</span>
+          <div className="absolute top-3 right-3 pointer-events-none">
+            <div className="bg-rose-600 text-white backdrop-blur-md px-3 py-1.5 rounded-xl text-[12px] font-black border-2 border-rose-400 flex items-center gap-1.5 shadow-2xl animate-pulse">
+              <AlertTriangle className="h-4 w-4 text-yellow-300" />
+              <span>{violationCount} VIOLATION{violationCount > 1 ? 'S' : ''} DETECTED</span>
             </div>
           </div>
-        ) : (
-          <div className="absolute top-3 right-3 flex items-center gap-2 pointer-events-none">
-            <div className="bg-emerald-950/80 text-emerald-400 backdrop-blur-md px-2.5 py-0.5 rounded-lg text-[10px] font-bold border border-emerald-500/30 flex items-center gap-1">
+        ) : detectionData ? (
+          <div className="absolute top-3 right-3 pointer-events-none">
+            <div className="bg-emerald-950/80 text-emerald-400 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-bold border border-emerald-500/30 flex items-center gap-1">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>PROTOCOLS COMPLIANT</span>
+              <span>COMPLIANT</span>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Violation Detail Strip (shown when violations exist) */}
+        {hasViolations && (
+          <div className="absolute left-3 right-3 top-12 pointer-events-none">
+            <div className="bg-rose-950/90 border border-rose-700 rounded-lg px-3 py-1.5 text-[10px] text-rose-200 font-medium truncate">
+              {violationSummary}
             </div>
           </div>
         )}
 
-        {/* Bottom Compliance & Worker Metrics Bar */}
+        {/* Bottom: Metrics bar */}
         <div className="absolute bottom-3 inset-x-3 flex items-center justify-between bg-slate-950/85 backdrop-blur-md px-3.5 py-1.5 rounded-xl text-[11px] border border-slate-800 shadow-xl">
           <span className="text-slate-300">
-            Workers Detected: <strong className="text-white font-mono">{detectionData?.total_workers || detectionData?.workers_detected || 0}</strong>
+            Workers: <strong className="text-white font-mono">{detectionData?.total_workers ?? '-'}</strong>
           </span>
-
-          <span className="text-slate-300 flex items-center gap-1.5">
-            Compliance Rate: 
-            <strong className={`font-mono ${(detectionData?.ppe_compliance_rate || detectionData?.compliance_rate || 100) >= 90 ? 'text-emerald-400' : 'text-amber-400'}`}>
-              {detectionData?.ppe_compliance_rate || detectionData?.compliance_rate || 100}%
+          <span className="text-slate-300 flex items-center gap-1">
+            Compliance: 
+            <strong className={`font-mono ${(detectionData?.ppe_compliance_rate ?? 100) >= 90 ? 'text-emerald-400' : 'text-amber-400'}`}>
+              {detectionData?.ppe_compliance_rate ?? '-'}%
             </strong>
           </span>
-
-          <span className="text-[10px] text-slate-400 font-mono">
+          <span className="text-[10px] text-slate-400 font-mono truncate max-w-[120px]">
             {camera.location}
           </span>
         </div>
       </div>
 
-      {/* Footer Info & Control Bar */}
-      <div className="px-4 py-2.5 bg-slate-950/80 border-t border-slate-800 text-[11px] flex items-center justify-between">
-        <div className="flex items-center gap-2 text-slate-400">
-          <span>Feed: <strong className="text-slate-300">{activeInputMode.toUpperCase()}</strong></span>
-          <span>•</span>
-          <span>Resolution: <strong className="text-slate-300">{camera.resolution}</strong></span>
+      {/* Detection Detail Cards — show per-worker PPE status below the viewport */}
+      {detectionData?.detections && detectionData.detections.length > 0 && (
+        <div className="px-4 py-2 border-t border-slate-800 bg-slate-950/60 space-y-1.5 max-h-[140px] overflow-y-auto">
+          {detectionData.detections.map((d: any, i: number) => {
+            const ppe = d.ppe_status || {};
+            const isViolation = d.worker_state === 'violation';
+            return (
+              <div key={i} className={`flex items-center gap-3 px-3 py-1.5 rounded-lg text-[11px] ${isViolation ? 'bg-rose-950/50 border border-rose-800' : 'bg-slate-800/50 border border-slate-700'}`}>
+                <span className={`font-bold ${isViolation ? 'text-rose-400' : 'text-emerald-400'}`}>
+                  {d.worker_track_id}
+                </span>
+                <span className="text-slate-400">|</span>
+                {(['helmet', 'vest', 'gloves', 'boots', 'goggles'] as const).map(item => {
+                  const status = ppe[item] || 'unknown';
+                  if (status === 'unknown') return (
+                    <span key={item} className="text-slate-500">{item}: ?</span>
+                  );
+                  return (
+                    <span key={item} className={status === 'present' ? 'text-emerald-400' : 'text-rose-400 font-bold'}>
+                      {status === 'present' ? '✓' : '✗'} {item}
+                    </span>
+                  );
+                })}
+                <span className="ml-auto text-slate-500 font-mono">{Math.round((d.confidence || 0) * 100)}%</span>
+              </div>
+            );
+          })}
         </div>
+      )}
 
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setIsPlaying(!isPlaying)}
-            className="text-slate-400 hover:text-white transition flex items-center gap-1"
-          >
-            {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            <span>{isPlaying ? 'Pause Feed' : 'Resume Feed'}</span>
-          </button>
-        </div>
+      {/* Footer */}
+      <div className="px-4 py-2 bg-slate-950/80 border-t border-slate-800 text-[11px] flex items-center justify-between">
+        <span className="text-slate-400">
+          Feed: <strong className="text-slate-300">{activeInputMode.toUpperCase()}</strong>
+          {' • '}
+          {camera.resolution || '640×480'}
+        </span>
+        <button 
+          onClick={() => setIsPlaying(!isPlaying)}
+          className="text-slate-400 hover:text-white transition flex items-center gap-1"
+        >
+          {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+          <span>{isPlaying ? 'Pause' : 'Resume'}</span>
+        </button>
       </div>
-
     </div>
   );
 };

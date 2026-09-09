@@ -65,15 +65,16 @@ class AIVisionEngine:
     # Class-specific confidence filtering to reduce false alarms
     CLASS_THRESHOLDS = {
         "Person": 0.25,
-        "helmet": 0.28,
-        "vest": 0.28,
-        "gloves": 0.22,
-        "boots": 0.22,
-        "goggles": 0.22,
-        "no_helmet": 0.40,  # High bar for negative classes to eliminate false alarms
-        "no_goggle": 0.40,
-        "no_gloves": 0.40,
-        "no_boots": 0.40,
+        "helmet": 0.20,
+        "vest": 0.18,
+        "gloves": 0.12,
+        "boots": 0.15,
+        "goggles": 0.12,
+        "none": 0.20,       # Generic "no PPE" class
+        "no_helmet": 0.38,  # High bar for negative classes to eliminate false alarms
+        "no_goggle": 0.38,
+        "no_gloves": 0.38,
+        "no_boots": 0.38,
     }
 
     @classmethod
@@ -126,6 +127,7 @@ class AIVisionEngine:
         no_gloves = [d for d in raw_detections if d["class_name"] == "no_gloves"]
         no_boots = [d for d in raw_detections if d["class_name"] == "no_boots"]
         no_goggles = [d for d in raw_detections if d["class_name"] == "no_goggle"]
+        none_ppe = [d for d in raw_detections if d["class_name"] == "none"]  # generic no-PPE indicator
 
         image_width = result.orig_shape[1]
         image_height = result.orig_shape[0]
@@ -134,8 +136,8 @@ class AIVisionEngine:
         violations = []
 
         # If no Person class detected, but PPE items are present, infer worker bounding box from clusters
-        if not persons and (helmets or vests or no_helmets):
-            for idx, item in enumerate(helmets + no_helmets, start=1):
+        if not persons and (helmets or vests or no_helmets or none_ppe):
+            for idx, item in enumerate(helmets + no_helmets + none_ppe, start=1):
                 bx1, by1, bx2, by2 = item["bbox"]
                 estimated_person = {
                     "class_name": "Person",
@@ -183,6 +185,10 @@ class AIVisionEngine:
             p_no_gloves = [x for x in no_gloves if in_region(x, hands_min_y, hands_max_y)]
             p_no_boots = [x for x in no_boots if in_region(x, feet_min_y, feet_max_y)]
             p_no_goggles = [x for x in no_goggles if in_region(x, head_min_y, head_max_y)]
+            p_none_ppe = [
+    x for x in none_ppe
+    if in_region(x, py1 - 15, py2 + 15)
+]
 
             # -------------------------------------------------
             # PPE Status Engine:
@@ -213,12 +219,13 @@ class AIVisionEngine:
 
             # Worker classification:
             has_explicit_violation = (
-                helmet_status == "missing"
-                or gloves_status == "missing"
-                or boots_status == "missing"
-                or goggles_status == "missing"
-                or in_zone
-            )
+    helmet_status == "missing"
+    or gloves_status == "missing"
+    or boots_status == "missing"
+    or goggles_status == "missing"
+    or bool(p_none_ppe)
+    or in_zone
+)
 
             is_fully_compliant = (
                 helmet_status == "present"
@@ -300,6 +307,15 @@ class AIVisionEngine:
                     "bbox": worker_record["bbox"]
                 })
 
+            if p_none_ppe:
+                violations.append({
+                    "type": "missing_ppe",
+                    "severity": "high",
+                    "worker_id": worker_id,
+                    "description": f"Worker #{index} detected with insufficient PPE.",
+                    "bbox": worker_record["bbox"]
+                })
+
             if in_zone:
                 violations.append({
                     "type": "restricted_zone_breach",
@@ -317,9 +333,9 @@ class AIVisionEngine:
         assessed_workers = compliant_workers + confirmed_violations
 
         compliance_rate = round(
-            (compliant_workers / assessed_workers * 100.0) if assessed_workers > 0 else 100.0,
+            compliant_workers / assessed_workers * 100.0,
             1
-        )
+        ) if assessed_workers > 0 else None
 
         return {
             "timestamp": datetime.utcnow().isoformat(),
