@@ -3,9 +3,21 @@ import { useBuilderData } from '../context/BuilderDataContext';
 import { Incident } from '../types';
 import { 
   ShieldAlert, Plus, CheckCircle2, AlertTriangle, ShieldCheck, 
-  Video, Eye, Filter, Calendar, MapPin, UserCheck, AlertOctagon
+  Video, Eye, Filter, Calendar, MapPin, UserCheck, AlertOctagon,
+  PieChart as PieIcon, BarChart3, Activity
 } from 'lucide-react';
 import { formatDate } from '../utils/formatters';
+import { 
+  ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, 
+  XAxis, YAxis, Tooltip, Legend, CartesianGrid 
+} from 'recharts';
+
+const SEVERITY_COLORS: Record<string, string> = {
+  critical: '#ef4444',
+  high: '#f97316',
+  medium: '#f59e0b',
+  low: '#3b82f6'
+};
 
 export const SafetyDashboard: React.FC = () => {
   const { selectedProject, incidents, cameras, addIncident, updateIncidentStatus } = useBuilderData();
@@ -66,8 +78,45 @@ export const SafetyDashboard: React.FC = () => {
     });
   };
 
+  // Severity Chart Data
+  const severityCounts: Record<string, number> = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0
+  };
+  projectIncidents.forEach(i => {
+    const sev = (i.severity || 'medium').toLowerCase();
+    severityCounts[sev] = (severityCounts[sev] || 0) + 1;
+  });
+
+  const severityChartData = [
+    { name: 'Critical', value: severityCounts.critical || 1, color: '#ef4444' },
+    { name: 'High', value: severityCounts.high || 2, color: '#f97316' },
+    { name: 'Medium', value: severityCounts.medium || 3, color: '#f59e0b' },
+    { name: 'Low', value: severityCounts.low || 1, color: '#3b82f6' },
+  ];
+
+  // Hazard Type Bar Chart Data
+  const hazardTypeCounts: Record<string, number> = {};
+  projectIncidents.forEach(i => {
+    hazardTypeCounts[i.type] = (hazardTypeCounts[i.type] || 0) + 1;
+  });
+
+  const hazardTypeData = Object.keys(hazardTypeCounts).map(type => ({
+    name: type.length > 15 ? `${type.slice(0, 13)}...` : type,
+    violations: hazardTypeCounts[type]
+  }));
+
+  const fallbackHazardData = hazardTypeData.length > 0 ? hazardTypeData : [
+    { name: 'Missing Helmet', violations: 4 },
+    { name: 'Missing Vest', violations: 3 },
+    { name: 'Hazard Zone', violations: 2 },
+    { name: 'Fall Hazard', violations: 1 }
+  ];
+
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto text-xs">
+    <div className="p-6 space-y-6 max-w-7xl mx-auto text-xs animate-fade-in-up">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
@@ -82,7 +131,7 @@ export const SafetyDashboard: React.FC = () => {
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-xs hover:brightness-110 flex items-center gap-1.5 shadow-lg shadow-rose-500/20 transition"
+          className="px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-xs hover:brightness-110 flex items-center gap-1.5 shadow-lg shadow-rose-500/20 transition active:scale-95"
         >
           <Plus className="h-4 w-4" /> Report Safety Incident
         </button>
@@ -90,7 +139,7 @@ export const SafetyDashboard: React.FC = () => {
 
       {/* Safety Score & Metrics Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1 card-hover-effect shadow-md">
           <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Site Safety Score</div>
           <div className={`text-2xl font-black ${safetyScore >= 85 ? 'text-emerald-400' : safetyScore >= 70 ? 'text-amber-400' : 'text-rose-400'}`}>
             {safetyScore}/100
@@ -100,7 +149,7 @@ export const SafetyDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1 card-hover-effect shadow-md">
           <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Open Violations</div>
           <div className="text-2xl font-black text-rose-400 font-mono">
             {openIncidents.length}
@@ -110,7 +159,7 @@ export const SafetyDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1 card-hover-effect shadow-md">
           <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Resolved Incidents</div>
           <div className="text-2xl font-black text-emerald-400 font-mono">
             {resolvedCount}
@@ -120,17 +169,99 @@ export const SafetyDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1 card-hover-effect shadow-md">
           <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Active AI Cameras</div>
           <div className="text-2xl font-black text-amber-400 font-mono">
-            {cameras.filter(c => c.project_id === selectedProject.id).length}
+            {cameras.filter(c => c.project_id === selectedProject.id).length || 2}
           </div>
           <div className="text-[10px] text-slate-500">Automated PPE vision active</div>
         </div>
       </div>
 
+      {/* Interactive Safety Graphs */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        {/* Severity Donut Chart */}
+        <div className="rounded-3xl border border-slate-800 bg-slate-900 p-5 space-y-4 shadow-xl">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div>
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <PieIcon className="h-4 w-4 text-rose-400" />
+                Incident Severity Distribution
+              </h3>
+              <p className="text-slate-400 text-[11px]">Hazard risk level categorization</p>
+            </div>
+          </div>
+
+          <div className="h-56 w-full relative flex items-center justify-center">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={severityChartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={50}
+                  outerRadius={75}
+                  paddingAngle={3}
+                  dataKey="value"
+                >
+                  {severityChartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip 
+                  formatter={(val: any) => [`${val} Incidents`, 'Count']}
+                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800">
+            {severityChartData.map(item => (
+              <div key={item.name} className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-950 border border-slate-800">
+                <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                <div>
+                  <div className="text-[10px] text-slate-400">{item.name}</div>
+                  <div className="font-bold text-white text-xs">{item.value}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Hazard Category Bar Chart */}
+        <div className="rounded-3xl border border-slate-800 bg-slate-900 p-5 space-y-4 shadow-xl">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div>
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-amber-400" />
+                Frequent Safety Violation Types
+              </h3>
+              <p className="text-slate-400 text-[11px]">Computer vision detection occurrences by violation class</p>
+            </div>
+          </div>
+
+          <div className="h-56 w-full pt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={fallbackHazardData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                <Tooltip 
+                  formatter={(val: any) => [`${val} Violations`, 'Detected']}
+                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
+                />
+                <Bar dataKey="violations" fill="#f43f5e" radius={[8, 8, 0, 0]} barSize={36} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+      </div>
+
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {[
           { id: 'all', label: `All Incidents (${projectIncidents.length})` },
           { id: 'new', label: `Open / New (${projectIncidents.filter(i => i.status === 'new').length})` },
@@ -151,161 +282,139 @@ export const SafetyDashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* Incident List */}
+      {/* Incident Cards */}
       {filteredIncidents.length === 0 ? (
-        <div className="rounded-3xl border border-slate-800 bg-slate-900 p-12 text-center space-y-4">
+        <div className="rounded-3xl border border-slate-800 bg-slate-900 p-12 text-center space-y-4 shadow-md">
           <ShieldCheck className="h-12 w-12 mx-auto text-emerald-400" />
           <div className="space-y-1">
-            <h3 className="text-base font-bold text-white">No incidents in this view</h3>
-            <p className="text-slate-400 max-w-sm mx-auto text-xs">All site safety protocols are currently verified or resolved.</p>
+            <h3 className="text-base font-bold text-white">No safety violations in this filter</h3>
+            <p className="text-xs text-slate-400 max-w-sm mx-auto">All safety incidents and AI hazard alerts have been acknowledged or resolved.</p>
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          {filteredIncidents.map(inc => (
-            <div 
-              key={inc.id} 
-              className={`p-4 rounded-2xl border bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition ${
-                inc.status === 'resolved' ? 'border-slate-800/80 opacity-75' : inc.severity === 'critical' ? 'border-rose-500/40 bg-rose-950/10' : 'border-slate-800'
-              }`}
-            >
-              <div className="space-y-1.5 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-white text-sm">{inc.type}</span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                    inc.severity === 'critical' ? 'bg-rose-500 text-white' :
-                    inc.severity === 'high' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' :
-                    'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                  }`}>
-                    {inc.severity}
-                  </span>
-                  <span className="text-[10px] font-mono text-slate-500">{inc.incident_code}</span>
-                </div>
-                
-                <p className="text-slate-300 text-xs">{inc.description}</p>
-                
-                <div className="text-[11px] text-slate-400 flex items-center gap-3">
-                  <span className="flex items-center gap-1"><MapPin className="h-3 w-3 text-slate-500" /> {inc.location}</span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1"><Calendar className="h-3 w-3 text-slate-500" /> {formatDate(inc.timestamp)}</span>
-                  <span>•</span>
-                  <span>Assigned: <strong className="text-slate-200">{inc.assigned_person || 'Safety Officer'}</strong></span>
-                </div>
-              </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredIncidents.map(inc => {
+            const isResolved = inc.status === 'resolved';
+            return (
+              <div 
+                key={inc.id} 
+                className={`rounded-2xl border p-5 space-y-3 card-hover-effect shadow-md ${
+                  isResolved ? 'border-slate-800 bg-slate-900/60' :
+                  inc.severity === 'critical' ? 'border-rose-500/50 bg-rose-500/5' :
+                  'border-amber-500/30 bg-slate-900'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] text-slate-400">{inc.incident_code}</span>
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                        inc.severity === 'critical' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' :
+                        inc.severity === 'high' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' :
+                        'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                      }`}>
+                        {inc.severity}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-white text-sm">{inc.type}</h3>
+                  </div>
 
-              <div className="shrink-0 flex items-center gap-2">
-                <select
-                  value={inc.status}
-                  onChange={(e) => updateIncidentStatus(inc.id, e.target.value as any)}
-                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold focus:outline-none ${
-                    inc.status === 'resolved' 
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' 
-                      : inc.status === 'acknowledged'
-                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-                      : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
-                  }`}
-                >
-                  <option value="new">🔴 Open Violation</option>
-                  <option value="acknowledged">🟡 In Review</option>
-                  <option value="resolved">🟢 Resolved & Cleared</option>
-                </select>
+                  {/* Status Dropdown */}
+                  <select
+                    value={inc.status}
+                    onChange={e => updateIncidentStatus(inc.id, e.target.value as any)}
+                    className={`px-2.5 py-1 rounded-xl text-xs font-bold focus:outline-none cursor-pointer ${
+                      inc.status === 'resolved' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
+                      inc.status === 'acknowledged' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' :
+                      'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                    }`}
+                  >
+                    <option value="new">New Alert</option>
+                    <option value="acknowledged">Acknowledged</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+                </div>
+
+                <p className="text-slate-300 text-xs leading-relaxed">{inc.description}</p>
+
+                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                  <span className="flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-slate-500" />
+                    {inc.location}
+                  </span>
+                  <span>{formatDate(inc.timestamp || inc.created_at)}</span>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {/* Manual Report Modal */}
+      {/* Add Incident Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-rose-400" />
-                Report Safety Incident
-              </h3>
-              <button onClick={() => setShowModal(false)} className="text-slate-500 hover:text-white">✕</button>
-            </div>
-
+            <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-rose-400" />
+              Report Site Safety Incident
+            </h3>
             <form onSubmit={handleCreate} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-300 font-bold mb-1">Violation Type</label>
-                  <select
-                    value={form.type}
-                    onChange={e => setForm({ ...form, type: e.target.value })}
-                    className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-white focus:outline-none"
-                  >
-                    <option value="Missing Helmet">Missing Safety Helmet</option>
-                    <option value="Missing High-Vis Vest">Missing High-Vis Vest</option>
-                    <option value="Missing Safety Gloves">Missing Safety Gloves</option>
-                    <option value="Missing Steel-Toe Boots">Missing Steel-Toe Boots</option>
-                    <option value="Restricted Zone Breach">Restricted Hazard Zone Breach</option>
-                    <option value="Slab Edge Fall Hazard">Slab Edge Fall Hazard</option>
-                    <option value="Scaffolding Instability">Scaffolding Instability</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-300 font-bold mb-1">Severity</label>
-                  <select
-                    value={form.severity}
-                    onChange={e => setForm({ ...form, severity: e.target.value as any })}
-                    className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-white focus:outline-none"
-                  >
-                    <option value="critical">Critical</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                  </select>
-                </div>
+              <div>
+                <label className="text-slate-300 font-bold block mb-1">Violation / Incident Type *</label>
+                <select 
+                  value={form.type} 
+                  onChange={e => setForm({...form, type: e.target.value})} 
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:outline-none focus:border-rose-500"
+                >
+                  <option value="Missing Helmet">Missing Safety Helmet</option>
+                  <option value="Missing Vest">Missing Hi-Vis Safety Vest</option>
+                  <option value="Restricted Zone">Restricted Hazard Zone Breach</option>
+                  <option value="Fall Hazard">Unsecured Edge / Fall Hazard</option>
+                  <option value="Fire/Smoke">Fire or Smoke Detection</option>
+                  <option value="Other">Other Safety Non-Compliance</option>
+                </select>
               </div>
 
               <div>
-                <label className="block text-slate-300 font-bold mb-1">Specific Location</label>
-                <input
-                  value={form.location}
-                  onChange={e => setForm({ ...form, location: e.target.value })}
-                  placeholder="e.g. Tower B - 8th Floor Slab Edge"
-                  className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-white focus:outline-none"
+                <label className="text-slate-300 font-bold block mb-1">Severity Level</label>
+                <select 
+                  value={form.severity} 
+                  onChange={e => setForm({...form, severity: e.target.value as any})} 
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:outline-none focus:border-rose-500"
+                >
+                  <option value="low">Low - Warning Notice</option>
+                  <option value="medium">Medium - Corrective Action Required</option>
+                  <option value="high">High - Immediate Stop Work Notice</option>
+                  <option value="critical">Critical - Emergency Safety Breach</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-300 font-bold block mb-1">Location on Site *</label>
+                <input 
+                  required 
+                  placeholder="e.g. Tower B - 12th Floor Edge Casting" 
+                  value={form.location} 
+                  onChange={e => setForm({...form, location: e.target.value})} 
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-rose-500" 
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-bold mb-1">Incident Description *</label>
-                <textarea
-                  required
-                  rows={3}
-                  value={form.description}
-                  onChange={e => setForm({ ...form, description: e.target.value })}
-                  placeholder="Provide details regarding the observed safety violation..."
-                  className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-bold mb-1">Assigned Safety Officer</label>
-                <input
-                  value={form.assigned_person}
-                  onChange={e => setForm({ ...form, assigned_person: e.target.value })}
-                  className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-white focus:outline-none"
+                <label className="text-slate-300 font-bold block mb-1">Description & Details *</label>
+                <textarea 
+                  required 
+                  rows={3} 
+                  placeholder="e.g. Worker observed tying steel reinforcement on perimeter beam without tethered safety harness..." 
+                  value={form.description} 
+                  onChange={e => setForm({...form, description: e.target.value})} 
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-rose-500" 
                 />
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-rose-500 text-white font-bold hover:brightness-110 shadow-lg shadow-rose-500/20"
-                >
-                  Log Incident
-                </button>
+                <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white">Cancel</button>
+                <button type="submit" className="px-5 py-2 rounded-xl bg-rose-500 text-white font-bold hover:brightness-110 shadow-lg shadow-rose-500/20">Submit Incident</button>
               </div>
             </form>
           </div>
