@@ -1,23 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useBuilderData } from '../context/BuilderDataContext';
 import { DocumentItem } from '../types';
 import { 
   FileText, Plus, Download, Trash2, Folder, Upload, Eye, 
   FileSpreadsheet, FileCheck, Image as ImageIcon, Search, Filter,
-  Sparkles, CheckCircle2, AlertCircle, HardHat
+  Sparkles, CheckCircle2, AlertCircle, HardHat, Loader2
 } from 'lucide-react';
 import { formatDate } from '../utils/formatters';
 import { DocumentViewerModal } from '../components/documents/DocumentViewerModal';
 import api from '../services/api';
+import { resolveBackendProjectId } from '../utils/projectResolver';
 
 export const Documents: React.FC = () => {
-  const { selectedProject, documents, addDocument, deleteDocument } = useBuilderData();
+  const { selectedProject, updateProject, documents, deleteDocument } = useBuilderData();
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewingDoc, setViewingDoc] = useState<DocumentItem | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  // Backend documents state
+  const [backendDocs, setBackendDocs] = useState<DocumentItem[]>([]);
+  const [loadingDocs, setLoadingDocs] = useState(false);
+  const [backendProjectId, setBackendProjectId] = useState<number | null>(null);
 
   const [form, setForm] = useState({
     title: '',
@@ -30,6 +36,58 @@ export const Documents: React.FC = () => {
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
+  // Fetch persistent documents from FastAPI backend when selected project changes
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadDocuments = async () => {
+      if (!selectedProject) {
+        setBackendDocs([]);
+        setBackendProjectId(null);
+        return;
+      }
+
+      setLoadingDocs(true);
+      try {
+        const resolvedId = await resolveBackendProjectId(selectedProject, updateProject);
+        if (!isMounted) return;
+        setBackendProjectId(resolvedId);
+
+        if (resolvedId) {
+          const res = await api.get('/site-data/documents', {
+            params: { project_id: resolvedId }
+          });
+
+          if (isMounted && Array.isArray(res.data)) {
+            const normalized: DocumentItem[] = res.data.map((d: any) => ({
+              id: String(d.id),
+              project_id: selectedProject.id,
+              title: d.title,
+              category: d.category || 'plans',
+              file_url: d.file_url,
+              file_type: d.file_type || 'PDF',
+              file_size: d.file_size || '1.0 MB',
+              uploaded_by: d.uploaded_by || 'Site Engineer',
+              created_at: d.created_at || new Date().toISOString()
+            }));
+            setBackendDocs(normalized);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('[Documents] Could not load backend documents:', err);
+      } finally {
+        if (isMounted) setLoadingDocs(false);
+      }
+    };
+
+    loadDocuments();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedProject?.id, selectedProject?.backend_project_id]);
+
   if (!selectedProject) {
     return (
       <div className="p-12 text-center text-slate-400 space-y-3 max-w-md mx-auto">
@@ -40,9 +98,11 @@ export const Documents: React.FC = () => {
     );
   }
 
-  const projectDocs = documents.filter(d => d.project_id === selectedProject.id);
+  // Authoritative document list: backend docs if resolved, with fallback to local workspace docs
+  const workspaceDocs = documents.filter(d => d.project_id === selectedProject.id);
+  const displayDocs = backendProjectId ? backendDocs : (backendDocs.length > 0 ? backendDocs : workspaceDocs);
   
-  const filteredDocs = projectDocs.filter(d => {
+  const filteredDocs = displayDocs.filter(d => {
     const matchesCategory = selectedCategory === 'all' || d.category === selectedCategory;
     const matchesQuery = !searchQuery.trim() || 
       d.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -65,57 +125,66 @@ export const Documents: React.FC = () => {
         ...prev,
         title: prev.title || file.name.replace(/\.[^/.]+$/, ''),
         file_type: ext,
-        file_size: sizeMB,
-        file_url: URL.createObjectURL(file)
+        file_size: sizeMB
       }));
     }
   };
 
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) return;
+    if (!form.title.trim()) {
+      setUploadError('Please provide a document title.');
+      return;
+    }
+    if (!selectedFile) {
+      setUploadError('Please select a file to upload.');
+      return;
+    }
 
     setIsUploading(true);
     setUploadError(null);
 
     try {
-      let finalFileUrl = form.file_url;
-      let finalSize = form.file_size;
-      let finalType = form.file_type;
-
-      // If a real file is attached, upload multipart to backend if API is reachable
-      if (selectedFile) {
-        try {
-          const formData = new FormData();
-          formData.append('file', selectedFile);
-          formData.append('project_id', selectedProject.id);
-          formData.append('title', form.title.trim());
-          formData.append('category', form.category);
-
-          const res = await api.post('/site-data/documents/upload', formData, {
-            headers: { 'Content-Type': 'multipart/form-data' }
-          });
-
-          if (res.data?.file_url) {
-            finalFileUrl = res.data.file_url;
-            finalSize = res.data.file_size || finalSize;
-            finalType = res.data.file_type || finalType;
-          }
-        } catch (apiErr) {
-          console.warn('Backend upload skipped/failed, using client local storage:', apiErr);
-          // Fallback to data URL or object URL
-        }
+      // 1. Resolve backend integer project ID
+      let resolvedId = backendProjectId;
+      if (!resolvedId) {
+        resolvedId = await resolveBackendProjectId(selectedProject, updateProject);
+        setBackendProjectId(resolvedId);
       }
 
-      addDocument({
-        project_id: selectedProject.id,
-        title: form.title.trim(),
-        category: form.category,
-        file_url: finalFileUrl || 'https://images.unsplash.com/photo-1541888946425-d0fbb180ec6b?w=1200&auto=format&fit=crop&q=80',
-        file_type: finalType || 'PDF',
-        file_size: finalSize || '1.8 MB',
-        uploaded_by: form.uploaded_by || 'Site Engineer'
+      if (!resolvedId) {
+        throw new Error('Cannot upload document: project could not be synchronized with backend database. Please ensure the backend is reachable.');
+      }
+
+      // 2. Upload file via multipart form data to FastAPI -> Supabase Storage & PostgreSQL
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('project_id', String(resolvedId));
+      formData.append('title', form.title.trim());
+      formData.append('category', form.category);
+
+      const res = await api.post('/site-data/documents/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
+
+      if (!res.data || !res.data.id || !res.data.file_url) {
+        throw new Error('Backend upload completed but returned an invalid document response.');
+      }
+
+      const newDoc: DocumentItem = {
+        id: String(res.data.id),
+        project_id: selectedProject.id,
+        title: res.data.title || form.title.trim(),
+        category: res.data.category || form.category,
+        file_url: res.data.file_url,
+        file_type: res.data.file_type || form.file_type,
+        file_size: res.data.file_size || form.file_size,
+        uploaded_by: res.data.uploaded_by || form.uploaded_by || 'Site Engineer',
+        created_at: res.data.created_at || new Date().toISOString()
+      };
+
+      // Update authoritative state
+      setBackendDocs(prev => [newDoc, ...prev.filter(d => d.id !== newDoc.id)]);
 
       setShowUploadModal(false);
       setForm({
@@ -128,10 +197,28 @@ export const Documents: React.FC = () => {
       });
       setSelectedFile(null);
     } catch (err: any) {
-      setUploadError(err.message || 'Failed to save document.');
+      console.error('[Documents] Upload error:', err);
+      const detail = err.response?.data?.detail || err.message || 'Failed to upload document to backend.';
+      setUploadError(typeof detail === 'string' ? detail : JSON.stringify(detail));
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const handleDeleteDocument = async (doc: DocumentItem) => {
+    if (!confirm(`Are you sure you want to delete "${doc.title}"?`)) return;
+
+    const numericId = parseInt(doc.id, 10);
+    if (!isNaN(numericId) && numericId > 0) {
+      try {
+        await api.delete(`/site-data/documents/${numericId}`);
+      } catch (err) {
+        console.warn('[Documents] Failed to delete document from backend API:', err);
+      }
+    }
+
+    setBackendDocs(prev => prev.filter(d => d.id !== doc.id));
+    deleteDocument(doc.id);
   };
 
   const getCategoryIcon = (cat: string) => {
@@ -165,13 +252,16 @@ export const Documents: React.FC = () => {
             Project Documents, Drawings & Plans
           </h2>
           <p className="text-slate-400">
-            Site: <strong className="text-slate-200">{selectedProject.name}</strong> • Structural blueprints, municipal NOCs, RERA permits, and contractor agreements
+            Site: <strong className="text-slate-200">{selectedProject.name}</strong> ({selectedProject.project_code}) • Structural blueprints, municipal NOCs, RERA permits, and contractor agreements
           </p>
         </div>
         
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowUploadModal(true)}
+            onClick={() => {
+              setUploadError(null);
+              setShowUploadModal(true);
+            }}
             className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs hover:brightness-110 flex items-center gap-1.5 shadow-lg shadow-amber-500/20 transition"
           >
             <Upload className="h-4 w-4" /> Upload Document
@@ -184,7 +274,7 @@ export const Documents: React.FC = () => {
         {/* Category Tabs */}
         <div className="flex flex-wrap gap-1.5 w-full md:w-auto">
           {[
-            { id: 'all', label: `All (${projectDocs.length})` },
+            { id: 'all', label: `All (${displayDocs.length})` },
             { id: 'plans', label: 'Architectural Plans' },
             { id: 'permits', label: 'RERA & Permits' },
             { id: 'contracts', label: 'Trade Contracts' },
@@ -217,8 +307,16 @@ export const Documents: React.FC = () => {
         </div>
       </div>
 
+      {/* Loading State */}
+      {loadingDocs && (
+        <div className="flex items-center justify-center gap-2 py-8 text-slate-400">
+          <Loader2 className="h-5 w-5 animate-spin text-amber-400" />
+          <span>Loading project documents...</span>
+        </div>
+      )}
+
       {/* Documents Grid / Empty State */}
-      {filteredDocs.length === 0 ? (
+      {!loadingDocs && filteredDocs.length === 0 ? (
         <div className="rounded-3xl border border-slate-800 bg-slate-900 p-12 text-center space-y-4">
           <FileText className="h-12 w-12 mx-auto text-slate-600" />
           <div className="space-y-1">
@@ -230,7 +328,10 @@ export const Documents: React.FC = () => {
             </p>
           </div>
           <button
-            onClick={() => setShowUploadModal(true)}
+            onClick={() => {
+              setUploadError(null);
+              setShowUploadModal(true);
+            }}
             className="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs hover:brightness-110 shadow-lg shadow-amber-500/20"
           >
             + Upload First Document
@@ -265,7 +366,7 @@ export const Documents: React.FC = () => {
                   </div>
                   
                   <button
-                    onClick={() => deleteDocument(doc.id)}
+                    onClick={() => handleDeleteDocument(doc)}
                     className="p-1.5 text-slate-500 hover:text-rose-400 transition shrink-0 rounded-lg hover:bg-slate-800"
                     title="Delete Document"
                   >
@@ -320,9 +421,9 @@ export const Documents: React.FC = () => {
             </div>
 
             {uploadError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{uploadError}</span>
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span className="leading-tight">{uploadError}</span>
               </div>
             )}
 
@@ -398,10 +499,17 @@ export const Documents: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={isUploading || !form.title.trim()}
+                  disabled={isUploading || !form.title.trim() || !selectedFile}
                   className="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold hover:brightness-110 disabled:opacity-50 flex items-center gap-1.5 shadow-lg shadow-amber-500/20"
                 >
-                  {isUploading ? 'Uploading...' : 'Save & Upload'}
+                  {isUploading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Uploading to Supabase...</span>
+                    </>
+                  ) : (
+                    <span>Save & Upload</span>
+                  )}
                 </button>
               </div>
             </form>

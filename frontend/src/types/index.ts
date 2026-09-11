@@ -32,6 +32,7 @@ export interface Project {
   rera_completion_date?: string;
   category_budgets?: Record<string, number>;
   id: string;
+  backend_project_id?: number;
   project_code: string;
   name: string;
   project_type: ProjectType;

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useBuilderData } from '../../context/BuilderDataContext';
 import { FolderPlus, ArrowRight, ShieldCheck, DollarSign, Calendar, MapPin, Building } from 'lucide-react';
 import { ProjectType } from '../../types';
+import { projectService } from '../../services/projectService';
 
 interface CreateFirstProjectModalProps {
   isOpen: boolean;
@@ -10,7 +11,7 @@ interface CreateFirstProjectModalProps {
 }
 
 export const CreateFirstProjectModal: React.FC<CreateFirstProjectModalProps> = ({ isOpen, onClose, onProjectCreated }) => {
-  const { addProject } = useBuilderData();
+  const { addProject, updateProject } = useBuilderData();
 
   const [form, setForm] = useState({
     name: '',
@@ -29,7 +30,7 @@ export const CreateFirstProjectModal: React.FC<CreateFirstProjectModalProps> = (
     cover_image: 'https://images.unsplash.com/photo-1541888946425-d0fbb18086f6?w=800&auto=format&fit=crop&q=80'
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) {
       alert('Please enter a Project Name');
@@ -56,6 +57,27 @@ export const CreateFirstProjectModal: React.FC<CreateFirstProjectModalProps> = (
     });
 
     onProjectCreated(created.id);
+
+    // Sync to backend relational project asynchronously
+    try {
+      const backendProject = await projectService.create({
+        project_code: created.project_code,
+        name: created.name,
+        client: created.name,
+        location: created.location,
+        project_type: created.project_type,
+        start_date: created.start_date,
+        expected_end_date: created.expected_end_date,
+        budget: created.budget,
+        description: created.description,
+        cover_image: created.cover_image
+      });
+      if (backendProject && backendProject.id) {
+        updateProject(created.id, { backend_project_id: Number(backendProject.id) });
+      }
+    } catch (err) {
+      console.error('[CreateFirstProjectModal] Backend project sync error (local workspace project preserved):', err);
+    }
   };
 
   if (!isOpen) return null;
