@@ -34,6 +34,8 @@ export const CameraHub: React.FC = () => {
   }
 
   const projectCameras = cameras.filter(c => c.project_id === selectedProject.id);
+  const activeCamerasCount = projectCameras.filter(c => c.connection_status === 'live' || (c.connection_status !== 'disconnected' && c.status === 'online')).length;
+  const offlineCamerasCount = projectCameras.length - activeCamerasCount;
 
   const handleAddCam = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +48,8 @@ export const CameraHub: React.FC = () => {
       location: form.location || 'Site Perimeter',
       camera_type: form.camera_type,
       stream_url: form.stream_url || 'https://images.unsplash.com/photo-1541888946425-d0fbb180ec6b?w=800&auto=format&fit=crop&q=80',
-      status: 'online'
+      status: 'online',
+      connection_status: 'live'
     });
 
     setShowAddModal(false);
@@ -76,12 +79,26 @@ export const CameraHub: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs hover:brightness-110 flex items-center gap-1.5 shadow-lg shadow-amber-500/20 transition"
-        >
-          <Plus className="h-4 w-4" /> Connect Camera Feed
-        </button>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-slate-300"><strong className="text-emerald-400">{activeCamerasCount}</strong> Active</span>
+            </div>
+            <span className="text-slate-600">|</span>
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-slate-500" />
+              <span className="text-slate-400"><strong>{offlineCamerasCount}</strong> Offline</span>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs hover:brightness-110 flex items-center gap-1.5 shadow-lg shadow-amber-500/20 transition"
+          >
+            <Plus className="h-4 w-4" /> Connect Camera Feed
+          </button>
+        </div>
       </div>
 
       {/* Empty State vs Live Camera Grid */}

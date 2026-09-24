@@ -42,7 +42,13 @@ export const SafetyDashboard: React.FC = () => {
     );
   }
 
+  const [selectedSnapshot, setSelectedSnapshot] = useState<{ url: string; title: string } | null>(null);
+
   const projectIncidents = incidents.filter(i => i.project_id === selectedProject.id);
+  const projectCameras = cameras.filter(c => c.project_id === selectedProject.id);
+  const activeCamerasCount = projectCameras.filter(c => c.connection_status === 'live' || (c.connection_status !== 'disconnected' && c.status === 'online')).length;
+  const offlineCamerasCount = projectCameras.length - activeCamerasCount;
+
   const filteredIncidents = statusFilter === 'all' 
     ? projectIncidents 
     : projectIncidents.filter(i => i.status === statusFilter);
@@ -170,11 +176,17 @@ export const SafetyDashboard: React.FC = () => {
         </div>
 
         <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1 card-hover-effect shadow-md">
-          <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Active AI Cameras</div>
-          <div className="text-2xl font-black text-amber-400 font-mono">
-            {cameras.filter(c => c.project_id === selectedProject.id).length || 2}
+          <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">AI Cameras Status</div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-black text-emerald-400 font-mono">{activeCamerasCount}</span>
+            <span className="text-xs text-slate-400 font-semibold">Active</span>
+            <span className="text-xs text-slate-600">/</span>
+            <span className="text-sm font-bold text-slate-400">{offlineCamerasCount}</span>
+            <span className="text-xs text-slate-500">Offline</span>
           </div>
-          <div className="text-[10px] text-slate-500">Automated PPE vision active</div>
+          <div className="text-[10px] text-slate-500">
+            {activeCamerasCount > 0 ? 'Live automated PPE surveillance' : 'All site cameras offline'}
+          </div>
         </div>
       </div>
 
@@ -295,47 +307,76 @@ export const SafetyDashboard: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredIncidents.map(inc => {
             const isResolved = inc.status === 'resolved';
+            const snapshot = inc.snapshot_url || inc.image_url;
             return (
               <div 
                 key={inc.id} 
-                className={`rounded-2xl border p-5 space-y-3 card-hover-effect shadow-md ${
+                className={`rounded-2xl border p-5 space-y-3 card-hover-effect shadow-md flex flex-col justify-between ${
                   isResolved ? 'border-slate-800 bg-slate-900/60' :
                   inc.severity === 'critical' ? 'border-rose-500/50 bg-rose-500/5' :
                   'border-amber-500/30 bg-slate-900'
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] text-slate-400">{inc.incident_code}</span>
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
-                        inc.severity === 'critical' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' :
-                        inc.severity === 'high' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' :
-                        'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                      }`}>
-                        {inc.severity}
-                      </span>
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-[10px] text-slate-400">{inc.incident_code}</span>
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                          inc.severity === 'critical' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' :
+                          inc.severity === 'high' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' :
+                          'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                        }`}>
+                          {inc.severity}
+                        </span>
+                        {inc.confidence && (
+                          <span className="text-[10px] font-mono text-slate-400">
+                            {Math.round(inc.confidence * 100)}% AI Conf.
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="font-bold text-white text-sm">{inc.type}</h3>
                     </div>
-                    <h3 className="font-bold text-white text-sm">{inc.type}</h3>
+
+                    {/* Status Dropdown */}
+                    <select
+                      value={inc.status}
+                      onChange={e => updateIncidentStatus(inc.id, e.target.value as any)}
+                      className={`px-2.5 py-1 rounded-xl text-xs font-bold focus:outline-none cursor-pointer ${
+                        inc.status === 'resolved' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
+                        inc.status === 'acknowledged' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' :
+                        'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                      }`}
+                    >
+                      <option value="new">New Alert</option>
+                      <option value="acknowledged">Acknowledged</option>
+                      <option value="resolved">Resolved</option>
+                    </select>
                   </div>
 
-                  {/* Status Dropdown */}
-                  <select
-                    value={inc.status}
-                    onChange={e => updateIncidentStatus(inc.id, e.target.value as any)}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-bold focus:outline-none cursor-pointer ${
-                      inc.status === 'resolved' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                      inc.status === 'acknowledged' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' :
-                      'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                    }`}
-                  >
-                    <option value="new">New Alert</option>
-                    <option value="acknowledged">Acknowledged</option>
-                    <option value="resolved">Resolved</option>
-                  </select>
-                </div>
+                  <p className="text-slate-300 text-xs leading-relaxed">{inc.description}</p>
 
-                <p className="text-slate-300 text-xs leading-relaxed">{inc.description}</p>
+                  {/* Incident Snapshot Image Preview */}
+                  {snapshot && (
+                    <div 
+                      onClick={() => setSelectedSnapshot({ url: snapshot, title: `${inc.type} - ${inc.incident_code}` })}
+                      className="relative rounded-xl overflow-hidden border border-slate-800 bg-slate-950 max-h-36 cursor-pointer group"
+                    >
+                      <img 
+                        src={snapshot.startsWith('http') || snapshot.startsWith('data:') || snapshot.startsWith('blob:')
+                          ? snapshot 
+                          : `${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : 'http://localhost:8000'}${snapshot}`} 
+                        alt={inc.type}
+                        className="w-full h-36 object-cover group-hover:scale-105 transition duration-300" 
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-2.5">
+                        <span className="text-[10px] text-white font-bold flex items-center gap-1">
+                          <Eye className="h-3 w-3 text-amber-400" /> Click to view AI violation snapshot
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
                   <span className="flex items-center gap-1">
@@ -417,6 +458,36 @@ export const SafetyDashboard: React.FC = () => {
                 <button type="submit" className="px-5 py-2 rounded-xl bg-rose-500 text-white font-bold hover:brightness-110 shadow-lg shadow-rose-500/20">Submit Incident</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Snapshot Preview Modal */}
+      {selectedSnapshot && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in">
+          <div className="w-full max-w-2xl rounded-3xl border border-slate-800 bg-slate-900 p-5 shadow-2xl space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-rose-400" />
+                {selectedSnapshot.title}
+              </h3>
+              <button 
+                onClick={() => setSelectedSnapshot(null)} 
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="rounded-2xl overflow-hidden bg-black flex items-center justify-center max-h-[70vh]">
+              <img 
+                src={selectedSnapshot.url.startsWith('http') || selectedSnapshot.url.startsWith('data:') || selectedSnapshot.url.startsWith('blob:')
+                  ? selectedSnapshot.url 
+                  : `${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : 'http://localhost:8000'}${selectedSnapshot.url}`} 
+                alt="Violation Snapshot" 
+                className="max-h-[68vh] w-auto object-contain"
+              />
+            </div>
           </div>
         </div>
       )}

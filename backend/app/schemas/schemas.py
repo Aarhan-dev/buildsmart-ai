@@ -36,6 +36,18 @@ class PasswordReset(BaseModel):
     token: str
     new_password: str
 
+class SignupOtpRequest(BaseModel):
+    email: str
+    full_name: Optional[str] = None
+
+class SignupOtpVerify(BaseModel):
+    email: str
+    otp: str
+    password: str
+    full_name: str
+    role: str = "builder"
+    phone: Optional[str] = None
+
 # --- Projects ---
 class ProjectBase(BaseModel):
     project_code: str

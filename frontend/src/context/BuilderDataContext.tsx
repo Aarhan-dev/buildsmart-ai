@@ -71,6 +71,7 @@ interface BuilderDataContextType {
   deleteCustomer: (id: string) => void;
   payments: PaymentRecord[];
   addPayment: (p: Omit<PaymentRecord, 'id' | 'created_at'>) => PaymentRecord;
+  updatePayment: (id: string, updates: Partial<PaymentRecord>) => void;
   deletePayment: (id: string) => void;
 
   // Construction Tasks & Milestones
@@ -124,6 +125,7 @@ interface BuilderDataContextType {
   // Site Cameras & Safety Incidents
   cameras: Camera[];
   addCamera: (c: Omit<Camera, 'id' | 'created_at'>) => Camera;
+  updateCamera: (id: string, updates: Partial<Camera>) => void;
   deleteCamera: (id: string) => void;
   incidents: Incident[];
   addIncident: (i: Omit<Incident, 'id' | 'created_at'>) => Incident;
@@ -678,9 +680,24 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const addPayment = (pData: Omit<PaymentRecord, 'id' | 'created_at'>) => {
     const newPayment: PaymentRecord = { ...pData, id: `pay_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`, created_at: new Date().toISOString() };
     setPayments(prev => [...prev, newPayment]);
+    const cust = customers.find(c => c.id === newPayment.customer_id);
+    logActivity('Payment Received', undefined, `₹${newPayment.amount.toLocaleString('en-IN')}`, `Recorded ${newPayment.payment_method} payment (${newPayment.receipt_no || 'Receipt'}) for customer ${cust?.name || 'Customer'}`);
     return newPayment;
   };
-  const deletePayment = (id: string) => setPayments(prev => prev.filter(p => p.id !== id));
+  const updatePayment = (id: string, updates: Partial<PaymentRecord>) => {
+    const prevPay = payments.find(p => p.id === id);
+    setPayments(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
+    if (prevPay) {
+      logActivity('Payment Modified', `₹${prevPay.amount.toLocaleString('en-IN')}`, updates.amount ? `₹${updates.amount.toLocaleString('en-IN')}` : undefined, `Updated payment transaction ${prevPay.receipt_no || id}`);
+    }
+  };
+  const deletePayment = (id: string) => {
+    const prevPay = payments.find(p => p.id === id);
+    setPayments(prev => prev.filter(p => p.id !== id));
+    if (prevPay) {
+      logActivity('Payment Deleted', `₹${prevPay.amount.toLocaleString('en-IN')}`, undefined, `Deleted payment record ${prevPay.receipt_no || id}`);
+    }
+  };
 
   // --- Tasks & Milestones ---
   const addTask = (tData: Omit<Task, 'id' | 'created_at'>) => {
@@ -779,6 +796,7 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setCameras(prev => [...prev, newCam]);
     return newCam;
   };
+  const updateCamera = (id: string, updates: Partial<Camera>) => setCameras(prev => prev.map(c => c.id === id ? { ...c, ...updates } : c));
   const deleteCamera = (id: string) => setCameras(prev => prev.filter(c => c.id !== id));
   const addIncident = (iData: Omit<Incident, 'id' | 'created_at'>) => {
     const newInc: Incident = { ...iData, id: `inc_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`, created_at: new Date().toISOString() };
@@ -1024,14 +1042,14 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       projects, selectedProject, setSelectedProject: (p) => setSelectedProjectId(p ? p.id : null), addProject, updateProject, deleteProject,
       towers, addTower, updateTower, deleteTower, floors, addFloor, bulkGenerateFloors,
       units, addUnit, updateUnit, bulkGenerateUnits, updateUnitStatus, deleteUnit,
-      customers, addCustomer, updateCustomer, deleteCustomer, payments, addPayment, deletePayment,
+      customers, addCustomer, updateCustomer, deleteCustomer, payments, addPayment, updatePayment, deletePayment,
       tasks, addTask, updateTask, deleteTask, milestones, addMilestone, updateMilestone, deleteMilestone,
       materials, addMaterial, updateMaterial, recordMaterialTransaction, deleteMaterial,
       workers, addWorker, updateWorker, toggleWorkerPresence, deleteWorker,
       contractors, addContractor, updateContractor, deleteContractor, vendors, addVendor, updateVendor, deleteVendor,
       expenses, addExpense, updateExpense, deleteExpense,
       dailyReports, addDailyReport, documents, addDocument, updateDocument, deleteDocument,
-      cameras, addCamera, deleteCamera, incidents, addIncident, updateIncidentStatus,
+      cameras, addCamera, updateCamera, deleteCamera, incidents, addIncident, updateIncidentStatus,
       customProjectFields, customUnitFields, customCustomerFields, addCustomField, removeCustomField,
       budgetRevisions, addBudgetRevision,
       timelineRevisions, addTimelineRevision,

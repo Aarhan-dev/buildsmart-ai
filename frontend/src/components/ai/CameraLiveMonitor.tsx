@@ -3,7 +3,7 @@ import { Camera, RestrictedZone } from '../../types';
 import { 
   Play, Pause, AlertTriangle, ShieldCheck, 
   Sliders, Camera as CameraIcon, Upload,
-  Radio
+  Radio, Power, Loader2, VideoOff
 } from 'lucide-react';
 import { useBuilderData } from '../../context/BuilderDataContext';
 import api from '../../services/api';
@@ -13,9 +13,18 @@ interface CameraLiveMonitorProps {
   onOpenZoneEditor?: (camera: Camera) => void;
 }
 
+type ConnectionState = 'disconnected' | 'connecting' | 'live';
+
 export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, onOpenZoneEditor }) => {
-  const { addIncident, selectedProject } = useBuilderData();
-  const [isPlaying, setIsPlaying] = useState(true);
+  const { addIncident, updateCamera, selectedProject } = useBuilderData();
+  
+  // Explicit Connection State Machine: Disconnected -> Connecting -> Live -> Disconnected
+  const initialConnectionState: ConnectionState = camera.connection_status 
+    ? camera.connection_status 
+    : (camera.status === 'offline' ? 'disconnected' : 'live');
+    
+  const [connectionState, setConnectionState] = useState<ConnectionState>(initialConnectionState);
+  const [isPlaying, setIsPlaying] = useState<boolean>(initialConnectionState === 'live');
   const [detectionData, setDetectionData] = useState<any>(null);
   const [zones, setZones] = useState<RestrictedZone[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
@@ -41,6 +50,48 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
   const captureCanvasRef = useRef<HTMLCanvasElement>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
 
+  // Synchronize initial prop changes
+  useEffect(() => {
+    if (camera.connection_status && camera.connection_status !== connectionState) {
+      setConnectionState(camera.connection_status);
+      setIsPlaying(camera.connection_status === 'live');
+    }
+  }, [camera.connection_status]);
+
+  // Connect / Disconnect Handler
+  const handleToggleConnection = async () => {
+    if (connectionState === 'live' || connectionState === 'connecting') {
+      // Disconnect camera immediately
+      setConnectionState('disconnected');
+      setIsPlaying(false);
+      setDetectionData(null);
+      if (webcamActive) {
+        stopWebcam();
+      }
+      updateCamera(camera.id, {
+        connection_status: 'disconnected',
+        status: 'offline'
+      });
+    } else {
+      // Transition: Disconnected -> Connecting -> Live
+      setConnectionState('connecting');
+      updateCamera(camera.id, {
+        connection_status: 'connecting',
+        status: 'online'
+      });
+
+      // Simulate connection establishment
+      setTimeout(() => {
+        setConnectionState('live');
+        setIsPlaying(true);
+        updateCamera(camera.id, {
+          connection_status: 'live',
+          status: 'online'
+        });
+      }, 750);
+    }
+  };
+
   const fetchZones = useCallback(async () => {
     try {
       const res = await api.get(`/ai-monitoring/zones?camera_id=${camera.id}`);
@@ -50,8 +101,8 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
     }
   }, [camera.id]);
 
-  // Helper to dispatch incident into real-time BuilderDataContext Safety ledger
-  const syncViolationsToSafetyLedger = useCallback((violations: any[]) => {
+  // Helper to dispatch incident into real-time BuilderDataContext Safety ledger with snapshot image
+  const syncViolationsToSafetyLedger = useCallback((violations: any[], snapshotUrl?: string) => {
     if (!violations || violations.length === 0) return;
     const now = Date.now();
     const projId = selectedProject ? selectedProject.id : camera.project_id;
@@ -60,8 +111,8 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
       const dedupeKey = `${camera.id}_${v.worker_id || 'W'}_${v.type}`;
       const lastLogged = lastLoggedIncidentsRef.current[dedupeKey] || 0;
       
-      // Log at most once every 30 seconds per worker/violation pair
-      if (now - lastLogged > 30000) {
+      // Log at most once every 20 seconds per worker/violation pair
+      if (now - lastLogged > 20000) {
         lastLoggedIncidentsRef.current[dedupeKey] = now;
         try {
           addIncident({
@@ -71,7 +122,9 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
             severity: v.severity || 'high',
             timestamp: new Date().toISOString(),
             location: camera.location || 'Site Camera Zone',
-            description: v.description || 'AI automated PPE non-compliance detection.',
+            description: v.description || 'AI automated YOLO PPE non-compliance detection.',
+            snapshot_url: snapshotUrl || v.snapshot_url || (camera.stream_url && camera.stream_url.startsWith('http') ? camera.stream_url : undefined),
+            confidence: v.confidence || 0.88,
             assigned_person: 'Lead Safety Supervisor',
             status: 'new'
           });
@@ -80,7 +133,7 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
         }
       }
     });
-  }, [camera.id, camera.location, camera.project_id, selectedProject, addIncident]);
+  }, [camera.id, camera.location, camera.project_id, camera.stream_url, selectedProject, addIncident]);
 
   // Backend Stream / Sample frame analysis
   const runDetection = useCallback(async (forced = false) => {
@@ -397,60 +450,96 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
           </span>
         </div>
 
-        {/* Input Mode Switchers */}
+        {/* Top Header Bar Controls */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          {/* Webcam Toggle */}
-          {!webcamActive ? (
-            <button
-              onClick={startWebcam}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 transition"
-              title="Use Laptop / USB Camera"
-            >
-              <CameraIcon className="h-3.5 w-3.5 text-amber-400" />
-              <span>Webcam</span>
-            </button>
-          ) : (
-            <button
-              onClick={stopWebcam}
-              className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-bold flex items-center gap-1"
-            >
-              <Radio className="h-3.5 w-3.5 animate-pulse" />
-              <span>Stop Cam</span>
-            </button>
-          )}
-
-          {/* Media Upload Trigger */}
-          <label className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition">
-            <Upload className="h-3.5 w-3.5 text-blue-400" />
-            <span>Upload</span>
-            <input
-              type="file"
-              accept="image/*,video/*"
-              onChange={handleMediaUpload}
-              className="hidden"
-            />
-          </label>
-
-          {/* Zone Editor */}
-          {onOpenZoneEditor && (
-            <button 
-              onClick={() => onOpenZoneEditor(camera)}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold flex items-center gap-1 transition"
-            >
-              <Sliders className="h-3.5 w-3.5" />
-              <span>Zones</span>
-            </button>
-          )}
-
-          {/* Test Violation Button */}
-          <button 
-            onClick={() => runDetection(true)}
-            disabled={analyzing}
-            className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 text-[11px] font-bold flex items-center gap-1 transition disabled:opacity-50"
+          {/* Connection Toggle: Disconnected -> Connecting -> Live -> Disconnected */}
+          <button
+            onClick={handleToggleConnection}
+            disabled={connectionState === 'connecting'}
+            className={`px-3 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition ${
+              connectionState === 'live'
+                ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40'
+                : connectionState === 'connecting'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-wait'
+                : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20'
+            }`}
+            title={connectionState === 'live' ? 'Disconnect camera from active monitoring' : 'Connect and activate camera'}
           >
-            <AlertTriangle className="h-3.5 w-3.5" />
-            <span>Test</span>
+            {connectionState === 'connecting' ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Connecting...</span>
+              </>
+            ) : connectionState === 'live' ? (
+              <>
+                <Power className="h-3.5 w-3.5 text-rose-400" />
+                <span>Disconnect</span>
+              </>
+            ) : (
+              <>
+                <Power className="h-3.5 w-3.5" />
+                <span>Connect Camera</span>
+              </>
+            )}
           </button>
+
+          {/* Input Mode Switchers (only enabled when connected) */}
+          {connectionState === 'live' && (
+            <>
+              {/* Webcam Toggle */}
+              {!webcamActive ? (
+                <button
+                  onClick={startWebcam}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 transition"
+                  title="Use Laptop / USB Camera"
+                >
+                  <CameraIcon className="h-3.5 w-3.5 text-amber-400" />
+                  <span>Webcam</span>
+                </button>
+              ) : (
+                <button
+                  onClick={stopWebcam}
+                  className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-bold flex items-center gap-1"
+                >
+                  <Radio className="h-3.5 w-3.5 animate-pulse" />
+                  <span>Stop Cam</span>
+                </button>
+              )}
+
+              {/* Media Upload Trigger */}
+              <label className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition">
+                <Upload className="h-3.5 w-3.5 text-blue-400" />
+                <span>Upload</span>
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  onChange={handleMediaUpload}
+                  className="hidden"
+                />
+              </label>
+
+              {/* Zone Editor */}
+              {onOpenZoneEditor && (
+                <button 
+                  onClick={() => onOpenZoneEditor(camera)}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold flex items-center gap-1 transition"
+                >
+                  <Sliders className="h-3.5 w-3.5" />
+                  <span>Zones</span>
+                </button>
+              )}
+
+              {/* Test Violation Button */}
+              <button 
+                onClick={() => runDetection(true)}
+                disabled={analyzing}
+                className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 text-[11px] font-bold flex items-center gap-1 transition disabled:opacity-50"
+              >
+                <AlertTriangle className="h-3.5 w-3.5" />
+                <span>Test</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -465,123 +554,160 @@ export const CameraLiveMonitor: React.FC<CameraLiveMonitorProps> = ({ camera, on
       {/* Video & AI Canvas Viewport */}
       <div className="relative aspect-video bg-black flex items-center justify-center overflow-hidden select-none">
         
-        {/* Mode: Webcam Feed — always render when webcamActive so ref-callback fires */}
-        {webcamActive && (
-          <video
-            ref={webcamRefCallback}
-            autoPlay
-            playsInline
-            muted
-            className="w-full h-full object-cover"
-            style={{ display: activeInputMode === 'webcam' ? 'block' : 'none' }}
-          />
+        {/* State: Disconnected State View */}
+        {connectionState === 'disconnected' && (
+          <div className="flex flex-col items-center justify-center p-6 text-center space-y-3 z-10">
+            <div className="p-3.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-500">
+              <VideoOff className="h-8 w-8" />
+            </div>
+            <div className="space-y-1">
+              <h4 className="font-bold text-white text-sm">Camera Disconnected</h4>
+              <p className="text-slate-400 text-xs max-w-xs">
+                This camera is currently offline. Click Connect above to start the live video feed and AI monitoring.
+              </p>
+            </div>
+            <button
+              onClick={handleToggleConnection}
+              className="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5"
+            >
+              <Power className="h-3.5 w-3.5" /> Connect Camera
+            </button>
+          </div>
         )}
 
-        {/* Mode: User Uploaded Image */}
-        {activeInputMode === 'photo' && uploadedImageSrc && (
-          <img
-            src={uploadedImageSrc}
-            alt="Uploaded Site Photo"
-            className="w-full h-full object-contain bg-slate-950"
-          />
+        {/* State: Connecting State View */}
+        {connectionState === 'connecting' && (
+          <div className="flex flex-col items-center justify-center p-6 text-center space-y-3 z-10">
+            <Loader2 className="h-8 w-8 text-amber-400 animate-spin" />
+            <div className="space-y-1">
+              <h4 className="font-bold text-white text-sm">Connecting to Stream...</h4>
+              <p className="text-slate-400 text-xs">Initializing YOLO PPE Computer Vision Model</p>
+            </div>
+          </div>
         )}
 
-        {/* Mode: User Uploaded Video */}
-        {activeInputMode === 'video' && uploadedVideoSrc && (
-          <video
-            ref={uploadedVideoRef}
-            src={uploadedVideoSrc}
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="w-full h-full object-contain bg-slate-950"
-          />
-        )}
+        {/* State: Live Stream Active */}
+        {connectionState === 'live' && (
+          <>
+            {/* Mode: Webcam Feed */}
+            {webcamActive && (
+              <video
+                ref={webcamRefCallback}
+                autoPlay
+                playsInline
+                muted
+                className="w-full h-full object-cover"
+                style={{ display: activeInputMode === 'webcam' ? 'block' : 'none' }}
+              />
+            )}
 
-        {/* Mode: Stream / Mock Feed */}
-        {activeInputMode === 'stream' && (
-          camera.stream_url ? (
-            <video
-              ref={videoRef}
-              src={camera.stream_url}
-              autoPlay loop muted playsInline
-              className="w-full h-full object-cover"
+            {/* Mode: User Uploaded Image */}
+            {activeInputMode === 'photo' && uploadedImageSrc && (
+              <img
+                src={uploadedImageSrc}
+                alt="Uploaded Site Photo"
+                className="w-full h-full object-contain bg-slate-950"
+              />
+            )}
+
+            {/* Mode: User Uploaded Video */}
+            {activeInputMode === 'video' && uploadedVideoSrc && (
+              <video
+                ref={uploadedVideoRef}
+                src={uploadedVideoSrc}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="w-full h-full object-contain bg-slate-950"
+              />
+            )}
+
+            {/* Mode: Stream / Mock Feed */}
+            {activeInputMode === 'stream' && (
+              camera.stream_url ? (
+                <video
+                  ref={videoRef}
+                  src={camera.stream_url}
+                  autoPlay loop muted playsInline
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <img 
+                  src="https://images.unsplash.com/photo-1541888946425-d0fbb18086f6?w=800&auto=format&fit=crop&q=80" 
+                  alt="Site Camera Stream"
+                  className="w-full h-full object-cover opacity-75"
+                />
+              )
+            )}
+
+            {/* AI Canvas Overlay for Bounding Boxes & Zones */}
+            <canvas 
+              ref={canvasRef}
+              width={640}
+              height={360}
+              className="absolute inset-0 w-full h-full pointer-events-none"
             />
-          ) : (
-            <img 
-              src="https://images.unsplash.com/photo-1541888946425-d0fbb18086f6?w=800&auto=format&fit=crop&q=80" 
-              alt="Site Camera Stream"
-              className="w-full h-full object-cover opacity-75"
-            />
-          )
+
+            {/* Hidden capture canvas for frame extraction */}
+            <canvas ref={captureCanvasRef} className="hidden" />
+
+            {/* Top-left: Status indicator */}
+            <div className="absolute top-3 left-3 flex items-center gap-2 pointer-events-none">
+              <div className="bg-slate-950/85 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 shadow-md">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span>AI PPE • {activeInputMode.toUpperCase()}</span>
+              </div>
+              {analyzing && (
+                <div className="bg-amber-500/90 text-slate-950 px-2 py-0.5 rounded text-[10px] font-bold animate-pulse">
+                  Analyzing…
+                </div>
+              )}
+            </div>
+
+            {/* Top-right: VIOLATION / COMPLIANT badge */}
+            {hasViolations ? (
+              <div className="absolute top-3 right-3 pointer-events-none">
+                <div className="bg-rose-600 text-white backdrop-blur-md px-3 py-1.5 rounded-xl text-[12px] font-black border-2 border-rose-400 flex items-center gap-1.5 shadow-2xl animate-pulse">
+                  <AlertTriangle className="h-4 w-4 text-yellow-300" />
+                  <span>{violationCount} VIOLATION{violationCount > 1 ? 'S' : ''} DETECTED</span>
+                </div>
+              </div>
+            ) : detectionData ? (
+              <div className="absolute top-3 right-3 pointer-events-none">
+                <div className="bg-emerald-950/80 text-emerald-400 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-bold border border-emerald-500/30 flex items-center gap-1">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>COMPLIANT</span>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Violation Detail Strip (shown when violations exist) */}
+            {hasViolations && (
+              <div className="absolute left-3 right-3 top-12 pointer-events-none">
+                <div className="bg-rose-950/90 border border-rose-700 rounded-lg px-3 py-1.5 text-[10px] text-rose-200 font-medium truncate">
+                  {violationSummary}
+                </div>
+              </div>
+            )}
+
+            {/* Bottom: Metrics bar */}
+            <div className="absolute bottom-3 inset-x-3 flex items-center justify-between bg-slate-950/85 backdrop-blur-md px-3.5 py-1.5 rounded-xl text-[11px] border border-slate-800 shadow-xl">
+              <span className="text-slate-300">
+                Workers: <strong className="text-white font-mono">{detectionData?.total_workers ?? '-'}</strong>
+              </span>
+              <span className="text-slate-300 flex items-center gap-1">
+                Compliance: 
+                <strong className={`font-mono ${(detectionData?.ppe_compliance_rate ?? 100) >= 90 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                  {detectionData?.ppe_compliance_rate ?? '-'}%
+                </strong>
+              </span>
+              <span className="text-[10px] text-slate-400 font-mono truncate max-w-[120px]">
+                {camera.location}
+              </span>
+            </div>
+          </>
         )}
-
-        {/* AI Canvas Overlay for Bounding Boxes & Zones */}
-        <canvas 
-          ref={canvasRef}
-          width={640}
-          height={360}
-          className="absolute inset-0 w-full h-full pointer-events-none"
-        />
-
-        {/* Hidden capture canvas for frame extraction */}
-        <canvas ref={captureCanvasRef} className="hidden" />
-
-        {/* Top-left: Status indicator */}
-        <div className="absolute top-3 left-3 flex items-center gap-2 pointer-events-none">
-          <div className="bg-slate-950/85 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 shadow-md">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping"></span>
-            <span>AI PPE • {activeInputMode.toUpperCase()}</span>
-          </div>
-          {analyzing && (
-            <div className="bg-amber-500/90 text-slate-950 px-2 py-0.5 rounded text-[10px] font-bold animate-pulse">
-              Analyzing…
-            </div>
-          )}
-        </div>
-
-        {/* Top-right: VIOLATION / COMPLIANT badge */}
-        {hasViolations ? (
-          <div className="absolute top-3 right-3 pointer-events-none">
-            <div className="bg-rose-600 text-white backdrop-blur-md px-3 py-1.5 rounded-xl text-[12px] font-black border-2 border-rose-400 flex items-center gap-1.5 shadow-2xl animate-pulse">
-              <AlertTriangle className="h-4 w-4 text-yellow-300" />
-              <span>{violationCount} VIOLATION{violationCount > 1 ? 'S' : ''} DETECTED</span>
-            </div>
-          </div>
-        ) : detectionData ? (
-          <div className="absolute top-3 right-3 pointer-events-none">
-            <div className="bg-emerald-950/80 text-emerald-400 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-bold border border-emerald-500/30 flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>COMPLIANT</span>
-            </div>
-          </div>
-        ) : null}
-
-        {/* Violation Detail Strip (shown when violations exist) */}
-        {hasViolations && (
-          <div className="absolute left-3 right-3 top-12 pointer-events-none">
-            <div className="bg-rose-950/90 border border-rose-700 rounded-lg px-3 py-1.5 text-[10px] text-rose-200 font-medium truncate">
-              {violationSummary}
-            </div>
-          </div>
-        )}
-
-        {/* Bottom: Metrics bar */}
-        <div className="absolute bottom-3 inset-x-3 flex items-center justify-between bg-slate-950/85 backdrop-blur-md px-3.5 py-1.5 rounded-xl text-[11px] border border-slate-800 shadow-xl">
-          <span className="text-slate-300">
-            Workers: <strong className="text-white font-mono">{detectionData?.total_workers ?? '-'}</strong>
-          </span>
-          <span className="text-slate-300 flex items-center gap-1">
-            Compliance: 
-            <strong className={`font-mono ${(detectionData?.ppe_compliance_rate ?? 100) >= 90 ? 'text-emerald-400' : 'text-amber-400'}`}>
-              {detectionData?.ppe_compliance_rate ?? '-'}%
-            </strong>
-          </span>
-          <span className="text-[10px] text-slate-400 font-mono truncate max-w-[120px]">
-            {camera.location}
-          </span>
-        </div>
       </div>
 
       {/* Detection Detail Cards — show per-worker PPE status below the viewport */}

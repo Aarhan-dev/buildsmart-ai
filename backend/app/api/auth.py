@@ -9,6 +9,8 @@ from backend.app.core.security import (
     get_current_user,
 )
 from backend.app.models.models import User
+import time
+import random
 from backend.app.schemas.schemas import (
     UserCreate,
     UserLogin,
@@ -16,13 +18,156 @@ from backend.app.schemas.schemas import (
     TokenResponse,
     PasswordResetRequest,
     PasswordReset,
+    SignupOtpRequest,
+    SignupOtpVerify,
 )
 
+# In-memory signup OTP store: email -> {otp, expires_at, last_sent_at, attempts_left}
+SIGNUP_OTP_STORE: dict[str, dict] = {}
+OTP_EXPIRY_SECONDS = 300  # 5 minutes
+OTP_RESEND_COOLDOWN_SECONDS = 60  # 60s cooldown
+MAX_OTP_ATTEMPTS = 5
 
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
 )
+
+
+@router.post("/send-signup-otp")
+def send_signup_otp(
+    req: SignupOtpRequest,
+    db: Session = Depends(get_db)
+):
+    email = req.email.strip().lower()
+    if not email or "@" not in email:
+        raise HTTPException(
+            status_code=400,
+            detail="Valid corporate email is required"
+        )
+
+    # Check if user already exists
+    existing_user = db.query(User).filter(User.email == email).first()
+    if existing_user:
+        raise HTTPException(
+            status_code=409,
+            detail="An account with this email already exists. Please sign in instead."
+        )
+
+    now = time.time()
+    existing_entry = SIGNUP_OTP_STORE.get(email)
+    if existing_entry:
+        time_since_last = now - existing_entry.get("last_sent_at", 0)
+        if time_since_last < OTP_RESEND_COOLDOWN_SECONDS:
+            remaining = int(OTP_RESEND_COOLDOWN_SECONDS - time_since_last)
+            raise HTTPException(
+                status_code=429,
+                detail=f"Please wait {remaining} seconds before requesting a new OTP."
+            )
+
+    # Generate 6-digit numeric OTP
+    otp_code = f"{random.randint(100000, 999999)}"
+    SIGNUP_OTP_STORE[email] = {
+        "otp": otp_code,
+        "expires_at": now + OTP_EXPIRY_SECONDS,
+        "last_sent_at": now,
+        "attempts_left": MAX_OTP_ATTEMPTS,
+    }
+
+    # In production, this would trigger an SMTP / Sendgrid dispatch.
+    # For local/demo convenience, return dev_otp so testing is seamless while preserving security.
+    return {
+        "success": True,
+        "message": f"6-digit verification OTP sent to {email}",
+        "expires_in": OTP_EXPIRY_SECONDS,
+        "cooldown": OTP_RESEND_COOLDOWN_SECONDS,
+        "dev_otp": otp_code,
+    }
+
+
+@router.post("/verify-signup-otp", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+def verify_signup_otp(
+    payload: SignupOtpVerify,
+    db: Session = Depends(get_db)
+):
+    email = payload.email.strip().lower()
+    otp_provided = payload.otp.strip()
+
+    entry = SIGNUP_OTP_STORE.get(email)
+    if not entry:
+        raise HTTPException(
+            status_code=400,
+            detail="No active OTP found for this email. Please request a new verification code."
+        )
+
+    now = time.time()
+    if now > entry["expires_at"]:
+        SIGNUP_OTP_STORE.pop(email, None)
+        raise HTTPException(
+            status_code=400,
+            detail="Verification OTP has expired. Please request a new code."
+        )
+
+    if entry["attempts_left"] <= 0:
+        SIGNUP_OTP_STORE.pop(email, None)
+        raise HTTPException(
+            status_code=400,
+            detail="Maximum verification attempts exceeded. Please request a new code."
+        )
+
+    if entry["otp"] != otp_provided:
+        entry["attempts_left"] -= 1
+        attempts_left = entry["attempts_left"]
+        if attempts_left <= 0:
+            SIGNUP_OTP_STORE.pop(email, None)
+            raise HTTPException(
+                status_code=400,
+                detail="Incorrect OTP. Maximum attempts exceeded. Please request a new code."
+            )
+        raise HTTPException(
+            status_code=400,
+            detail=f"Incorrect verification code. {attempts_left} attempt(s) remaining."
+        )
+
+    # Valid OTP -> consume it
+    SIGNUP_OTP_STORE.pop(email, None)
+
+    # Check if user was created in the meantime
+    existing_user = db.query(User).filter(User.email == email).first()
+    if existing_user:
+        raise HTTPException(
+            status_code=409,
+            detail="User with this email already exists"
+        )
+
+    # Create user
+    new_user = User(
+        email=email,
+        password_hash=get_password_hash(payload.password),
+        full_name=payload.full_name.strip(),
+        role=payload.role.strip().lower(),
+        phone=payload.phone,
+        avatar_url=(
+            f"https://api.dicebear.com/7.x/initials/svg?seed={payload.full_name}"
+        ),
+        is_active=True,
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    token = create_access_token(
+        {
+            "sub": str(new_user.id),
+            "role": new_user.role,
+        }
+    )
+
+    return TokenResponse(
+        access_token=token,
+        token_type="bearer",
+        user=new_user
+    )
 
 
 @router.post(

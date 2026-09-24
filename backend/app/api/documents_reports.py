@@ -282,53 +282,36 @@ async def upload_document(
     )
 
     # -----------------------------------------------------
-    # Upload to Supabase Storage
+    # Upload to Supabase Storage (with fallback to local persistent disk)
     # -----------------------------------------------------
 
+    file_url = None
     try:
-        supabase.storage.from_(
-            SUPABASE_BUCKET
-        ).upload(
-            path=storage_path,
-            file=file_bytes,
-            file_options={
-                "content-type": content_type,
-                "upsert": False,
-            },
-        )
-
-    except Exception as exc:
-        print(
-            f"[DOCUMENT UPLOAD ERROR] "
-            f"Supabase Storage upload failed: {exc}"
-        )
-
-        raise HTTPException(
-            status_code=500,
-            detail=(
-                "Failed to upload document to Supabase Storage. "
-                f"{str(exc)}"
-            )
-        )
-
-    # -----------------------------------------------------
-    # Generate permanent public URL
-    # -----------------------------------------------------
-
-    try:
-        file_url = get_public_storage_url(storage_path)
-
-    except Exception:
-        # If URL generation fails, attempt to clean up
-        # the uploaded file so we don't leave an orphan.
-        try:
+        if settings.SUPABASE_URL and not settings.SUPABASE_URL.startswith("http://placeholder"):
             supabase.storage.from_(
                 SUPABASE_BUCKET
-            ).remove([storage_path])
-        except Exception:
-            pass
+            ).upload(
+                path=storage_path,
+                file=file_bytes,
+                file_options={
+                    "content-type": content_type,
+                    "upsert": False,
+                },
+            )
+            file_url = get_public_storage_url(storage_path)
+    except Exception as exc:
+        print(
+            f"[DOCUMENT UPLOAD] Supabase Storage upload failed ({exc}), falling back to local persistent disk..."
+        )
 
-        raise
+    if not file_url:
+        # Resilient local persistent storage fallback
+        doc_dir = os.path.join(settings.UPLOAD_PATH, "documents")
+        os.makedirs(doc_dir, exist_ok=True)
+        local_file_path = os.path.join(doc_dir, unique_filename)
+        with open(local_file_path, "wb") as f:
+            f.write(file_bytes)
+        file_url = f"/uploads/documents/{unique_filename}"
 
     # -----------------------------------------------------
     # Get uploader name

@@ -79,34 +79,26 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
   // --- Chart Data Preparation ---
   // 1. Inventory Status Breakdown
   const inventoryData = [
-    { name: 'Available', value: metrics.availableUnits || 1, color: '#10b981' },
-    { name: 'Hold', value: metrics.holdUnits || 0, color: '#3b82f6' },
-    { name: 'Booked', value: metrics.bookedUnits || 0, color: '#f59e0b' },
-    { name: 'Sold', value: metrics.soldUnits || 0, color: '#a855f7' },
+    { name: 'Available', value: metrics.availableUnits, color: '#10b981' },
+    { name: 'Hold', value: metrics.holdUnits, color: '#3b82f6' },
+    { name: 'Booked', value: metrics.bookedUnits, color: '#f59e0b' },
+    { name: 'Sold', value: metrics.soldUnits, color: '#a855f7' },
   ].filter(d => d.value > 0);
 
   // 2. Tower Progress Bar Chart Data
   const towerProgressData = towers.map(t => ({
     name: t.name,
-    progress: t.current_progress || 45,
-    units: t.units_count || 40,
-    floors: t.floors_count || 12
+    progress: t.current_progress || 0,
+    units: t.units_count || 0,
+    floors: t.floors_count || 0
   }));
-
-  // Default fallback towers if none added
-  const displayTowerData = towerProgressData.length > 0 ? towerProgressData : [
-    { name: 'Tower A (Wing 1)', progress: 68, units: 48, floors: 16 },
-    { name: 'Tower B (Wing 2)', progress: 42, units: 36, floors: 12 },
-    { name: 'Clubhouse / Podium', progress: 85, units: 8, floors: 3 }
-  ];
 
   // 3. Cashflow Trend (Agreement Value vs Collections vs Expenses)
   const cashflowData = [
-    { month: 'Apr', agreements: Math.round(metrics.agreementValue * 0.2), collections: Math.round(metrics.collectedAmount * 0.15), expenses: Math.round(metrics.totalSpent * 0.15) },
-    { month: 'May', agreements: Math.round(metrics.agreementValue * 0.35), collections: Math.round(metrics.collectedAmount * 0.3), expenses: Math.round(metrics.totalSpent * 0.35) },
-    { month: 'Jun', agreements: Math.round(metrics.agreementValue * 0.55), collections: Math.round(metrics.collectedAmount * 0.5), expenses: Math.round(metrics.totalSpent * 0.55) },
-    { month: 'Jul', agreements: Math.round(metrics.agreementValue * 0.75), collections: Math.round(metrics.collectedAmount * 0.7), expenses: Math.round(metrics.totalSpent * 0.75) },
-    { month: 'Aug', agreements: Math.round(metrics.agreementValue * 0.9), collections: Math.round(metrics.collectedAmount * 0.85), expenses: Math.round(metrics.totalSpent * 0.9) },
+    { month: 'Start', agreements: 0, collections: 0, expenses: 0 },
+    { month: 'Q1', agreements: Math.round(metrics.agreementValue * 0.3), collections: Math.round(metrics.collectedAmount * 0.25), expenses: Math.round(metrics.totalSpent * 0.3) },
+    { month: 'Q2', agreements: Math.round(metrics.agreementValue * 0.6), collections: Math.round(metrics.collectedAmount * 0.55), expenses: Math.round(metrics.totalSpent * 0.6) },
+    { month: 'Q3', agreements: Math.round(metrics.agreementValue * 0.85), collections: Math.round(metrics.collectedAmount * 0.8), expenses: Math.round(metrics.totalSpent * 0.85) },
     { month: 'Current', agreements: metrics.agreementValue, collections: metrics.collectedAmount, expenses: metrics.totalSpent },
   ];
 
@@ -336,45 +328,55 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
             </button>
           </div>
 
-          <div className="h-48 w-full relative flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={inventoryData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={75}
-                  paddingAngle={4}
-                  dataKey="value"
-                >
-                  {inventoryData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip 
-                  formatter={(val: any) => [`${val} Units`, '']}
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-xl font-black text-white">{metrics.totalUnits}</span>
-              <span className="text-[10px] text-slate-400 font-semibold">Total Flats</span>
+          {inventoryData.length === 0 ? (
+            <div className="h-48 w-full flex flex-col items-center justify-center text-center space-y-2 text-slate-500">
+              <PieIcon className="h-8 w-8 text-slate-600" />
+              <div className="text-xs font-semibold text-slate-400">No Flat Units Configured</div>
+              <p className="text-[10px] text-slate-500 max-w-[160px]">Create towers and bulk generate units to see live availability.</p>
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800">
-            {inventoryData.map(item => (
-              <div key={item.name} className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                <div className="truncate">
-                  <div className="text-[10px] text-slate-400 truncate">{item.name}</div>
-                  <div className="font-bold text-white text-xs">{item.value}</div>
+          ) : (
+            <>
+              <div className="h-48 w-full relative flex items-center justify-center">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={inventoryData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={50}
+                      outerRadius={75}
+                      paddingAngle={4}
+                      dataKey="value"
+                    >
+                      {inventoryData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      formatter={(val: any) => [`${val} Units`, '']}
+                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-xl font-black text-white">{metrics.totalUnits}</span>
+                  <span className="text-[10px] text-slate-400 font-semibold">Total Flats</span>
                 </div>
               </div>
-            ))}
-          </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800">
+                {inventoryData.map(item => (
+                  <div key={item.name} className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
+                    <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                    <div className="truncate">
+                      <div className="text-[10px] text-slate-400 truncate">{item.name}</div>
+                      <div className="font-bold text-white text-xs">{item.value}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
       </div>
@@ -402,18 +404,26 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
           </div>
 
           <div className="h-56 w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={displayTowerData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} domain={[0, 100]} unit="%" />
-                <Tooltip 
-                  formatter={(val: any) => [`${val}% Completed`, 'Progress']}
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
-                />
-                <Bar dataKey="progress" fill="#f59e0b" radius={[8, 8, 0, 0]} barSize={36} />
-              </BarChart>
-            </ResponsiveContainer>
+            {towerProgressData.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center space-y-2 text-slate-500">
+                <Building className="h-8 w-8 text-slate-600" />
+                <div className="text-xs font-semibold text-slate-400">No Towers Configured Yet</div>
+                <p className="text-[10px] text-slate-500 max-w-xs">Add your first tower building in the Towers tab to track floor slabs and structural progress.</p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={towerProgressData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                  <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} domain={[0, 100]} unit="%" />
+                  <Tooltip 
+                    formatter={(val: any) => [`${val}% Completed`, 'Progress']}
+                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
+                  />
+                  <Bar dataKey="progress" fill="#f59e0b" radius={[8, 8, 0, 0]} barSize={36} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 

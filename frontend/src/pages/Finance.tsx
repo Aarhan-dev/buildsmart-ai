@@ -18,11 +18,13 @@ const CATEGORY_COLORS = [
 
 export const Finance: React.FC = () => {
   const { 
-    selectedProject, updateProject, expenses, addExpense, deleteExpense,
+    selectedProject, updateProject, expenses, addExpense, updateExpense, deleteExpense,
     budgetCategories, addBudgetCategory, removeBudgetCategory 
   } = useBuilderData();
 
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [showBudgetModal, setShowBudgetModal] = useState(false);
   const [newBudgetVal, setNewBudgetVal] = useState(selectedProject?.budget || 10000000);
   const [newCatName, setNewCatName] = useState('');
@@ -72,6 +74,34 @@ export const Finance: React.FC = () => {
       payment_status: 'paid',
       invoice_ref: ''
     });
+  };
+
+  const openEditModal = (exp: Expense) => {
+    setEditingExpense(exp);
+    setForm({
+      amount: exp.amount,
+      category: exp.category,
+      date: exp.date,
+      description: exp.description,
+      payment_status: exp.payment_status,
+      invoice_ref: exp.invoice_ref || ''
+    });
+    setShowEditModal(true);
+  };
+
+  const handleUpdateExpense = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingExpense || !form.description.trim() || !form.amount) return;
+    updateExpense(editingExpense.id, {
+      amount: Number(form.amount),
+      category: form.category as any,
+      date: form.date,
+      description: form.description.trim(),
+      payment_status: form.payment_status,
+      invoice_ref: form.invoice_ref.trim()
+    });
+    setShowEditModal(false);
+    setEditingExpense(null);
   };
 
   const handleUpdateBudget = (e: React.FormEvent) => {
@@ -351,13 +381,26 @@ export const Finance: React.FC = () => {
                     </td>
                     <td className="py-2.5 font-mono font-bold text-white text-right">{formatINR(exp.amount)}</td>
                     <td className="py-2.5 text-right">
-                      <button
-                        onClick={() => deleteExpense(exp.id)}
-                        className="p-1 text-slate-500 hover:text-rose-400 transition"
-                        title="Delete entry"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => openEditModal(exp)}
+                          className="p-1 text-slate-400 hover:text-amber-400 transition"
+                          title="Edit transaction"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm(`Delete expense record for ${exp.description}?`)) {
+                              deleteExpense(exp.id);
+                            }
+                          }}
+                          className="p-1 text-slate-500 hover:text-rose-400 transition"
+                          title="Delete entry"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -497,6 +540,108 @@ export const Finance: React.FC = () => {
                   className="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold hover:brightness-110 shadow-lg shadow-amber-500/20"
                 >
                   Save Expense
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Expense Modal */}
+      {showEditModal && editingExpense && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <Edit2 className="h-4 w-4 text-amber-400" />
+                Edit Expense Transaction
+              </h3>
+              <button onClick={() => setShowEditModal(false)} className="text-slate-500 hover:text-white">✕</button>
+            </div>
+            <form onSubmit={handleUpdateExpense} className="space-y-3">
+              <div>
+                <label className="text-slate-400 font-bold block mb-1">Amount (₹ INR) *</label>
+                <input
+                  type="number"
+                  required
+                  value={form.amount}
+                  onChange={e => setForm({ ...form, amount: Number(e.target.value) })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-bold block mb-1">Category</label>
+                <select
+                  value={form.category}
+                  onChange={e => setForm({ ...form, category: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500"
+                >
+                  {budgetCategories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-bold block mb-1">Description *</label>
+                <input
+                  type="text"
+                  required
+                  value={form.description}
+                  onChange={e => setForm({ ...form, description: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-bold block mb-1">Date</label>
+                  <input
+                    type="date"
+                    required
+                    value={form.date}
+                    onChange={e => setForm({ ...form, date: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400 font-bold block mb-1">Payment Status</label>
+                  <select
+                    value={form.payment_status}
+                    onChange={e => setForm({ ...form, payment_status: e.target.value as any })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="paid">Paid</option>
+                    <option value="pending">Pending</option>
+                    <option value="overdue">Overdue</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-bold block mb-1">Invoice / UTR Reference</label>
+                <input
+                  type="text"
+                  value={form.invoice_ref}
+                  onChange={e => setForm({ ...form, invoice_ref: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(false)}
+                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold hover:brightness-110 shadow-lg shadow-amber-500/20"
+                >
+                  Update Expense
                 </button>
               </div>
             </form>

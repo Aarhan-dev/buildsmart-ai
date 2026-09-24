@@ -129,6 +129,19 @@ export interface PaymentRecord {
   created_at: string;
 }
 
+export type LeadStage = 'new_enquiry' | 'contacted' | 'site_visit' | 'negotiation' | 'booked' | 'sold' | 'lost';
+export type LeadSource = 'Website' | 'Walk-in' | 'Channel Partner' | 'Referral' | 'Digital Ads' | 'Direct Call' | 'Other';
+
+export interface SiteVisitLog {
+  id: string;
+  date: string;
+  time?: string;
+  conducted_by?: string;
+  notes: string;
+  feedback_rating?: number; // 1 - 5
+  status?: 'scheduled' | 'completed' | 'cancelled';
+}
+
 export interface Customer {
   id: string;
   name: string;
@@ -142,6 +155,12 @@ export interface Customer {
   agreement_value: number;
   booking_date: string;
   booking_amount: number;
+  stage?: LeadStage;
+  lead_source?: LeadSource;
+  assigned_salesperson?: string;
+  bhk_preference?: string;
+  budget_range?: string;
+  site_visits?: SiteVisitLog[];
   payment_plan?: string; // Construction Linked Plan, Down Payment, Time Linked
   notes?: string;
   custom_fields?: Record<string, string>;
@@ -314,6 +333,7 @@ export interface Camera {
   camera_type: 'Webcam' | 'Uploaded Video' | 'Simulated Feed' | 'RTSP Stream';
   stream_url?: string;
   status: 'online' | 'offline' | 'error';
+  connection_status?: 'disconnected' | 'connecting' | 'live';
   stream_type?: string;
   fps?: number;
   resolution?: string;
@@ -338,6 +358,9 @@ export interface Incident {
   timestamp: string;
   location: string;
   description: string;
+  snapshot_url?: string;
+  image_url?: string;
+  confidence?: number;
   assigned_person?: string;
   status: 'new' | 'acknowledged' | 'resolved';
   created_at: string;

@@ -165,15 +165,13 @@ async def analyze_image(
         except Exception:
             continue
 
-    upload_dir = "backend/uploads/ai_monitoring"
+    upload_dir = os.path.join(settings.UPLOAD_PATH, "ai_monitoring")
     os.makedirs(upload_dir, exist_ok=True)
 
     safe_filename = os.path.basename(image.filename or "frame.jpg")
-
-    file_path = os.path.join(
-        upload_dir,
-        f"{uuid.uuid4().hex}_{safe_filename}"
-    )
+    unique_name = f"{uuid.uuid4().hex}_{safe_filename}"
+    file_path = os.path.join(upload_dir, unique_name)
+    web_url = f"/uploads/ai_monitoring/{unique_name}"
 
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(image.file, buffer)
@@ -191,7 +189,7 @@ async def analyze_image(
             ai_detection = AIDetection(
                 camera_id=camera_id,
                 timestamp=datetime.utcnow(),
-                frame_image_url=file_path,
+                frame_image_url=web_url,
                 worker_track_id=detection["worker_track_id"],
                 bbox=json.dumps(detection["bbox"]),
                 has_helmet=detection["has_helmet"],
@@ -220,7 +218,7 @@ async def analyze_image(
                 timestamp=datetime.utcnow().strftime(
                     "%Y-%m-%d %H:%M:%S"
                 ),
-                snapshot_url=file_path,
+                snapshot_url=web_url,
                 description=violation["description"],
                 status="new",
                 assigned_to="Lead Safety Supervisor"

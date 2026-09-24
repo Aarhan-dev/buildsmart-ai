@@ -8,11 +8,11 @@ import {
 } from 'lucide-react';
 import { formatDate } from '../utils/formatters';
 import { DocumentViewerModal } from '../components/documents/DocumentViewerModal';
-import api from '../services/api';
+import { documentService } from '../services/documentService';
 import { resolveBackendProjectId } from '../utils/projectResolver';
 
 export const Documents: React.FC = () => {
-  const { selectedProject, updateProject, documents, deleteDocument } = useBuilderData();
+  const { selectedProject, updateProject, documents, addDocument, deleteDocument } = useBuilderData();
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -54,23 +54,20 @@ export const Documents: React.FC = () => {
         setBackendProjectId(resolvedId);
 
         if (resolvedId) {
-          const res = await api.get('/site-data/documents', {
-            params: { project_id: resolvedId }
-          });
+          const fetched = await documentService.list(resolvedId);
 
-          if (isMounted && Array.isArray(res.data)) {
-            const normalized: DocumentItem[] = res.data.map((d: any) => ({
-              id: String(d.id),
+          if (isMounted && Array.isArray(fetched)) {
+            const normalized: DocumentItem[] = fetched.map((d: any) => ({
+              ...d,
               project_id: selectedProject.id,
-              title: d.title,
-              category: d.category || 'plans',
-              file_url: d.file_url,
-              file_type: d.file_type || 'PDF',
-              file_size: d.file_size || '1.0 MB',
-              uploaded_by: d.uploaded_by || 'Site Engineer',
-              created_at: d.created_at || new Date().toISOString()
             }));
             setBackendDocs(normalized);
+            // Also merge with BuilderDataContext
+            normalized.forEach(d => {
+              if (!documents.some(existing => existing.id === d.id)) {
+                addDocument(d);
+              }
+            });
             return;
           }
         }
@@ -98,9 +95,12 @@ export const Documents: React.FC = () => {
     );
   }
 
-  // Authoritative document list: backend docs if resolved, with fallback to local workspace docs
+  // Authoritative document list: backend docs merged with workspace docs
   const workspaceDocs = documents.filter(d => d.project_id === selectedProject.id);
-  const displayDocs = backendProjectId ? backendDocs : (backendDocs.length > 0 ? backendDocs : workspaceDocs);
+  const displayDocsMap = new Map<string, DocumentItem>();
+  workspaceDocs.forEach(d => displayDocsMap.set(d.id, d));
+  backendDocs.forEach(d => displayDocsMap.set(d.id, d));
+  const displayDocs = Array.from(displayDocsMap.values());
   
   const filteredDocs = displayDocs.filter(d => {
     const matchesCategory = selectedCategory === 'all' || d.category === selectedCategory;
@@ -156,35 +156,19 @@ export const Documents: React.FC = () => {
         throw new Error('Cannot upload document: project could not be synchronized with backend database. Please ensure the backend is reachable.');
       }
 
-      // 2. Upload file via multipart form data to FastAPI -> Supabase Storage & PostgreSQL
-      const formData = new FormData();
-      formData.append('file', selectedFile);
-      formData.append('project_id', String(resolvedId));
-      formData.append('title', form.title.trim());
-      formData.append('category', form.category);
+      // 2. Upload file via documentService
+      const newDoc = await documentService.upload(
+        selectedFile,
+        resolvedId,
+        form.title.trim(),
+        form.category,
+        form.uploaded_by || 'Site Engineer'
+      );
+      newDoc.project_id = selectedProject.id;
 
-      const res = await api.post('/site-data/documents/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-
-      if (!res.data || !res.data.id || !res.data.file_url) {
-        throw new Error('Backend upload completed but returned an invalid document response.');
-      }
-
-      const newDoc: DocumentItem = {
-        id: String(res.data.id),
-        project_id: selectedProject.id,
-        title: res.data.title || form.title.trim(),
-        category: res.data.category || form.category,
-        file_url: res.data.file_url,
-        file_type: res.data.file_type || form.file_type,
-        file_size: res.data.file_size || form.file_size,
-        uploaded_by: res.data.uploaded_by || form.uploaded_by || 'Site Engineer',
-        created_at: res.data.created_at || new Date().toISOString()
-      };
-
-      // Update authoritative state
+      // Update authoritative state & BuilderDataContext
       setBackendDocs(prev => [newDoc, ...prev.filter(d => d.id !== newDoc.id)]);
+      addDocument(newDoc);
 
       setShowUploadModal(false);
       setForm({
@@ -208,15 +192,7 @@ export const Documents: React.FC = () => {
   const handleDeleteDocument = async (doc: DocumentItem) => {
     if (!confirm(`Are you sure you want to delete "${doc.title}"?`)) return;
 
-    const numericId = parseInt(doc.id, 10);
-    if (!isNaN(numericId) && numericId > 0) {
-      try {
-        await api.delete(`/site-data/documents/${numericId}`);
-      } catch (err) {
-        console.warn('[Documents] Failed to delete document from backend API:', err);
-      }
-    }
-
+    await documentService.delete(doc.id);
     setBackendDocs(prev => prev.filter(d => d.id !== doc.id));
     deleteDocument(doc.id);
   };
@@ -392,7 +368,7 @@ export const Documents: React.FC = () => {
                   </button>
 
                   <a
-                    href={doc.file_url}
+                    href={documentService.getResolvedUrl(doc.file_url)}
                     download={doc.title}
                     target="_blank"
                     rel="noopener noreferrer"
