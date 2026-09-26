@@ -119,24 +119,24 @@ def extract_storage_path(file_url: str) -> Optional[str]:
     response_model=List[DocumentResponse]
 )
 def list_documents(
-    project_id: Optional[int] = None,
+    project_id: Optional[str] = None,
     category: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
     """
     Return documents stored in the database.
-
     The actual files are stored in Supabase Storage.
     """
 
     q = db.query(Document)
 
-    if project_id:
-        q = q.filter(Document.project_id == project_id)
+    if project_id and project_id not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        q = q.filter(Document.project_id == clean_pid)
 
     if category and category != "all":
-        q = q.filter(Document.category == category)
+        q = q.filter(Document.category == category.lower().strip())
 
     return q.order_by(Document.id.desc()).all()
 
@@ -146,7 +146,7 @@ def list_documents(
     response_model=DocumentResponse
 )
 def get_document(
-    doc_id: int,
+    doc_id: str,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
@@ -154,11 +154,11 @@ def get_document(
     Return a single document's metadata.
     """
 
-    doc = (
-        db.query(Document)
-        .filter(Document.id == doc_id)
-        .first()
-    )
+    doc = None
+    if str(doc_id).isdigit():
+        doc = db.query(Document).filter(Document.id == int(doc_id)).first()
+    if not doc:
+        doc = db.query(Document).filter(Document.id == doc_id).first()
 
     if not doc:
         raise HTTPException(
@@ -179,7 +179,7 @@ def get_document(
 )
 async def upload_document(
     file: UploadFile = File(...),
-    project_id: int = Form(...),
+    project_id: str = Form(...),
     title: str = Form(...),
     category: str = Form("plans"),
     db: Session = Depends(get_db),
@@ -189,16 +189,13 @@ async def upload_document(
     Upload a construction/real-estate document.
 
     Flow:
-
         Browser
            ↓
         FastAPI
            ↓
-        Supabase Storage
+        Supabase Storage (buildsmart-documents)
            ↓
         PostgreSQL document metadata
-
-    The actual file is NOT saved to Render's local filesystem.
     """
 
     # -----------------------------------------------------
@@ -206,8 +203,6 @@ async def upload_document(
     # -----------------------------------------------------
 
     original_filename = file.filename or "document"
-
-    # Remove directory traversal components.
     safe_filename = os.path.basename(original_filename)
 
     if not safe_filename:
@@ -225,30 +220,20 @@ async def upload_document(
             detail="Document title is required."
         )
 
+    clean_project_id = str(project_id).strip()
+    if not clean_project_id or clean_project_id in ("undefined", "null"):
+        raise HTTPException(
+            status_code=400,
+            detail="Valid project ID is required."
+        )
+
     # -----------------------------------------------------
     # File metadata
     # -----------------------------------------------------
 
     file_extension = get_file_extension(safe_filename)
-
-    # Keep original filename while adding UUID to prevent
-    # collisions between files with the same name.
-    unique_filename = (
-        f"{uuid.uuid4().hex}_{safe_filename}"
-    )
-
-    # Organize files by project.
-    #
-    # Example:
-    #
-    # projects/
-    #   1/
-    #     documents/
-    #       uuid_blueprint.pdf
-    #
-    storage_path = (
-        f"projects/{project_id}/documents/{unique_filename}"
-    )
+    unique_filename = f"{uuid.uuid4().hex}_{safe_filename}"
+    storage_path = f"projects/{clean_project_id}/documents/{unique_filename}"
 
     # -----------------------------------------------------
     # Read uploaded file
@@ -256,7 +241,6 @@ async def upload_document(
 
     try:
         file_bytes = await file.read()
-
     except Exception as exc:
         raise HTTPException(
             status_code=400,
@@ -276,10 +260,7 @@ async def upload_document(
     # Determine MIME type
     # -----------------------------------------------------
 
-    content_type = (
-        file.content_type
-        or "application/octet-stream"
-    )
+    content_type = file.content_type or "application/octet-stream"
 
     # -----------------------------------------------------
     # Upload to Supabase Storage (with fallback to local persistent disk)
@@ -288,6 +269,14 @@ async def upload_document(
     file_url = None
     try:
         if settings.SUPABASE_URL and not settings.SUPABASE_URL.startswith("http://placeholder"):
+            try:
+                supabase.storage.get_bucket(SUPABASE_BUCKET)
+            except Exception:
+                try:
+                    supabase.storage.create_bucket(SUPABASE_BUCKET, options={"public": True})
+                except Exception:
+                    pass
+
             supabase.storage.from_(
                 SUPABASE_BUCKET
             ).upload(
@@ -295,7 +284,7 @@ async def upload_document(
                 file=file_bytes,
                 file_options={
                     "content-type": content_type,
-                    "upsert": False,
+                    "upsert": True,
                 },
             )
             file_url = get_public_storage_url(storage_path)
@@ -305,7 +294,6 @@ async def upload_document(
         )
 
     if not file_url:
-        # Resilient local persistent storage fallback
         doc_dir = os.path.join(settings.UPLOAD_PATH, "documents")
         os.makedirs(doc_dir, exist_ok=True)
         local_file_path = os.path.join(doc_dir, unique_filename)
@@ -318,12 +306,7 @@ async def upload_document(
     # -----------------------------------------------------
 
     uploader_name = (
-        getattr(
-            current_user,
-            "full_name",
-            "Site Engineer"
-        )
-        or "Site Engineer"
+        getattr(current_user, "full_name", "Site Engineer") or "Site Engineer"
     )
 
     # -----------------------------------------------------
@@ -331,7 +314,8 @@ async def upload_document(
     # -----------------------------------------------------
 
     doc = Document(
-        project_id=project_id,
+        project_id=clean_project_id,
+        user_id=getattr(current_user, "id", None),
         title=clean_title,
         category=category.lower().strip(),
         file_url=file_url,
@@ -344,30 +328,17 @@ async def upload_document(
         db.add(doc)
         db.commit()
         db.refresh(doc)
-
     except Exception as exc:
         db.rollback()
-
-        # Database failed after Storage upload.
-        # Remove the uploaded file to prevent an orphan.
         try:
-            supabase.storage.from_(
-                SUPABASE_BUCKET
-            ).remove([storage_path])
+            supabase.storage.from_(SUPABASE_BUCKET).remove([storage_path])
         except Exception:
             pass
 
-        print(
-            f"[DOCUMENT DATABASE ERROR] "
-            f"Failed to save document metadata: {exc}"
-        )
-
+        print(f"[DOCUMENT DATABASE ERROR] Failed to save document metadata: {exc}")
         raise HTTPException(
             status_code=500,
-            detail=(
-                "Document was uploaded but its database record "
-                f"could not be saved: {str(exc)}"
-            )
+            detail=f"Document was uploaded but its database record could not be saved: {str(exc)}"
         )
 
     return doc
@@ -388,22 +359,15 @@ def create_document(
 ):
     """
     Create a document metadata record.
-
-    This endpoint is retained for compatibility with the
-    existing application.
-
-    For actual file uploads, use /documents/upload.
     """
 
-    doc = Document(**doc_in.model_dump())
+    doc_data = doc_in.model_dump()
+    doc_data["project_id"] = str(doc_data["project_id"]).strip()
+    doc = Document(**doc_data)
 
+    doc.user_id = getattr(current_user, "id", None)
     doc.uploaded_by = (
-        getattr(
-            current_user,
-            "full_name",
-            "Site Admin"
-        )
-        or "Site Admin"
+        getattr(current_user, "full_name", "Site Admin") or "Site Admin"
     )
 
     db.add(doc)
@@ -419,23 +383,25 @@ def create_document(
 
 @router.delete("/documents/{doc_id}")
 def delete_document(
-    doc_id: int,
+    doc_id: str,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
     """
-    Delete document metadata from PostgreSQL and, when the
-    document belongs to Supabase Storage, delete the actual
-    file from Supabase Storage as well.
-
-    Old /uploads/... documents are handled gracefully.
+    Delete document metadata from PostgreSQL and Supabase Storage.
     """
 
-    doc = (
-        db.query(Document)
-        .filter(Document.id == doc_id)
-        .first()
-    )
+    doc = None
+    if str(doc_id).isdigit():
+        doc = db.query(Document).filter(Document.id == int(doc_id)).first()
+    if not doc:
+        doc = db.query(Document).filter(Document.id == doc_id).first()
+
+    if not doc:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found"
+        )
 
     if not doc:
         raise HTTPException(

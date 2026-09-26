@@ -275,7 +275,8 @@ class Expense(Base):
 class Document(Base):
     __tablename__ = "documents"
     id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    project_id = Column(String(100), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     title = Column(String(255), nullable=False)
     category = Column(String(100), default="plans")  # plans, contracts, invoices, bills, permits, certificates, inspection_reports, photos, site_reports
     file_url = Column(String(500), nullable=False)
@@ -283,8 +284,6 @@ class Document(Base):
     file_size = Column(String(50), default="1.2 MB")
     uploaded_by = Column(String(255), default="Site Admin")
     created_at = Column(DateTime, default=datetime.utcnow)
-
-    project = relationship("Project", back_populates="documents")
 
 class DailyReport(Base):
     __tablename__ = "daily_reports"

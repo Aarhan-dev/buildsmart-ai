@@ -122,7 +122,7 @@ interface BuilderDataContextType {
   dailyReports: DailyReport[];
   addDailyReport: (r: Omit<DailyReport, 'id' | 'created_at'>) => DailyReport;
   documents: DocumentItem[];
-  addDocument: (d: Omit<DocumentItem, 'id' | 'created_at'>) => DocumentItem;
+  addDocument: (d: Partial<DocumentItem> & { project_id: string; title: string; category: any; file_url: string }) => DocumentItem;
   updateDocument: (id: string, updates: Partial<DocumentItem>) => void;
   deleteDocument: (id: string) => void;
 
@@ -802,9 +802,19 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     logActivity('Daily Report Filed', undefined, newRep.date, `Work completed: ${newRep.work_completed || 'Site log'}`, newRep.project_id, 'Operations', 'DailyReport', newRep.id);
     return newRep;
   };
-  const addDocument = (dData: Omit<DocumentItem, 'id' | 'created_at'>) => {
-    const newDoc: DocumentItem = { ...dData, id: `doc_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`, created_at: new Date().toISOString() };
-    setDocuments(prev => [...prev, newDoc]);
+  const addDocument = (dData: Partial<DocumentItem> & { project_id: string; title: string; category: any; file_url: string }) => {
+    const newDoc: DocumentItem = {
+      id: dData.id ? String(dData.id) : `doc_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+      project_id: String(dData.project_id),
+      title: dData.title,
+      category: dData.category,
+      file_url: dData.file_url,
+      file_type: dData.file_type || 'PDF',
+      file_size: dData.file_size || '1.0 MB',
+      uploaded_by: dData.uploaded_by || 'Site Engineer',
+      created_at: dData.created_at || new Date().toISOString()
+    };
+    setDocuments(prev => [newDoc, ...prev.filter(d => d.id !== newDoc.id)]);
     logActivity('Document Uploaded', undefined, newDoc.title, `Uploaded to ${newDoc.category}`, newDoc.project_id, 'Documents', 'Document', newDoc.id);
     return newDoc;
   };

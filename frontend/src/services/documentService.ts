@@ -3,37 +3,29 @@ import { DocumentItem } from '../types';
 
 export const documentService = {
   async list(projectId?: number | string, category?: string): Promise<DocumentItem[]> {
-    try {
-      const params: Record<string, any> = {};
-      if (projectId) {
-        const numId = typeof projectId === 'number' ? projectId : parseInt(projectId, 10);
-        if (!isNaN(numId) && numId > 0) {
-          params.project_id = numId;
-        }
-      }
-      if (category && category !== 'all') {
-        params.category = category;
-      }
-
-      const res = await api.get('/site-data/documents', { params });
-      if (Array.isArray(res.data)) {
-        return res.data.map((d: any) => ({
-          id: String(d.id),
-          project_id: String(d.project_id),
-          title: d.title,
-          category: d.category || 'plans',
-          file_url: d.file_url,
-          file_type: d.file_type || 'PDF',
-          file_size: d.file_size || '1.0 MB',
-          uploaded_by: d.uploaded_by || 'Site Engineer',
-          created_at: d.created_at || new Date().toISOString()
-        }));
-      }
-      return [];
-    } catch (err) {
-      console.warn('[documentService] Could not fetch documents from API:', err);
-      return [];
+    const params: Record<string, any> = {};
+    if (projectId && projectId !== 'all') {
+      params.project_id = String(projectId).trim();
     }
+    if (category && category !== 'all') {
+      params.category = category;
+    }
+
+    const res = await api.get('/site-data/documents', { params });
+    if (Array.isArray(res.data)) {
+      return res.data.map((d: any) => ({
+        id: String(d.id),
+        project_id: String(d.project_id),
+        title: d.title,
+        category: d.category || 'plans',
+        file_url: d.file_url,
+        file_type: d.file_type || 'PDF',
+        file_size: d.file_size || '1.0 MB',
+        uploaded_by: d.uploaded_by || 'Site Engineer',
+        created_at: d.created_at || new Date().toISOString()
+      }));
+    }
+    return [];
   },
 
   async upload(
@@ -43,10 +35,10 @@ export const documentService = {
     category: string = 'plans',
     uploadedBy: string = 'Site Engineer'
   ): Promise<DocumentItem> {
-    const numId = typeof projectId === 'number' ? projectId : parseInt(String(projectId), 10) || 1;
+    const cleanProjectId = String(projectId).trim();
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('project_id', String(numId));
+    formData.append('project_id', cleanProjectId);
     formData.append('title', title.trim());
     formData.append('category', category);
 
@@ -55,7 +47,7 @@ export const documentService = {
 
     return {
       id: String(d.id),
-      project_id: String(projectId),
+      project_id: cleanProjectId,
       title: d.title || title,
       category: d.category || category,
       file_url: d.file_url,
@@ -68,9 +60,9 @@ export const documentService = {
 
   async delete(docId: number | string): Promise<boolean> {
     try {
-      const numericId = typeof docId === 'number' ? docId : parseInt(docId, 10);
-      if (!isNaN(numericId) && numericId > 0) {
-        await api.delete(`/site-data/documents/${numericId}`);
+      const cleanId = String(docId).trim();
+      if (cleanId) {
+        await api.delete(`/site-data/documents/${encodeURIComponent(cleanId)}`);
         return true;
       }
       return false;

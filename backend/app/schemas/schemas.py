@@ -1,4 +1,4 @@
-from typing import Optional, List, Any, Dict
+from typing import Optional, List, Any, Dict, Union
 from pydantic import BaseModel, EmailStr
 from datetime import datetime
 
@@ -323,19 +323,20 @@ class ExpenseResponse(ExpenseBase):
 
 # --- Documents ---
 class DocumentBase(BaseModel):
-    project_id: int
+    project_id: Union[int, str]
     title: str
     category: str = "plans"
     file_url: str
     file_type: str = "pdf"
     file_size: str = "1.2 MB"
     uploaded_by: str = "Site Admin"
+    user_id: Optional[int] = None
 
 class DocumentCreate(DocumentBase):
     pass
 
 class DocumentResponse(DocumentBase):
-    id: int
+    id: Union[int, str]
     created_at: datetime
     class Config:
         from_attributes = True
