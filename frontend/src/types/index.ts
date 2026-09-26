@@ -464,3 +464,76 @@ export interface WorkforceLog {
   status: 'present' | 'absent' | 'half_day';
   notes?: string;
 }
+
+export type AuthStatus = 'AUTH_LOADING' | 'AUTHENTICATED' | 'UNAUTHENTICATED';
+export type WorkspaceStatus = 'WORKSPACE_LOADING' | 'WORKSPACE_READY' | 'WORKSPACE_EMPTY' | 'WORKSPACE_ERROR';
+
+export interface AuditLogEntry {
+  id: string | number;
+  timestamp?: string;
+  created_at: string;
+  user_id?: string | number | null;
+  user_name: string;
+  action: string;
+  module?: 'Projects' | 'Towers & Units' | 'Sales' | 'Finance' | 'Construction' | 'Documents' | 'Workforce' | 'AI Safety' | 'Admin' | 'General' | string;
+  project_id?: string | number | null;
+  project_name?: string;
+  entity_type?: string;
+  entity_id?: string | null;
+  description: string;
+  old_value?: string | null;
+  new_value?: string | null;
+  status?: 'success' | 'warning' | 'failed' | string;
+  ip_address?: string | null;
+  details?: string | Record<string, any>;
+}
+
+export interface AuditStats {
+  total_activities?: number;
+  total_logs?: number;
+  today_activities?: number;
+  critical_actions?: number;
+  failed_actions?: number;
+}
+
+export interface CashflowPoint {
+  month: string;
+  agreements: number;
+  collections: number;
+  expenses: number;
+}
+
+export interface TowerProgressPoint {
+  id: string;
+  name: string;
+  progress: number;
+  units: number;
+  floors: number;
+}
+
+export interface DashboardMetrics {
+  totalProjects: number;
+  activeProjects: number;
+  totalTowers: number;
+  totalUnits: number;
+  availableUnits: number;
+  holdUnits: number;
+  bookedUnits: number;
+  soldUnits: number;
+  agreementValue: number;
+  collectedAmount: number;
+  outstandingAmount: number;
+  collectionPercentage: number;
+  totalBudget: number;
+  totalSpent: number;
+  remainingBudget: number;
+  budgetUtilizationPct: number;
+  activeWorkersCount: number;
+  totalWorkersCount: number;
+  openIncidentsCount: number;
+  totalIncidentsCount: number;
+  overallProgressPct: number;
+  totalDocumentsCount: number;
+  cashflowTrend: CashflowPoint[];
+  towerProgressList: TowerProgressPoint[];
+}

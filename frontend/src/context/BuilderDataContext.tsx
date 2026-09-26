@@ -1,13 +1,16 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { 
   CompanyProfile, Project, Tower, Floor, Unit, Customer, PaymentRecord,
   Task, Milestone, Material, InventoryTransaction, Worker, Contractor,
   Vendor, Expense, DailyReport, Camera, Incident, DocumentItem, UnitStatus,
-  TeamMember, RoleType, User, BudgetRevision, TimelineRevision, ProjectActivityLog, WorkforceLog
+  TeamMember, RoleType, User, BudgetRevision, TimelineRevision, ProjectActivityLog, WorkforceLog,
+  WorkspaceStatus, DashboardMetrics, AuditLogEntry
 } from '../types';
 import { authService } from '../services/authService';
 import { projectService } from '../services/projectService';
 import { workspaceService, WorkspaceData } from '../services/workspaceService';
+import { auditService } from '../services/auditService';
+import { calculateDashboardMetrics } from '../services/dashboardMetrics';
 
 interface BuilderDataContextType {
   // Auth & Current User
@@ -15,6 +18,7 @@ interface BuilderDataContextType {
   setCurrentUser: (user: User | null) => void;
   logout: () => void;
   workspaceLoading: boolean;
+  workspaceStatus: WorkspaceStatus;
 
   // Company / Organization
   company: CompanyProfile | null;
@@ -173,25 +177,7 @@ interface BuilderDataContextType {
   duplicateFloorConfiguration: (sourceFloorId: string, targetFloorIds: string[]) => void;
 
   // Computed Metrics
-  metrics: {
-    totalProjects: number;
-    totalTowers: number;
-    totalUnits: number;
-    availableUnits: number;
-    holdUnits: number;
-    bookedUnits: number;
-    soldUnits: number;
-    agreementValue: number;
-    collectedAmount: number;
-    outstandingAmount: number;
-    totalBudget: number;
-    totalSpent: number;
-    remainingBudget: number;
-    activeWorkersCount: number;
-    totalWorkersCount: number;
-    openIncidentsCount: number;
-    overallProgressPct: number;
-  };
+  metrics: DashboardMetrics;
 }
 
 const BuilderDataContext = createContext<BuilderDataContextType | undefined>(undefined);
@@ -282,7 +268,15 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const cloudSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadingCloudWorkspace = useRef(false);
   const [workspaceLoading, setWorkspaceLoading] = useState(!!userId);
-
+  const [workspaceStatus, setWorkspaceStatus] = useState<WorkspaceStatus>(() => {
+    if (!userId) return 'WORKSPACE_EMPTY';
+    const storedProjects = getStoredForUser(userId, BASE_KEYS.PROJECTS, []);
+    const storedCompany = getStoredForUser(userId, BASE_KEYS.COMPANY, null);
+    if ((storedProjects && storedProjects.length > 0) || storedCompany) {
+      return 'WORKSPACE_READY';
+    }
+    return 'WORKSPACE_LOADING';
+  });
 
   // All state initialized from user-keyed storage
   const [company, setCompany] = useState<CompanyProfile | null>(() => getStoredForUser(userId, BASE_KEYS.COMPANY, null));
@@ -317,6 +311,15 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   // When user changes (login/logout/switch), reload ALL data from that user's storage
   const setCurrentUser = useCallback((user: User | null) => {
     setWorkspaceLoading(!!user);
+    const storedProjects = getStoredForUser(user?.id, BASE_KEYS.PROJECTS, []);
+    const storedCompany = getStoredForUser(user?.id, BASE_KEYS.COMPANY, null);
+    if (!user) {
+      setWorkspaceStatus('WORKSPACE_EMPTY');
+    } else if ((storedProjects && storedProjects.length > 0) || storedCompany) {
+      setWorkspaceStatus('WORKSPACE_READY');
+    } else {
+      setWorkspaceStatus('WORKSPACE_LOADING');
+    }
     setCurrentUserState(user);
     if (user) {
       localStorage.setItem('buildsmart_current_user', JSON.stringify(user));
@@ -450,11 +453,17 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           if (data.timeline_revisions !== undefined) setTimelineRevisions(data.timeline_revisions);
           if (data.activity_logs !== undefined) setActivityLogs(data.activity_logs);
           if (data.workforce_logs !== undefined) setWorkforceLogs(data.workforce_logs);
+
+          const hasData = (data.projects && data.projects.length > 0) || !!data.company;
+          setWorkspaceStatus(hasData ? 'WORKSPACE_READY' : 'WORKSPACE_EMPTY');
+        } else {
+          setWorkspaceStatus('WORKSPACE_EMPTY');
         }
 
         cloudLoadedForUser.current = uid;
       } catch (error) {
         console.error("Failed to load cloud workspace:", error);
+        setWorkspaceStatus(prev => prev === 'WORKSPACE_LOADING' ? 'WORKSPACE_READY' : prev);
       } finally {
         if (!cancelled) {
           loadingCloudWorkspace.current = false;
@@ -767,12 +776,22 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const newExp: Expense = { ...eData, id: `exp_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`, created_at: new Date().toISOString() };
     setExpenses(prev => [...prev, newExp]);
     setProjects(prev => prev.map(p => p.id === newExp.project_id ? { ...p, spent: (p.spent || 0) + newExp.amount } : p));
+    logActivity('Expense Incurred', undefined, `₹${newExp.amount.toLocaleString('en-IN')}`, `Recorded ${newExp.category} expense: "${newExp.description}"`, newExp.project_id, 'Finance', 'Expense', newExp.id);
     return newExp;
   };
-  const updateExpense = (id: string, updates: Partial<Expense>) => setExpenses(prev => prev.map(e => e.id === id ? { ...e, ...updates } : e));
+  const updateExpense = (id: string, updates: Partial<Expense>) => {
+    const prev = expenses.find(e => e.id === id);
+    setExpenses(prevList => prevList.map(e => e.id === id ? { ...e, ...updates } : e));
+    if (prev) {
+      logActivity('Expense Modified', `₹${prev.amount.toLocaleString('en-IN')}`, updates.amount !== undefined ? `₹${updates.amount.toLocaleString('en-IN')}` : undefined, `Modified expense "${prev.description}"`, prev.project_id, 'Finance', 'Expense', id);
+    }
+  };
   const deleteExpense = (id: string) => {
     const exp = expenses.find(e => e.id === id);
-    if (exp) setProjects(prev => prev.map(p => p.id === exp.project_id ? { ...p, spent: Math.max(0, (p.spent || 0) - exp.amount) } : p));
+    if (exp) {
+      setProjects(prev => prev.map(p => p.id === exp.project_id ? { ...p, spent: Math.max(0, (p.spent || 0) - exp.amount) } : p));
+      logActivity('Expense Deleted', `₹${exp.amount.toLocaleString('en-IN')}`, undefined, `Deleted expense "${exp.description}" (${exp.category})`, exp.project_id, 'Finance', 'Expense', id);
+    }
     setExpenses(prev => prev.filter(e => e.id !== id));
   };
 
@@ -780,20 +799,29 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const addDailyReport = (rData: Omit<DailyReport, 'id' | 'created_at'>) => {
     const newRep: DailyReport = { ...rData, id: `rep_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`, created_at: new Date().toISOString() };
     setDailyReports(prev => [newRep, ...prev]);
+    logActivity('Daily Report Filed', undefined, newRep.date, `Work completed: ${newRep.work_completed || 'Site log'}`, newRep.project_id, 'Operations', 'DailyReport', newRep.id);
     return newRep;
   };
   const addDocument = (dData: Omit<DocumentItem, 'id' | 'created_at'>) => {
     const newDoc: DocumentItem = { ...dData, id: `doc_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`, created_at: new Date().toISOString() };
     setDocuments(prev => [...prev, newDoc]);
+    logActivity('Document Uploaded', undefined, newDoc.title, `Uploaded to ${newDoc.category}`, newDoc.project_id, 'Documents', 'Document', newDoc.id);
     return newDoc;
   };
   const updateDocument = (id: string, updates: Partial<DocumentItem>) => setDocuments(prev => prev.map(d => d.id === id ? { ...d, ...updates } : d));
-  const deleteDocument = (id: string) => setDocuments(prev => prev.filter(d => d.id !== id));
+  const deleteDocument = (id: string) => {
+    const doc = documents.find(d => d.id === id);
+    if (doc) {
+      logActivity('Document Deleted', doc.title, undefined, `Deleted from ${doc.category}`, doc.project_id, 'Documents', 'Document', id);
+    }
+    setDocuments(prev => prev.filter(d => d.id !== id));
+  };
 
   // --- Cameras & Incidents ---
   const addCamera = (cData: Omit<Camera, 'id' | 'created_at'>) => {
     const newCam: Camera = { ...cData, id: `cam_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`, created_at: new Date().toISOString() };
     setCameras(prev => [...prev, newCam]);
+    logActivity('Camera Connected', undefined, newCam.name, `Added camera stream ${newCam.location}`, newCam.project_id, 'Monitoring', 'Camera', newCam.id);
     return newCam;
   };
   const updateCamera = (id: string, updates: Partial<Camera>) => setCameras(prev => prev.map(c => c.id === id ? { ...c, ...updates } : c));
@@ -801,13 +829,29 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const addIncident = (iData: Omit<Incident, 'id' | 'created_at'>) => {
     const newInc: Incident = { ...iData, id: `inc_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`, created_at: new Date().toISOString() };
     setIncidents(prev => [newInc, ...prev]);
+    logActivity('Safety Incident Reported', undefined, newInc.severity.toUpperCase(), `${newInc.type} at ${newInc.location}`, newInc.project_id, 'Safety', 'Incident', newInc.id);
     return newInc;
   };
-  const updateIncidentStatus = (id: string, status: 'new' | 'acknowledged' | 'resolved') => setIncidents(prev => prev.map(i => i.id === id ? { ...i, status } : i));
+  const updateIncidentStatus = (id: string, status: 'new' | 'acknowledged' | 'resolved') => {
+    const prev = incidents.find(i => i.id === id);
+    setIncidents(prevList => prevList.map(i => i.id === id ? { ...i, status } : i));
+    if (prev) {
+      logActivity('Incident Status Changed', prev.status, status, `Incident "${prev.type}" marked as ${status}`, prev.project_id, 'Safety', 'Incident', id);
+    }
+  };
 
 
   // --- Activity Audit Logger ---
-  const logActivity = (action: string, prevVal?: string, newVal?: string, details?: string, projectId?: string) => {
+  const logActivity = (
+    action: string,
+    prevVal?: string,
+    newVal?: string,
+    details?: string,
+    projectId?: string,
+    module: string = 'General',
+    entityType?: string,
+    entityId?: string
+  ) => {
     const currentProjId = projectId || selectedProjectId || (projects[0] ? projects[0].id : 'global');
     const newLog: ProjectActivityLog = {
       id: `act_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
@@ -820,6 +864,24 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       user_name: currentUser?.full_name || 'Builder Admin'
     };
     setActivityLogs(prev => [newLog, ...prev]);
+
+    // Record server-side audit event asynchronously
+    auditService.record({
+      user_id: currentUser?.id ? String(currentUser.id) : undefined,
+      user_name: currentUser?.full_name || 'Builder Admin',
+      action,
+      module,
+      project_id: currentProjId,
+      entity_type: entityType,
+      entity_id: entityId,
+      description: details || `${action}: ${newVal || ''}`,
+      old_value: prevVal,
+      new_value: newVal,
+      status: 'success',
+      details: details ? { note: details } : undefined
+    }).catch(err => {
+      console.warn('Audit record background failure:', err);
+    });
   };
 
   // --- Budget Revisions ---
@@ -995,48 +1057,31 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   };
 
-  // --- DYNAMIC METRICS ---
-  const filteredUnits = selectedProjectId ? units.filter(u => u.project_id === selectedProjectId) : units;
-  const filteredCustomers = selectedProjectId ? customers.filter(c => c.project_id === selectedProjectId) : customers;
-  const filteredPayments = selectedProjectId
-    ? payments.filter(p => { const cust = customers.find(c => c.id === p.customer_id); return cust?.project_id === selectedProjectId; })
-    : payments;
-  const filteredExpenses = selectedProjectId ? expenses.filter(e => e.project_id === selectedProjectId) : expenses;
-  const filteredWorkers = selectedProjectId ? workers.filter(w => w.project_id === selectedProjectId) : workers;
-  const filteredIncidents = selectedProjectId ? incidents.filter(i => i.project_id === selectedProjectId) : incidents;
-
-  const totalAgreementValue = filteredCustomers.reduce((sum, c) => sum + (c.agreement_value || 0), 0);
-  const totalCollected = filteredPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-  const totalOutstanding = Math.max(0, totalAgreementValue - totalCollected);
-  const totalBudget = selectedProject ? selectedProject.budget : projects.reduce((s, p) => s + (p.budget || 0), 0);
-  const totalSpent = filteredExpenses.reduce((s, e) => s + (e.amount || 0), 0);
-  const remainingBudget = Math.max(0, totalBudget - totalSpent);
-  const relevantTasks = selectedProjectId ? tasks.filter(t => t.project_id === selectedProjectId) : tasks;
-  const overallProgressPct = relevantTasks.length > 0
-    ? Math.round(relevantTasks.reduce((sum, t) => sum + (t.progress_pct || 0), 0) / relevantTasks.length)
-    : (towers.length > 0 ? Math.round(towers.reduce((sum, t) => sum + (t.current_progress || 0), 0) / towers.length) : 0);
-
-  const metrics = {
-    totalProjects: projects.length,
-    totalTowers: (selectedProjectId ? towers.filter(t => t.project_id === selectedProjectId) : towers).length,
-    totalUnits: filteredUnits.length,
-    availableUnits: filteredUnits.filter(u => u.status === 'available').length,
-    holdUnits: filteredUnits.filter(u => u.status === 'hold').length,
-    bookedUnits: filteredUnits.filter(u => u.status === 'booked').length,
-    soldUnits: filteredUnits.filter(u => u.status === 'sold').length,
-    agreementValue: totalAgreementValue,
-    collectedAmount: totalCollected,
-    outstandingAmount: totalOutstanding,
-    totalBudget, totalSpent, remainingBudget,
-    activeWorkersCount: filteredWorkers.filter(w => w.is_currently_on_site).length,
-    totalWorkersCount: filteredWorkers.length,
-    openIncidentsCount: filteredIncidents.filter(i => i.status !== 'resolved').length,
-    overallProgressPct
-  };
+  // --- AUTHORITATIVE DASHBOARD METRICS ---
+  const metrics = useMemo<DashboardMetrics>(() => {
+    return calculateDashboardMetrics({
+      projects,
+      selectedProjectId,
+      towers,
+      floors,
+      units,
+      customers,
+      payments,
+      expenses,
+      tasks,
+      milestones,
+      workers,
+      incidents,
+      documents
+    });
+  }, [
+    projects, selectedProjectId, towers, floors, units, customers,
+    payments, expenses, tasks, milestones, workers, incidents, documents
+  ]);
 
   return (
     <BuilderDataContext.Provider value={{
-      currentUser, setCurrentUser, logout, workspaceLoading,
+      currentUser, setCurrentUser, logout, workspaceLoading, workspaceStatus,
       company, saveCompanyProfile, budgetCategories, addBudgetCategory, removeBudgetCategory, renameBudgetCategory,
       teamMembers, inviteTeamMember, removeTeamMember,
       projects, selectedProject, setSelectedProject: (p) => setSelectedProjectId(p ? p.id : null), addProject, updateProject, deleteProject,

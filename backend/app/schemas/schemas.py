@@ -512,3 +512,34 @@ class AssistantQueryResponse(BaseModel):
     category: str
     grounded_data: Dict[str, Any]
     suggested_actions: List[str]
+
+# --- Audit Logs ---
+class AuditLogBase(BaseModel):
+    action: str
+    module: str = "General"
+    project_id: Optional[int] = None
+    entity_type: str
+    entity_id: Optional[str] = None
+    description: str
+    old_value: Optional[str] = None
+    new_value: Optional[str] = None
+    status: str = "success"
+    details: Optional[str] = "{}"
+
+class AuditLogCreate(AuditLogBase):
+    user_name: Optional[str] = None
+
+class AuditLogResponse(AuditLogBase):
+    id: int
+    user_id: Optional[int] = None
+    user_name: str
+    ip_address: Optional[str] = None
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
+class AuditLogStats(BaseModel):
+    total_activities: int
+    today_activities: int
+    critical_actions: int
+    failed_actions: int

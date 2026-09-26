@@ -29,9 +29,11 @@ import { AIInsightsPage } from './pages/AIInsightsPage';
 import { ReportsExport } from './pages/ReportsExport';
 import { TeamManagementPage } from './pages/TeamManagementPage';
 import { CompanyProfileSettingsPage } from './pages/CompanyProfileSettingsPage';
+import { AuditPage } from './pages/AuditPage';
+import { DashboardSkeleton } from './components/common/Skeleton';
 
 const MainAppContent: React.FC = () => {
-  const { currentUser, company, projects, workspaceLoading } = useBuilderData();
+  const { currentUser, company, projects, workspaceLoading, workspaceStatus } = useBuilderData();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
@@ -56,15 +58,15 @@ const MainAppContent: React.FC = () => {
     return <AuthLandingPage />;
   }
 
-  // 2. Wait for the cloud workspace before rendering onboarding or the app
-  if (workspaceLoading) {
+  // 2. Wait for initial cloud workspace sync if no local cache exists
+  if (workspaceStatus === 'WORKSPACE_LOADING' && !company && projects.length === 0) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-950 text-center">
-        <div className="h-10 w-10 rounded-full border-4 border-slate-700 border-t-amber-500 animate-spin mb-5" />
-        <h2 className="text-lg font-bold text-white">Loading your workspace...</h2>
-        <p className="text-xs text-slate-400 mt-2">
-          Syncing your projects and construction data.
-        </p>
+      <div className="min-h-screen bg-slate-950 p-8 flex flex-col justify-center max-w-7xl mx-auto space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="h-4 w-4 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
+          <span className="text-xs font-semibold text-slate-400">Restoring workspace session...</span>
+        </div>
+        <DashboardSkeleton />
       </div>
     );
   }
@@ -132,6 +134,7 @@ const MainAppContent: React.FC = () => {
           {activeTab === 'cameras' && <CameraHub />}
           {activeTab === 'safety' && <SafetyDashboard />}
           {activeTab === 'ai-insights' && <AIInsightsPage />}
+          {activeTab === 'audit' && <AuditPage />}
           {activeTab === 'reports' && <ReportsExport />}
           {activeTab === 'team' && <TeamManagementPage />}
           {activeTab === 'company-settings' && <CompanyProfileSettingsPage />}

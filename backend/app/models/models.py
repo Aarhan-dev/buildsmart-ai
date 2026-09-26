@@ -421,8 +421,19 @@ class AuditLog(Base):
     __tablename__ = "audit_logs"
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    user_name = Column(String(255), default="System")
     action = Column(String(100), nullable=False)
-    entity = Column(String(100), nullable=False)
-    entity_id = Column(Integer, nullable=True)
+    module = Column(String(100), default="General")  # Projects, Sales, Finance, Construction, Documents, Workforce, Safety, Admin
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=True)
+    entity_type = Column(String(100), nullable=False)
+    entity_id = Column(String(100), nullable=True)
+    description = Column(Text, nullable=False)
+    old_value = Column(Text, nullable=True)
+    new_value = Column(Text, nullable=True)
+    status = Column(String(50), default="success")  # success, warning, failed
+    ip_address = Column(String(100), nullable=True)
     details = Column(Text, default="{}")
     created_at = Column(DateTime, default=datetime.utcnow)
+
+    user = relationship("User", foreign_keys=[user_id])
+    project = relationship("Project", foreign_keys=[project_id])

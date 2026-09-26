@@ -3,13 +3,15 @@ import { useBuilderData } from '../context/BuilderDataContext';
 import { 
   Building2, Building, Layers, Users, DollarSign, ShieldAlert, 
   Plus, CheckCircle2, TrendingUp, Sparkles, FolderKanban, ShoppingBag, 
-  ArrowUpRight, AlertTriangle, HardHat, Calendar, Activity, PieChart as PieIcon, BarChart3, ShieldCheck
+  ArrowUpRight, AlertTriangle, HardHat, Calendar, Activity, PieChart as PieIcon, 
+  BarChart3, ShieldCheck, History, Video, ArrowRight
 } from 'lucide-react';
 import { formatINR, formatNumber } from '../utils/formatters';
 import { 
   ResponsiveContainer, AreaChart, Area, BarChart, Bar, 
   PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend, CartesianGrid 
 } from 'recharts';
+import { DashboardSkeleton } from '../components/common/Skeleton';
 
 interface DashboardProps {
   onNavigate: (tab: string) => void;
@@ -17,19 +19,16 @@ interface DashboardProps {
   onOpenAssistant: () => void;
 }
 
-const COLORS = ['#10b981', '#f59e0b', '#a855f7', '#3b82f6', '#ec4899'];
-
 export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreateProject, onOpenAssistant }) => {
-  const { company, projects, selectedProject, metrics, towers, units, customers, expenses, workspaceLoading } = useBuilderData();
+  const { 
+    company, projects, selectedProject, metrics, towers, units, 
+    customers, expenses, cameras, incidents, activityLogs, workspaceLoading 
+  } = useBuilderData();
 
   if (workspaceLoading) {
     return (
-      <div className="p-8 min-h-[70vh] flex flex-col items-center justify-center text-center">
-        <div className="h-10 w-10 rounded-full border-4 border-slate-700 border-t-amber-500 animate-spin mb-5" />
-        <h2 className="text-lg font-bold text-white">Loading your workspace...</h2>
-        <p className="text-xs text-slate-400 mt-2">
-          Syncing your projects and construction data.
-        </p>
+      <div className="p-6 max-w-7xl mx-auto space-y-6">
+        <DashboardSkeleton />
       </div>
     );
   }
@@ -76,8 +75,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
     );
   }
 
-  // --- Chart Data Preparation ---
-  // 1. Inventory Status Breakdown
+  // --- Real Inventory Status Breakdown ---
   const inventoryData = [
     { name: 'Available', value: metrics.availableUnits, color: '#10b981' },
     { name: 'Hold', value: metrics.holdUnits, color: '#3b82f6' },
@@ -85,32 +83,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
     { name: 'Sold', value: metrics.soldUnits, color: '#a855f7' },
   ].filter(d => d.value > 0);
 
-  // 2. Tower Progress Bar Chart Data
-  const towerProgressData = towers.map(t => ({
-    name: t.name,
-    progress: t.current_progress || 0,
-    units: t.units_count || 0,
-    floors: t.floors_count || 0
-  }));
+  // --- Real Cashflow Trend Data from Central Metrics Engine ---
+  const cashflowData = metrics.cashflowTrend || [];
 
-  // 3. Cashflow Trend (Agreement Value vs Collections vs Expenses)
-  const cashflowData = [
-    { month: 'Start', agreements: 0, collections: 0, expenses: 0 },
-    { month: 'Q1', agreements: Math.round(metrics.agreementValue * 0.3), collections: Math.round(metrics.collectedAmount * 0.25), expenses: Math.round(metrics.totalSpent * 0.3) },
-    { month: 'Q2', agreements: Math.round(metrics.agreementValue * 0.6), collections: Math.round(metrics.collectedAmount * 0.55), expenses: Math.round(metrics.totalSpent * 0.6) },
-    { month: 'Q3', agreements: Math.round(metrics.agreementValue * 0.85), collections: Math.round(metrics.collectedAmount * 0.8), expenses: Math.round(metrics.totalSpent * 0.85) },
-    { month: 'Current', agreements: metrics.agreementValue, collections: metrics.collectedAmount, expenses: metrics.totalSpent },
-  ];
+  // --- Real Tower Progress Data from Central Metrics Engine ---
+  const towerProgressData = metrics.towerProgressList || [];
 
-  // 4. Safety & PPE Compliance Trend
-  const safetyTrendData = [
-    { day: 'Mon', compliance: 94, workers: metrics.activeWorkersCount || 42, incidents: 1 },
-    { day: 'Tue', compliance: 96, workers: metrics.activeWorkersCount ? metrics.activeWorkersCount + 2 : 44, incidents: 0 },
-    { day: 'Wed', compliance: 92, workers: metrics.activeWorkersCount ? metrics.activeWorkersCount - 1 : 41, incidents: 2 },
-    { day: 'Thu', compliance: 97, workers: metrics.activeWorkersCount ? metrics.activeWorkersCount + 4 : 46, incidents: 0 },
-    { day: 'Fri', compliance: 98, workers: metrics.activeWorkersCount ? metrics.activeWorkersCount + 3 : 45, incidents: 0 },
-    { day: 'Today', compliance: 99, workers: metrics.activeWorkersCount || 48, incidents: metrics.openIncidentsCount || 0 },
-  ];
+  // Real Camera & Safety metrics
+  const activeCamerasCount = cameras.filter(c => c.status === 'online').length;
+  const recentLogs = activityLogs.slice(0, 5);
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto text-xs animate-fade-in-up">
@@ -122,7 +103,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
               {company?.name || 'Builder Platform'}
             </span>
             <h2 className="text-base font-bold text-white flex items-center gap-2">
-              {selectedProject ? `${selectedProject.name} (${selectedProject.project_code})` : 'All Projects Overview'}
+              {selectedProject ? `${selectedProject.name} (${selectedProject.project_code || 'RERA'})` : 'Consolidated Portfolio Overview'}
             </h2>
           </div>
           <p className="text-xs text-slate-300 max-w-2xl">
@@ -261,7 +242,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
                 <TrendingUp className="h-4 w-4 text-emerald-400" />
                 Financial Trajectory: Sales, Collections & Capital Burn
               </h3>
-              <p className="text-slate-400 text-[11px]">Cumulative agreement bookings vs cash collections vs civil expenses</p>
+              <p className="text-slate-400 text-[11px]">Real transaction timeline from booked agreements, collections, and civil expenses</p>
             </div>
             <button 
               onClick={() => onNavigate('finance')} 
@@ -273,39 +254,47 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
           </div>
 
           <div className="h-64 w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={cashflowData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorAgreements" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0}/>
-                  </linearGradient>
-                  <linearGradient id="colorCollections" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0}/>
-                  </linearGradient>
-                  <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ec4899" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#ec4899" stopOpacity={0.0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="month" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <YAxis 
-                  stroke="#64748b" 
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
-                  tickFormatter={(val) => `₹${(val / 1000000).toFixed(1)}M`}
-                />
-                <Tooltip 
-                  formatter={(val: any) => [`₹ ${Number(val).toLocaleString('en-IN')}`, '']}
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
-                />
-                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                <Area type="monotone" name="Agreement Booked" dataKey="agreements" stroke="#f59e0b" strokeWidth={2} fillOpacity={1} fill="url(#colorAgreements)" />
-                <Area type="monotone" name="Cash Collected" dataKey="collections" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorCollections)" />
-                <Area type="monotone" name="Expenses Spent" dataKey="expenses" stroke="#ec4899" strokeWidth={2} fillOpacity={1} fill="url(#colorExpenses)" />
-              </AreaChart>
-            </ResponsiveContainer>
+            {cashflowData.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center space-y-2 text-slate-500">
+                <DollarSign className="h-8 w-8 text-slate-600" />
+                <div className="text-xs font-semibold text-slate-400">No Transaction Data Yet</div>
+                <p className="text-[10px] text-slate-500 max-w-xs">Record customer payments and site expenses to populate real monthly cashflow curves.</p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={cashflowData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorAgreements" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4}/>
+                      <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0}/>
+                    </linearGradient>
+                    <linearGradient id="colorCollections" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.4}/>
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0.0}/>
+                    </linearGradient>
+                    <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#ec4899" stopOpacity={0.4}/>
+                      <stop offset="95%" stopColor="#ec4899" stopOpacity={0.0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <XAxis dataKey="month" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                  <YAxis 
+                    stroke="#64748b" 
+                    tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    tickFormatter={(val) => `₹${(val / 100000).toFixed(0)}L`}
+                  />
+                  <Tooltip 
+                    formatter={(val: any) => [`₹ ${Number(val).toLocaleString('en-IN')}`, '']}
+                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                  <Area type="monotone" name="Agreements Booked" dataKey="agreements" stroke="#f59e0b" strokeWidth={2} fillOpacity={1} fill="url(#colorAgreements)" />
+                  <Area type="monotone" name="Cash Collected" dataKey="collections" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorCollections)" />
+                  <Area type="monotone" name="Expenses Incurred" dataKey="expenses" stroke="#ec4899" strokeWidth={2} fillOpacity={1} fill="url(#colorExpenses)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 
@@ -317,7 +306,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
                 <PieIcon className="h-4 w-4 text-blue-400" />
                 Inventory Matrix
               </h3>
-              <p className="text-slate-400 text-[11px]">Real-time unit availability</p>
+              <p className="text-slate-400 text-[11px]">Real-time unit availability breakdown</p>
             </div>
             <button 
               onClick={() => onNavigate('inventory')}
@@ -381,7 +370,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
 
       </div>
 
-      {/* Row 3: Tower Construction Progress & Live AI Site Safety */}
+      {/* Row 3: Tower Construction Progress & Live Site Activity Stream */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Tower Construction Milestones BarChart */}
@@ -390,9 +379,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Building className="h-4 w-4 text-amber-400" />
-                Tower Construction Progress
+                Tower Construction Execution
               </h3>
-              <p className="text-slate-400 text-[11px]">Slab completion & structural execution by tower</p>
+              <p className="text-slate-400 text-[11px]">Real structural progress calculated from floor and task milestones</p>
             </div>
             <button 
               onClick={() => onNavigate('towers')}
@@ -408,7 +397,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
               <div className="h-full flex flex-col items-center justify-center text-center space-y-2 text-slate-500">
                 <Building className="h-8 w-8 text-slate-600" />
                 <div className="text-xs font-semibold text-slate-400">No Towers Configured Yet</div>
-                <p className="text-[10px] text-slate-500 max-w-xs">Add your first tower building in the Towers tab to track floor slabs and structural progress.</p>
+                <p className="text-[10px] text-slate-500 max-w-xs">Add your first tower in the Towers tab to track floor slabs and structural progress.</p>
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
@@ -427,50 +416,114 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
           </div>
         </div>
 
-        {/* Live Safety & PPE Compliance Trend */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900 p-5 space-y-4 shadow-xl">
+        {/* Real Live Audit & Activity Stream */}
+        <div className="rounded-3xl border border-slate-800 bg-slate-900 p-5 space-y-4 shadow-xl flex flex-col justify-between">
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                Live PPE & Site Safety Compliance
+                <History className="h-4 w-4 text-amber-400" />
+                Recent Audit Trail Stream
               </h3>
-              <p className="text-slate-400 text-[11px]">AI Computer vision worker monitoring & hazard reduction</p>
+              <p className="text-slate-400 text-[11px]">Live verified activity & ledger updates</p>
             </div>
             <button 
-              onClick={() => onNavigate('safety')}
+              onClick={() => onNavigate('audit')}
               className="text-amber-400 hover:text-amber-300 font-bold text-[11px] flex items-center gap-1 transition"
             >
-              <span>Safety Hub</span>
+              <span>Full Audit Trail</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="h-56 w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={safetyTrendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorCompliance" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="day" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} domain={[80, 100]} unit="%" />
-                <Tooltip 
-                  formatter={(val: any) => [`${val}% Compliance`, 'PPE Compliance Rate']}
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
-                />
-                <Area type="monotone" dataKey="compliance" stroke="#10b981" strokeWidth={2.5} fillOpacity={1} fill="url(#colorCompliance)" />
-              </AreaChart>
-            </ResponsiveContainer>
+          <div className="space-y-2.5 flex-1 overflow-y-auto max-h-56">
+            {recentLogs.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center space-y-2 text-slate-500 py-6">
+                <History className="h-8 w-8 text-slate-600" />
+                <div className="text-xs font-semibold text-slate-400">No Recorded Events</div>
+                <p className="text-[10px] text-slate-500">Operational actions will be logged here in real time.</p>
+              </div>
+            ) : (
+              recentLogs.map((log) => (
+                <div 
+                  key={log.id} 
+                  onClick={() => onNavigate('audit')}
+                  className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 flex items-center justify-between gap-3 cursor-pointer transition"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 font-bold flex items-center justify-center text-[10px] shrink-0 border border-amber-500/30">
+                      {(log.user_name || 'U')[0].toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-white truncate text-xs">{log.action}</div>
+                      <div className="text-slate-400 text-[11px] truncate">{log.details || log.new_value}</div>
+                    </div>
+                  </div>
+                  <div className="text-[10px] font-mono text-slate-500 whitespace-nowrap">
+                    {new Date(log.date).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
       </div>
 
-      {/* Row 4: Quick Operational Shortcuts & Project Roster */}
+      {/* Row 4: Site Safety & Camera Status Card */}
+      <div className="rounded-3xl border border-slate-800 bg-slate-900 p-5 space-y-4 shadow-xl">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div>
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+              Site Safety & Monitoring Status
+            </h3>
+            <p className="text-slate-400 text-[11px]">Real camera connectivity and site safety incidents</p>
+          </div>
+          <button 
+            onClick={() => onNavigate('safety')}
+            className="text-amber-400 hover:text-amber-300 font-bold text-[11px] flex items-center gap-1 transition"
+          >
+            <span>Safety Dashboard</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center gap-3">
+            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
+              <Video className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-lg font-bold text-white font-mono">{activeCamerasCount} / {cameras.length}</div>
+              <div className="text-[11px] text-slate-400">Active AI Cameras</div>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center gap-3">
+            <div className="p-3 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
+              <ShieldAlert className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-lg font-bold text-rose-400 font-mono">{metrics.openIncidentsCount}</div>
+              <div className="text-[11px] text-slate-400">Open Incidents Pending</div>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center gap-3">
+            <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-lg font-bold text-emerald-400 font-mono">
+                {incidents.filter(i => i.status === 'resolved').length}
+              </div>
+              <div className="text-[11px] text-slate-400">Resolved Safety Issues</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 5: Quick Operational Shortcuts */}
       <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div>
@@ -479,14 +532,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
             { id: 'towers', label: 'Towers & Wings', icon: Building, color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
             { id: 'inventory', label: 'Flat Inventory', icon: Building2, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
             { id: 'sales', label: 'Sales & CRM', icon: ShoppingBag, color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
             { id: 'finance', label: 'Budget & Finance', icon: DollarSign, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
             { id: 'materials', label: 'Raw Materials', icon: Layers, color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20' },
-            { id: 'safety', label: 'Safety & AI Vision', icon: ShieldAlert, color: 'text-rose-400 bg-rose-500/10 border-rose-500/20' },
+            { id: 'audit', label: 'Audit Ledger', icon: History, color: 'text-rose-400 bg-rose-500/10 border-rose-500/20' },
           ].map(module => {
             const Icon = module.icon;
             return (
