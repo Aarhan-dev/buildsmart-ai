@@ -56,8 +56,16 @@ export const Documents: React.FC = () => {
       });
     } catch (err: any) {
       console.error('[Documents] Fetch failed:', err);
-      const msg = err.response?.data?.detail || err.message || 'Unable to connect to document server.';
-      setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+      const rawDetail = err.response?.data?.detail || err.message || 'Unable to connect to document server.';
+      let displayMsg = 'Unable to load documents.';
+      if (typeof rawDetail === 'string') {
+        displayMsg = rawDetail;
+      } else if (Array.isArray(rawDetail)) {
+        displayMsg = rawDetail.map((d: any) => d.msg || JSON.stringify(d)).join(', ');
+      } else if (typeof rawDetail === 'object') {
+        displayMsg = JSON.stringify(rawDetail);
+      }
+      setError(displayMsg);
     } finally {
       setLoading(false);
     }
@@ -121,8 +129,16 @@ export const Documents: React.FC = () => {
       });
     } catch (err: any) {
       console.error('[Documents] Upload error:', err);
-      const detail = err.response?.data?.detail || err.message || 'Failed to upload document to persistent storage.';
-      setUploadError(typeof detail === 'string' ? detail : JSON.stringify(detail));
+      const rawDetail = err.response?.data?.detail || err.message || 'Failed to upload document to persistent storage.';
+      let displayMsg = 'Failed to upload document.';
+      if (typeof rawDetail === 'string') {
+        displayMsg = rawDetail;
+      } else if (Array.isArray(rawDetail)) {
+        displayMsg = rawDetail.map((d: any) => d.msg || JSON.stringify(d)).join(', ');
+      } else if (typeof rawDetail === 'object') {
+        displayMsg = JSON.stringify(rawDetail);
+      }
+      setUploadError(displayMsg);
     } finally {
       setIsUploading(false);
     }

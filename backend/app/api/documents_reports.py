@@ -4,6 +4,7 @@ from supabase import create_client
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 
 from backend.app.core.database import get_db
 from backend.app.core.security import get_current_user
@@ -133,7 +134,13 @@ def list_documents(
 
     if project_id and project_id not in ("undefined", "null", "all"):
         clean_pid = str(project_id).strip()
-        q = q.filter(Document.project_id == clean_pid)
+        numeric_suffix = clean_pid.replace("proj_", "")
+        q = q.filter(
+            or_(
+                Document.project_id == clean_pid,
+                Document.project_id == numeric_suffix
+            )
+        )
 
     if category and category != "all":
         q = q.filter(Document.category == category.lower().strip())
