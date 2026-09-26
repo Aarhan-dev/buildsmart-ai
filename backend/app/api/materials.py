@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Union
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
@@ -12,10 +12,15 @@ from backend.app.schemas.schemas import (
 router = APIRouter(prefix="/materials", tags=["Materials & Inventory"])
 
 @router.get("", response_model=List[MaterialResponse])
-def list_materials(project_id: Optional[int] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+def list_materials(project_id: Optional[Union[int, str]] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     q = db.query(Material)
-    if project_id:
-        q = q.filter(Material.project_id == project_id)
+    if project_id and str(project_id) not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        try:
+            num_pid = int(clean_pid.replace("proj_", ""))
+            q = q.filter((Material.project_id == num_pid) | (Material.project_id == clean_pid))
+        except Exception:
+            q = q.filter(Material.project_id == clean_pid)
     return q.all()
 
 @router.post("", response_model=MaterialResponse)
@@ -72,8 +77,13 @@ def record_transaction(tx_in: InventoryTransactionCreate, db: Session = Depends(
     return tx
 
 @router.get("/transactions", response_model=List[InventoryTransactionResponse])
-def list_transactions(project_id: Optional[int] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+def list_transactions(project_id: Optional[Union[int, str]] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     q = db.query(InventoryTransaction)
-    if project_id:
-        q = q.filter(InventoryTransaction.project_id == project_id)
+    if project_id and str(project_id) not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        try:
+            num_pid = int(clean_pid.replace("proj_", ""))
+            q = q.filter((InventoryTransaction.project_id == num_pid) | (InventoryTransaction.project_id == clean_pid))
+        except Exception:
+            q = q.filter(InventoryTransaction.project_id == clean_pid)
     return q.order_by(InventoryTransaction.id.desc()).all()

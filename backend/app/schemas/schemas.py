@@ -94,7 +94,7 @@ class ProjectResponse(ProjectBase):
 
 # --- Tasks & Milestones ---
 class TaskBase(BaseModel):
-    project_id: int
+    project_id: Union[int, str]
     name: str
     description: Optional[str] = None
     assigned_user_id: Optional[int] = None
@@ -132,7 +132,7 @@ class TaskResponse(TaskBase):
         from_attributes = True
 
 class MilestoneBase(BaseModel):
-    project_id: int
+    project_id: Union[int, str]
     title: str
     description: Optional[str] = None
     target_date: str
@@ -152,7 +152,7 @@ class MilestoneResponse(MilestoneBase):
 
 # --- Materials & Inventory ---
 class MaterialBase(BaseModel):
-    project_id: int
+    project_id: Union[int, str]
     name: str
     category: str = "Structural"
     quantity: float = 0.0
@@ -188,7 +188,7 @@ class MaterialResponse(MaterialBase):
 
 class InventoryTransactionBase(BaseModel):
     material_id: int
-    project_id: int
+    project_id: Union[int, str]
     type: str  # purchase, consumption, adjustment
     quantity: float
     unit_cost: float = 0.0
@@ -214,7 +214,7 @@ class WorkerBase(BaseModel):
     contractor_id: Optional[int] = None
     contact_info: Optional[str] = None
     joining_date: Optional[str] = None
-    project_id: Optional[int] = None
+    project_id: Optional[Union[int, str]] = None
     status: str = "active"
     is_currently_on_site: bool = False
     safety_violations_count: int = 0
@@ -229,7 +229,7 @@ class WorkerUpdate(BaseModel):
     contractor_id: Optional[int] = None
     contact_info: Optional[str] = None
     joining_date: Optional[str] = None
-    project_id: Optional[int] = None
+    project_id: Optional[Union[int, str]] = None
     status: Optional[str] = None
     is_currently_on_site: Optional[bool] = None
     safety_violations_count: Optional[int] = None
@@ -242,7 +242,7 @@ class WorkerResponse(WorkerBase):
 
 class AttendanceBase(BaseModel):
     worker_id: int
-    project_id: int
+    project_id: Union[int, str]
     date: str
     check_in: Optional[str] = None
     check_out: Optional[str] = None
@@ -301,7 +301,7 @@ class VendorResponse(VendorBase):
 
 # --- Finance & Expenses ---
 class ExpenseBase(BaseModel):
-    project_id: int
+    project_id: Union[int, str]
     category: str
     amount: float
     date: str
@@ -343,7 +343,7 @@ class DocumentResponse(DocumentBase):
 
 # --- Daily Reports ---
 class DailyReportBase(BaseModel):
-    project_id: int
+    project_id: Union[int, str]
     date: str
     weather: str = "Sunny / 28°C"
     workers_count: int = 0
@@ -367,7 +367,7 @@ class DailyReportResponse(DailyReportBase):
 
 # --- Cameras & Restricted Zones ---
 class CameraBase(BaseModel):
-    project_id: int
+    project_id: Union[int, str]
     camera_code: str
     name: str
     location: str
@@ -424,7 +424,7 @@ class AIDetectionResponse(AIDetectionBase):
 
 class IncidentBase(BaseModel):
     incident_code: str
-    project_id: int
+    project_id: Union[int, str]
     camera_id: Optional[int] = None
     type: str
     severity: str = "medium"
@@ -451,7 +451,7 @@ class IncidentResponse(IncidentBase):
 
 # --- Progress Records ---
 class ProgressRecordBase(BaseModel):
-    project_id: int
+    project_id: Union[int, str]
     date: str
     location: str = "Main Structure"
     image_url: str
@@ -472,7 +472,7 @@ class ProgressRecordResponse(ProgressRecordBase):
 # --- Notifications ---
 class NotificationBase(BaseModel):
     user_id: Optional[int] = None
-    project_id: Optional[int] = None
+    project_id: Optional[Union[int, str]] = None
     title: str
     message: str
     type: str = "system"
@@ -491,7 +491,7 @@ class NotificationResponse(NotificationBase):
 # --- AI Insights ---
 class AIInsightResponse(BaseModel):
     id: int
-    project_id: int
+    project_id: Union[int, str]
     category: str
     title: str
     insight_text: str
@@ -505,7 +505,7 @@ class AIInsightResponse(BaseModel):
 # --- AI Chat Query ---
 class AssistantQueryRequest(BaseModel):
     query: str
-    project_id: Optional[int] = None
+    project_id: Optional[Union[int, str]] = None
 
 class AssistantQueryResponse(BaseModel):
     query: str
@@ -518,7 +518,7 @@ class AssistantQueryResponse(BaseModel):
 class AuditLogBase(BaseModel):
     action: str
     module: str = "General"
-    project_id: Optional[int] = None
+    project_id: Optional[Union[int, str]] = None
     entity_type: str
     entity_id: Optional[str] = None
     description: str

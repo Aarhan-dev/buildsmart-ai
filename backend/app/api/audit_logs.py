@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Union
 from datetime import datetime, date
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/audit-logs", tags=["Enterprise Audit Trail"])
 
 @router.get("", response_model=List[AuditLogResponse])
 def get_audit_logs(
-    project_id: Optional[int] = None,
+    project_id: Optional[Union[int, str]] = None,
     module: Optional[str] = None,
     action: Optional[str] = None,
     status: Optional[str] = None,
@@ -27,8 +27,13 @@ def get_audit_logs(
 ):
     q = db.query(AuditLog)
 
-    if project_id is not None:
-        q = q.filter(AuditLog.project_id == project_id)
+    if project_id is not None and str(project_id) not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        try:
+            num_pid = int(clean_pid.replace("proj_", ""))
+            q = q.filter((AuditLog.project_id == num_pid) | (AuditLog.project_id == clean_pid))
+        except Exception:
+            q = q.filter(AuditLog.project_id == clean_pid)
     if module and module.lower() != "all":
         q = q.filter(AuditLog.module == module)
     if action and action.lower() != "all":
@@ -64,13 +69,18 @@ def get_audit_logs(
 
 @router.get("/stats", response_model=AuditLogStats)
 def get_audit_stats(
-    project_id: Optional[int] = None,
+    project_id: Optional[Union[int, str]] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     q = db.query(AuditLog)
-    if project_id is not None:
-        q = q.filter(AuditLog.project_id == project_id)
+    if project_id is not None and str(project_id) not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        try:
+            num_pid = int(clean_pid.replace("proj_", ""))
+            q = q.filter((AuditLog.project_id == num_pid) | (AuditLog.project_id == clean_pid))
+        except Exception:
+            q = q.filter(AuditLog.project_id == clean_pid)
 
     total_activities = q.count()
 

@@ -466,7 +466,7 @@ def delete_document(
     response_model=List[DailyReportResponse]
 )
 def list_daily_reports(
-    project_id: Optional[int] = None,
+    project_id: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
@@ -476,10 +476,13 @@ def list_daily_reports(
 
     q = db.query(DailyReport)
 
-    if project_id:
-        q = q.filter(
-            DailyReport.project_id == project_id
-        )
+    if project_id and str(project_id) not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        try:
+            num_pid = int(clean_pid.replace("proj_", ""))
+            q = q.filter((DailyReport.project_id == num_pid) | (DailyReport.project_id == clean_pid))
+        except Exception:
+            q = q.filter(DailyReport.project_id == clean_pid)
 
     return q.order_by(
         DailyReport.date.desc()

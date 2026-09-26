@@ -1,5 +1,5 @@
 import json
-from typing import List, Optional
+from typing import List, Optional, Union
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
@@ -10,10 +10,15 @@ from backend.app.schemas.schemas import TaskCreate, TaskUpdate, TaskResponse, Mi
 router = APIRouter(prefix="/tasks", tags=["Tasks & Milestones"])
 
 @router.get("", response_model=List[TaskResponse])
-def list_tasks(project_id: Optional[int] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+def list_tasks(project_id: Optional[Union[int, str]] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     q = db.query(Task)
-    if project_id:
-        q = q.filter(Task.project_id == project_id)
+    if project_id and str(project_id) not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        try:
+            num_pid = int(clean_pid.replace("proj_", ""))
+            q = q.filter((Task.project_id == num_pid) | (Task.project_id == clean_pid))
+        except Exception:
+            q = q.filter(Task.project_id == clean_pid)
     return q.all()
 
 @router.post("", response_model=TaskResponse)
@@ -46,11 +51,16 @@ def delete_task(task_id: int, db: Session = Depends(get_db), current_user = Depe
 
 # Milestones
 @router.get("/milestones", response_model=List[MilestoneResponse])
-def list_milestones(project_id: Optional[int] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+def list_milestones(project_id: Optional[Union[int, str]] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     q = db.query(Milestone)
-    if project_id:
-        q = q.filter(Milestone.project_id == project_id)
-    return q.order_index_by if hasattr(q, "order_index_by") else q.order_by(Milestone.order_index).all()
+    if project_id and str(project_id) not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        try:
+            num_pid = int(clean_pid.replace("proj_", ""))
+            q = q.filter((Milestone.project_id == num_pid) | (Milestone.project_id == clean_pid))
+        except Exception:
+            q = q.filter(Milestone.project_id == clean_pid)
+    return q.order_by(Milestone.order_index).all()
 
 @router.post("/milestones", response_model=MilestoneResponse)
 def create_milestone(m_in: MilestoneCreate, db: Session = Depends(get_db), current_user = Depends(get_current_user)):

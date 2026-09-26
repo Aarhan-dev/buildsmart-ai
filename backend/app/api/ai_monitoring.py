@@ -2,7 +2,7 @@ import json
 import uuid
 import os
 import shutil
-from typing import List, Optional
+from typing import List, Optional, Union
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Body, UploadFile, File
 from sqlalchemy.orm import Session
@@ -20,10 +20,15 @@ from backend.app.services.ai_vision import AIVisionEngine
 router = APIRouter(prefix="/ai-monitoring", tags=["AI Site Monitoring & Computer Vision"])
 
 @router.get("/cameras", response_model=List[CameraResponse])
-def list_cameras(project_id: Optional[int] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+def list_cameras(project_id: Optional[Union[int, str]] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     q = db.query(Camera)
-    if project_id:
-        q = q.filter(Camera.project_id == project_id)
+    if project_id and str(project_id) not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        try:
+            num_pid = int(clean_pid.replace("proj_", ""))
+            q = q.filter((Camera.project_id == num_pid) | (Camera.project_id == clean_pid))
+        except Exception:
+            q = q.filter(Camera.project_id == clean_pid)
     return q.all()
 
 @router.post("/cameras", response_model=CameraResponse)
@@ -262,10 +267,15 @@ async def analyze_image(
         )
 
 @router.get("/incidents", response_model=List[IncidentResponse])
-def list_incidents(project_id: Optional[int] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+def list_incidents(project_id: Optional[Union[int, str]] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     q = db.query(Incident)
-    if project_id:
-        q = q.filter(Incident.project_id == project_id)
+    if project_id and str(project_id) not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        try:
+            num_pid = int(clean_pid.replace("proj_", ""))
+            q = q.filter((Incident.project_id == num_pid) | (Incident.project_id == clean_pid))
+        except Exception:
+            q = q.filter(Incident.project_id == clean_pid)
     return q.order_by(Incident.id.desc()).all()
 
 @router.put("/incidents/{incident_id}", response_model=IncidentResponse)
@@ -280,10 +290,18 @@ def update_incident(incident_id: int, inc_up: IncidentUpdate, db: Session = Depe
     return inc
 
 @router.get("/safety-dashboard")
-def get_safety_dashboard(project_id: Optional[int] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+def get_safety_dashboard(project_id: Optional[Union[int, str]] = None, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     q = db.query(Incident)
-    if project_id:
-        q = q.filter(Incident.project_id == project_id)
+    cam_q = db.query(Camera)
+    if project_id and str(project_id) not in ("undefined", "null", "all"):
+        clean_pid = str(project_id).strip()
+        try:
+            num_pid = int(clean_pid.replace("proj_", ""))
+            q = q.filter((Incident.project_id == num_pid) | (Incident.project_id == clean_pid))
+            cam_q = cam_q.filter((Camera.project_id == num_pid) | (Camera.project_id == clean_pid))
+        except Exception:
+            q = q.filter(Incident.project_id == clean_pid)
+            cam_q = cam_q.filter(Camera.project_id == clean_pid)
     incidents = q.all()
     
     open_incidents = [i for i in incidents if i.status != "resolved"]
@@ -297,10 +315,6 @@ def get_safety_dashboard(project_id: Optional[int] = None, db: Session = Depends
     for i in incidents:
         breakdown[i.type] = breakdown.get(i.type, 0) + 1
         
-    # Cameras count
-    cam_q = db.query(Camera)
-    if project_id:
-        cam_q = cam_q.filter(Camera.project_id == project_id)
     cameras = cam_q.all()
     online_cams = sum(1 for c in cameras if c.status == "online")
     
