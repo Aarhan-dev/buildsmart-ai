@@ -12,6 +12,11 @@ export const authService = {
     } catch (error: any) {
       const detail = error?.response?.data?.detail;
       const status = error?.response?.status;
+      if (status === 404) {
+        throw new Error(
+          'Backend update pending on Render: the email OTP service is deploying. Please click "Manual Deploy" -> "Deploy latest commit" in your Render dashboard.'
+        );
+      }
       if (status === 409) {
         throw new Error('An account with this email already exists. Please log in instead.');
       }
@@ -32,6 +37,11 @@ export const authService = {
     } catch (error: any) {
       const detail = error?.response?.data?.detail;
       const status = error?.response?.status;
+      if (status === 404) {
+        throw new Error(
+          'Backend update pending on Render: please click "Manual Deploy" -> "Deploy latest commit" in Render.'
+        );
+      }
       if (status === 429) {
         throw new Error(detail || 'Please wait before requesting a new code.');
       }
