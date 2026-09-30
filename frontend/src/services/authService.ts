@@ -10,27 +10,32 @@ export const authService = {
       });
       return res.data;
     } catch (error: any) {
-      // Fallback for standalone/mock mode if backend is unreachable
-      if (!error?.response) {
-        const mockOtp = Math.floor(100000 + Math.random() * 900000).toString();
-        sessionStorage.setItem(`bs_mock_otp_${email.trim().toLowerCase()}`, JSON.stringify({
-          otp: mockOtp,
-          expires_at: Date.now() + 300000,
-          attempts_left: 5,
-        }));
-        return {
-          success: true,
-          message: `6-digit verification code sent to ${email}`,
-          expires_in: 300,
-          cooldown: 60,
-          dev_otp: mockOtp,
-        };
+      const detail = error?.response?.data?.detail;
+      const status = error?.response?.status;
+      if (status === 409) {
+        throw new Error('An account with this email already exists. Please log in instead.');
       }
-      throw new Error(
-        error?.response?.data?.detail ||
-        error?.message ||
-        'Unable to send verification OTP. Please try again.'
-      );
+      if (status === 429) {
+        throw new Error(detail || 'Too many attempts. Please wait before requesting a new code.');
+      }
+      throw new Error(detail || error?.message || 'Unable to send verification OTP. Please try again.');
+    }
+  },
+
+  async resendSignupOtp(email: string, fullName?: string) {
+    try {
+      const res = await api.post('/auth/resend-signup-otp', {
+        email: email.trim().toLowerCase(),
+        full_name: fullName?.trim(),
+      });
+      return res.data;
+    } catch (error: any) {
+      const detail = error?.response?.data?.detail;
+      const status = error?.response?.status;
+      if (status === 429) {
+        throw new Error(detail || 'Please wait before requesting a new code.');
+      }
+      throw new Error(detail || error?.message || 'Failed to resend verification code.');
     }
   },
 
@@ -51,42 +56,15 @@ export const authService = {
       localStorage.setItem('buildsmart_current_user', JSON.stringify(user));
       return { user };
     } catch (error: any) {
-      // Fallback for standalone/mock mode if backend is unreachable
-      if (!error?.response) {
-        const raw = sessionStorage.getItem(`bs_mock_otp_${cleanEmail}`);
-        if (raw) {
-          const entry = JSON.parse(raw);
-          if (Date.now() > entry.expires_at) {
-            sessionStorage.removeItem(`bs_mock_otp_${cleanEmail}`);
-            throw new Error('Verification OTP has expired. Please request a new code.');
-          }
-          if (entry.otp !== otp.trim()) {
-            entry.attempts_left -= 1;
-            if (entry.attempts_left <= 0) {
-              sessionStorage.removeItem(`bs_mock_otp_${cleanEmail}`);
-              throw new Error('Maximum verification attempts exceeded. Please request a new code.');
-            }
-            sessionStorage.setItem(`bs_mock_otp_${cleanEmail}`, JSON.stringify(entry));
-            throw new Error(`Incorrect verification code. ${entry.attempts_left} attempt(s) remaining.`);
-          }
-          sessionStorage.removeItem(`bs_mock_otp_${cleanEmail}`);
-        }
-        const mockUser: User = {
-          id: Date.now(),
-          email: cleanEmail,
-          full_name: fullName.trim(),
-          role: 'builder',
-          is_active: true,
-          created_at: new Date().toISOString(),
-        };
-        localStorage.setItem('buildsmart_token', 'mock_jwt_token_' + Date.now());
-        localStorage.setItem('buildsmart_current_user', JSON.stringify(mockUser));
-        return { user: mockUser };
+      const detail = error?.response?.data?.detail;
+      const status = error?.response?.status;
+      if (status === 429) {
+        throw new Error(detail || 'Too many attempts. Please request a new verification code.');
       }
       throw new Error(
-        error?.response?.data?.detail ||
+        detail ||
         error?.message ||
-        'Verification failed. Please check your OTP code.'
+        'Verification failed. Please check your verification code.'
       );
     }
   },
@@ -129,8 +107,15 @@ export const authService = {
 
       return { user };
     } catch (error: any) {
+      const detail = error?.response?.data?.detail;
+      const status = error?.response?.status;
+      if (status === 403 && detail && detail.toLowerCase().includes('verification')) {
+        const err: any = new Error(detail);
+        err.isUnverified = true;
+        throw err;
+      }
       throw new Error(
-        error?.response?.data?.detail ||
+        detail ||
         error?.message ||
         'Invalid email or password.'
       );

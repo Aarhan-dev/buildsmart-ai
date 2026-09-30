@@ -21,10 +21,22 @@ export const AuthLandingPage: React.FC = () => {
 
   // OTP Verification State (Signup Only)
   const [otpStep, setOtpStep] = useState(false);
-  const [otp, setOtp] = useState('');
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [expiresIn, setExpiresIn] = useState(300);
+  const [isVerifiedSuccess, setIsVerifiedSuccess] = useState(false);
+
+  const otpInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
+
+  // Mask email: a***@gmail.com
+  const getMaskedEmail = (rawEmail: string) => {
+    const parts = rawEmail.split('@');
+    if (parts.length !== 2) return rawEmail;
+    const [name, domain] = parts;
+    if (name.length <= 2) return `${name.charAt(0)}***@${domain}`;
+    return `${name.charAt(0)}***${name.charAt(name.length - 1)}@${domain}`;
+  };
 
   // Cooldown countdown
   useEffect(() => {
@@ -43,6 +55,61 @@ export const AuthLandingPage: React.FC = () => {
     }, 1000);
     return () => clearInterval(timer);
   }, [otpStep, expiresIn]);
+
+  const handleOtpDigitChange = (index: number, value: string) => {
+    const cleaned = value.replace(/\D/g, '');
+    if (!cleaned) {
+      const newDigits = [...otpDigits];
+      newDigits[index] = '';
+      setOtpDigits(newDigits);
+      return;
+    }
+
+    // Handle paste or typing multiple digits
+    if (cleaned.length > 1) {
+      const chars = cleaned.slice(0, 6).split('');
+      const newDigits = [...otpDigits];
+      chars.forEach((c, idx) => {
+        if (index + idx < 6) {
+          newDigits[index + idx] = c;
+        }
+      });
+      setOtpDigits(newDigits);
+      const nextIndex = Math.min(index + chars.length, 5);
+      otpInputRefs.current[nextIndex]?.focus();
+      return;
+    }
+
+    // Single digit entry
+    const newDigits = [...otpDigits];
+    newDigits[index] = cleaned[0];
+    setOtpDigits(newDigits);
+
+    // Auto-focus next input
+    if (index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpInputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pastedData) return;
+
+    const newDigits = [...otpDigits];
+    for (let i = 0; i < pastedData.length; i++) {
+      newDigits[i] = pastedData[i];
+    }
+    setOtpDigits(newDigits);
+    const focusIdx = Math.min(pastedData.length, 5);
+    otpInputRefs.current[focusIdx]?.focus();
+  };
 
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -71,12 +138,16 @@ export const AuthLandingPage: React.FC = () => {
     try {
       const res = await authService.sendSignupOtp(cleanEmail, fullName);
       setOtpStep(true);
+      setOtpDigits(['', '', '', '', '', '']);
       setCooldown(res.cooldown || 60);
       setExpiresIn(res.expires_in || 300);
       if (res.dev_otp) {
         setDevOtpHint(res.dev_otp);
       }
-      setSuccessMsg(`A 6-digit verification code was sent to ${cleanEmail}`);
+      setSuccessMsg(`A 6-digit verification code was sent to ${getMaskedEmail(cleanEmail)}`);
+      setTimeout(() => {
+        otpInputRefs.current[0]?.focus();
+      }, 100);
     } catch (err: any) {
       setError(err.message || 'Failed to send verification code. Please try again.');
     } finally {
@@ -90,13 +161,16 @@ export const AuthLandingPage: React.FC = () => {
     setSuccessMsg('');
     setLoading(true);
     try {
-      const res = await authService.sendSignupOtp(email.trim().toLowerCase(), fullName);
+      const cleanEmail = email.trim().toLowerCase();
+      const res = await authService.resendSignupOtp(cleanEmail);
+      setOtpDigits(['', '', '', '', '', '']);
       setCooldown(res.cooldown || 60);
       setExpiresIn(res.expires_in || 300);
       if (res.dev_otp) {
         setDevOtpHint(res.dev_otp);
       }
-      setSuccessMsg('New verification code sent successfully!');
+      setSuccessMsg('New verification code sent successfully to ' + getMaskedEmail(cleanEmail));
+      otpInputRefs.current[0]?.focus();
     } catch (err: any) {
       setError(err.message || 'Failed to resend code');
     } finally {
@@ -109,8 +183,9 @@ export const AuthLandingPage: React.FC = () => {
     setError('');
     setSuccessMsg('');
 
-    if (otp.trim().length !== 6) {
-      setError('Please enter the full 6-digit verification code');
+    const otpCode = otpDigits.join('').trim();
+    if (otpCode.length !== 6) {
+      setError('Please enter the complete 6-digit verification code');
       return;
     }
 
@@ -118,13 +193,17 @@ export const AuthLandingPage: React.FC = () => {
     try {
       const res = await authService.verifySignupOtp(
         email.trim().toLowerCase(),
-        otp.trim(),
+        otpCode,
         password,
         fullName
       );
-      if (res.user) {
-        setCurrentUser(res.user);
-      }
+      setIsVerifiedSuccess(true);
+      setSuccessMsg('Email verified successfully! Opening workspace...');
+      setTimeout(() => {
+        if (res.user) {
+          setCurrentUser(res.user);
+        }
+      }, 800);
     } catch (err: any) {
       setError(err.message || 'OTP verification failed. Please try again.');
     } finally {
@@ -154,7 +233,22 @@ export const AuthLandingPage: React.FC = () => {
         setCurrentUser(res.user);
       }
     } catch (err: any) {
-      setError(err.message || 'Invalid email or password.');
+      if (err.isUnverified) {
+        setError('Your email is not verified yet. We have sent a verification code to your email.');
+        // Offer switching to OTP step
+        setIsSignUp(true);
+        setOtpStep(true);
+        setOtpDigits(['', '', '', '', '', '']);
+        // Trigger resend
+        try {
+          const resendRes = await authService.resendSignupOtp(cleanEmail);
+          setCooldown(resendRes.cooldown || 60);
+          setExpiresIn(resendRes.expires_in || 300);
+          if (resendRes.dev_otp) setDevOtpHint(resendRes.dev_otp);
+        } catch (_) {}
+      } else {
+        setError(err.message || 'Invalid email or password.');
+      }
     } finally {
       setLoading(false);
     }
@@ -245,7 +339,7 @@ export const AuthLandingPage: React.FC = () => {
               <p className="text-xs text-slate-400 mt-1">
                 {isSignUp 
                   ? (otpStep 
-                      ? `We sent a 6-digit confirmation OTP code to ${email}`
+                      ? `We sent a 6-digit confirmation code to ${getMaskedEmail(email)}`
                       : 'Set up your new company profile and manage your own construction projects')
                   : 'Welcome back! Enter your email and password to resume your workspace'}
               </p>
@@ -265,9 +359,9 @@ export const AuthLandingPage: React.FC = () => {
               </div>
             )}
 
-            {/* OTP Verification View (Signup Only Step 2) */}
+            {/* OTP Verification View (Signup Step 2) */}
             {isSignUp && otpStep ? (
-              <form onSubmit={handleVerifyOtp} className="space-y-4 text-xs">
+              <form onSubmit={handleVerifyOtp} className="space-y-5 text-xs">
                 {devOtpHint && (
                   <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 flex items-center justify-between">
                     <div>
@@ -276,8 +370,13 @@ export const AuthLandingPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setOtp(devOtpHint)}
-                      className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/30 rounded text-[11px] font-bold text-amber-200"
+                      onClick={() => {
+                        const digits = devOtpHint.split('').slice(0, 6);
+                        while (digits.length < 6) digits.push('');
+                        setOtpDigits(digits);
+                        otpInputRefs.current[5]?.focus();
+                      }}
+                      className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 rounded text-[11px] font-bold text-amber-200"
                     >
                       Fill Code
                     </button>
@@ -285,22 +384,36 @@ export const AuthLandingPage: React.FC = () => {
                 )}
 
                 <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Enter 6-Digit Email OTP *</label>
-                  <div className="relative">
-                    <KeyRound className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                    <input
-                      type="text"
-                      maxLength={6}
-                      required
-                      autoFocus
-                      placeholder="e.g. 849201"
-                      value={otp}
-                      onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
-                      className="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-950 border border-slate-800 text-amber-400 font-mono text-center tracking-[0.4em] text-lg font-bold placeholder-slate-600 focus:border-amber-500 focus:outline-none"
-                    />
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-slate-300 font-semibold">Enter 6-Digit Email OTP *</label>
+                    <span className="text-[11px] text-slate-400">
+                      Sent to <strong className="text-slate-200">{getMaskedEmail(email)}</strong>
+                    </span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2">
-                    <span>Expires in: <strong className="text-slate-200">{Math.floor(expiresIn / 60)}:{(expiresIn % 60).toString().padStart(2, '0')}</strong></span>
+
+                  {/* 6 Individual Digit Inputs */}
+                  <div className="flex items-center justify-between gap-2">
+                    {otpDigits.map((digit, idx) => (
+                      <input
+                        key={idx}
+                        ref={el => { otpInputRefs.current[idx] = el; }}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
+                        value={digit}
+                        onChange={e => handleOtpDigitChange(idx, e.target.value)}
+                        onKeyDown={e => handleOtpKeyDown(idx, e)}
+                        onPaste={handleOtpPaste}
+                        className="w-12 h-14 sm:w-14 sm:h-14 text-center text-xl font-bold font-mono rounded-xl bg-slate-950 border border-slate-800 text-amber-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 focus:outline-none transition shadow-inner"
+                      />
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 mt-3">
+                    <span>
+                      Expires in: <strong className="text-slate-200">{Math.floor(expiresIn / 60)}:{(expiresIn % 60).toString().padStart(2, '0')}</strong>
+                    </span>
                     <button
                       type="button"
                       disabled={cooldown > 0 || loading}
@@ -315,19 +428,25 @@ export const AuthLandingPage: React.FC = () => {
 
                 <button
                   type="submit"
-                  disabled={loading || otp.trim().length !== 6}
+                  disabled={loading || isVerifiedSuccess || otpDigits.join('').trim().length !== 6}
                   className="w-full py-3 rounded-xl bg-amber-500 text-slate-950 font-bold hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 disabled:opacity-50 text-xs mt-2"
                 >
-                  <span>{loading ? 'Verifying OTP...' : 'Verify OTP & Activate Workspace →'}</span>
+                  {isVerifiedSuccess ? (
+                    <span className="flex items-center gap-1.5 text-emerald-950">
+                      <CheckCircle2 className="h-4 w-4" /> Account Verified! Redirecting...
+                    </span>
+                  ) : (
+                    <span>{loading ? 'Verifying OTP...' : 'Verify OTP & Activate Workspace →'}</span>
+                  )}
                 </button>
 
-                <div className="text-center pt-2">
+                <div className="text-center pt-2 flex items-center justify-center gap-4">
                   <button
                     type="button"
                     onClick={() => { setOtpStep(false); setError(''); }}
-                    className="text-xs text-slate-400 hover:text-slate-200"
+                    className="text-xs text-slate-400 hover:text-slate-200 transition"
                   >
-                    ← Edit signup information
+                    ← Change Email / Details
                   </button>
                 </div>
               </form>

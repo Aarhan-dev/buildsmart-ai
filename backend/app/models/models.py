@@ -1,9 +1,9 @@
 import enum
 from datetime import datetime
 from sqlalchemy import (
-    Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, Enum as SQLEnum
+    Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, Enum as SQLEnum, cast
 )
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, foreign
 from backend.app.core.database import Base
 
 class UserRole(str, enum.Enum):
@@ -70,6 +70,9 @@ class User(Base):
     avatar_url = Column(String(500), nullable=True)
     phone = Column(String(50), nullable=True)
     is_active = Column(Boolean, default=True)
+    is_verified = Column(Boolean, default=False)
+    supabase_uid = Column(String(100), nullable=True)
+    email_confirmed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     
     projects_managed = relationship("Project", back_populates="manager")
@@ -103,7 +106,7 @@ class Project(Base):
     workers = relationship("Worker", back_populates="project")
     materials = relationship("Material", back_populates="project", cascade="all, delete-orphan")
     expenses = relationship("Expense", back_populates="project", cascade="all, delete-orphan")
-    documents = relationship("Document", back_populates="project", cascade="all, delete-orphan")
+    documents = relationship("Document", primaryjoin="foreign(Document.project_id) == cast(Project.id, String)", cascade="all, delete-orphan")
     daily_reports = relationship("DailyReport", back_populates="project", cascade="all, delete-orphan")
     cameras = relationship("Camera", back_populates="project", cascade="all, delete-orphan")
     incidents = relationship("Incident", back_populates="project", cascade="all, delete-orphan")

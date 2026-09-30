@@ -20,6 +20,8 @@ class UserLogin(BaseModel):
 class UserResponse(UserBase):
     id: int
     is_active: bool
+    is_verified: bool = True
+    email_confirmed_at: Optional[datetime] = None
     created_at: datetime
     class Config:
         from_attributes = True
@@ -47,6 +49,10 @@ class SignupOtpVerify(BaseModel):
     full_name: str
     role: str = "builder"
     phone: Optional[str] = None
+
+class ResendOtpRequest(BaseModel):
+    email: str
+    full_name: Optional[str] = None
 
 # --- Projects ---
 class ProjectBase(BaseModel):

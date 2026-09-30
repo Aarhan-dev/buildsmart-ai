@@ -15,8 +15,12 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem('buildsmart_user');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('buildsmart_current_user') || localStorage.getItem('buildsmart_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
   });
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('buildsmart_token'));
   const [loading, setLoading] = useState(false);
@@ -24,11 +28,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, pass: string) => {
     setLoading(true);
     try {
-      const res = await api.post('/auth/login', { email, password: pass });
+      const res = await api.post('/auth/login', { email: email.trim().toLowerCase(), password: pass });
       const { access_token, user } = res.data;
       setToken(access_token);
       setUser(user);
       localStorage.setItem('buildsmart_token', access_token);
+      localStorage.setItem('buildsmart_current_user', JSON.stringify(user));
       localStorage.setItem('buildsmart_user', JSON.stringify(user));
     } finally {
       setLoading(false);
@@ -61,6 +66,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     setToken(null);
     localStorage.removeItem('buildsmart_token');
+    localStorage.removeItem('buildsmart_current_user');
     localStorage.removeItem('buildsmart_user');
   };
 

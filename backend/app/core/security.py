@@ -115,6 +115,12 @@ def get_current_user(
             detail="Inactive user"
         )
 
+    if not getattr(user, "is_verified", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email verification required before accessing workspace"
+        )
+
     return user
 
 

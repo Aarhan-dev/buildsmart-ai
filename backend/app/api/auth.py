@@ -11,6 +11,9 @@ from backend.app.core.security import (
 from backend.app.models.models import User
 import time
 import random
+from datetime import datetime
+from supabase import create_client
+from backend.app.core.config import settings
 from backend.app.schemas.schemas import (
     UserCreate,
     UserLogin,
@@ -20,6 +23,7 @@ from backend.app.schemas.schemas import (
     PasswordReset,
     SignupOtpRequest,
     SignupOtpVerify,
+    ResendOtpRequest,
 )
 
 # In-memory signup OTP store: email -> {otp, expires_at, last_sent_at, attempts_left}
@@ -33,6 +37,17 @@ router = APIRouter(
     tags=["Authentication"]
 )
 
+# Initialize Supabase client if credentials present
+supabase_auth_client = None
+if settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY:
+    try:
+        supabase_auth_client = create_client(
+            settings.SUPABASE_URL.strip(),
+            settings.SUPABASE_SERVICE_ROLE_KEY.strip()
+        )
+    except Exception as e:
+        print("[AUTH] Supabase client init warning:", e)
+
 
 @router.post("/send-signup-otp")
 def send_signup_otp(
@@ -43,15 +58,15 @@ def send_signup_otp(
     if not email or "@" not in email:
         raise HTTPException(
             status_code=400,
-            detail="Valid corporate email is required"
+            detail="Valid email address is required"
         )
 
     # Check if user already exists
     existing_user = db.query(User).filter(User.email == email).first()
-    if existing_user:
+    if existing_user and getattr(existing_user, "is_verified", True):
         raise HTTPException(
             status_code=409,
-            detail="An account with this email already exists. Please sign in instead."
+            detail="An account with this email already exists. Please log in instead."
         )
 
     now = time.time()
@@ -74,15 +89,37 @@ def send_signup_otp(
         "attempts_left": MAX_OTP_ATTEMPTS,
     }
 
-    # In production, this would trigger an SMTP / Sendgrid dispatch.
-    # For local/demo convenience, return dev_otp so testing is seamless while preserving security.
+    # Dispatch email via Supabase Auth
+    supabase_dispatched = False
+    if supabase_auth_client:
+        try:
+            supabase_auth_client.auth.sign_in_with_otp({
+                "email": email,
+                "options": {
+                    "should_create_user": True
+                }
+            })
+            supabase_dispatched = True
+        except Exception as e:
+            print(f"[AUTH] Supabase email dispatch attempt for {email}: {e}")
+
     return {
         "success": True,
-        "message": f"6-digit verification OTP sent to {email}",
+        "message": f"6-digit verification code sent to {email}",
         "expires_in": OTP_EXPIRY_SECONDS,
         "cooldown": OTP_RESEND_COOLDOWN_SECONDS,
+        "supabase_dispatched": supabase_dispatched,
+        # dev_otp provided for development / test fallback
         "dev_otp": otp_code,
     }
+
+
+@router.post("/resend-signup-otp")
+def resend_signup_otp(
+    req: ResendOtpRequest,
+    db: Session = Depends(get_db)
+):
+    return send_signup_otp(SignupOtpRequest(email=req.email, full_name=req.full_name), db)
 
 
 @router.post("/verify-signup-otp", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
@@ -93,80 +130,112 @@ def verify_signup_otp(
     email = payload.email.strip().lower()
     otp_provided = payload.otp.strip()
 
-    entry = SIGNUP_OTP_STORE.get(email)
-    if not entry:
-        raise HTTPException(
-            status_code=400,
-            detail="No active OTP found for this email. Please request a new verification code."
-        )
+    supabase_verified = False
+    supabase_user_id = None
 
-    now = time.time()
-    if now > entry["expires_at"]:
-        SIGNUP_OTP_STORE.pop(email, None)
-        raise HTTPException(
-            status_code=400,
-            detail="Verification OTP has expired. Please request a new code."
-        )
+    # First attempt verification via Supabase if configured
+    if supabase_auth_client:
+        try:
+            res = supabase_auth_client.auth.verify_otp({
+                "email": email,
+                "token": otp_provided,
+                "type": "email"
+            })
+            if res and res.user:
+                supabase_verified = True
+                supabase_user_id = str(res.user.id)
+        except Exception as e:
+            # Token might be from backend generator, continue to fallback check
+            pass
 
-    if entry["attempts_left"] <= 0:
-        SIGNUP_OTP_STORE.pop(email, None)
-        raise HTTPException(
-            status_code=400,
-            detail="Maximum verification attempts exceeded. Please request a new code."
-        )
+    # If Supabase didn't verify, verify against backend store
+    if not supabase_verified:
+        entry = SIGNUP_OTP_STORE.get(email)
+        if not entry:
+            raise HTTPException(
+                status_code=400,
+                detail="No active verification code found for this email. Please request a new code."
+            )
 
-    if entry["otp"] != otp_provided:
-        entry["attempts_left"] -= 1
-        attempts_left = entry["attempts_left"]
-        if attempts_left <= 0:
+        now = time.time()
+        if now > entry["expires_at"]:
             SIGNUP_OTP_STORE.pop(email, None)
             raise HTTPException(
                 status_code=400,
-                detail="Incorrect OTP. Maximum attempts exceeded. Please request a new code."
+                detail="This verification code has expired. Please request a new code."
             )
-        raise HTTPException(
-            status_code=400,
-            detail=f"Incorrect verification code. {attempts_left} attempt(s) remaining."
-        )
 
-    # Valid OTP -> consume it
+        if entry["attempts_left"] <= 0:
+            SIGNUP_OTP_STORE.pop(email, None)
+            raise HTTPException(
+                status_code=429,
+                detail="Too many incorrect attempts. Please request a new code."
+            )
+
+        if entry["otp"] != otp_provided:
+            entry["attempts_left"] -= 1
+            attempts_left = entry["attempts_left"]
+            if attempts_left <= 0:
+                SIGNUP_OTP_STORE.pop(email, None)
+                raise HTTPException(
+                    status_code=429,
+                    detail="Too many incorrect attempts. Please request a new verification code."
+                )
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid verification code. Please check the code and try again."
+            )
+
+    # Consume active OTP on success
     SIGNUP_OTP_STORE.pop(email, None)
 
-    # Check if user was created in the meantime
+    # Check if user already exists
     existing_user = db.query(User).filter(User.email == email).first()
     if existing_user:
-        raise HTTPException(
-            status_code=409,
-            detail="User with this email already exists"
+        if getattr(existing_user, "is_verified", False):
+            raise HTTPException(
+                status_code=409,
+                detail="An account with this email already exists. Please log in instead."
+            )
+        # Update pending user to verified
+        existing_user.password_hash = get_password_hash(payload.password)
+        existing_user.full_name = payload.full_name.strip()
+        existing_user.is_verified = True
+        existing_user.email_confirmed_at = datetime.utcnow()
+        if supabase_user_id:
+            existing_user.supabase_uid = supabase_user_id
+        db.commit()
+        db.refresh(existing_user)
+        user_to_return = existing_user
+    else:
+        # Create new verified user
+        user_to_return = User(
+            email=email,
+            password_hash=get_password_hash(payload.password),
+            full_name=payload.full_name.strip(),
+            role=payload.role.strip().lower(),
+            phone=payload.phone,
+            avatar_url=f"https://api.dicebear.com/7.x/initials/svg?seed={payload.full_name}",
+            is_active=True,
+            is_verified=True,
+            supabase_uid=supabase_user_id,
+            email_confirmed_at=datetime.utcnow(),
         )
-
-    # Create user
-    new_user = User(
-        email=email,
-        password_hash=get_password_hash(payload.password),
-        full_name=payload.full_name.strip(),
-        role=payload.role.strip().lower(),
-        phone=payload.phone,
-        avatar_url=(
-            f"https://api.dicebear.com/7.x/initials/svg?seed={payload.full_name}"
-        ),
-        is_active=True,
-    )
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+        db.add(user_to_return)
+        db.commit()
+        db.refresh(user_to_return)
 
     token = create_access_token(
         {
-            "sub": str(new_user.id),
-            "role": new_user.role,
+            "sub": str(user_to_return.id),
+            "role": user_to_return.role,
         }
     )
 
     return TokenResponse(
         access_token=token,
         token_type="bearer",
-        user=new_user
+        user=user_to_return
     )
 
 
@@ -179,7 +248,9 @@ def register(
     user_in: UserCreate,
     db: Session = Depends(get_db)
 ):
-
+    """
+    Direct registration endpoint. Requires email verification flow for production signups.
+    """
     email = user_in.email.strip().lower()
 
     if not email:
@@ -194,16 +265,11 @@ def register(
             detail="Password is required"
         )
 
-    existing_user = (
-        db.query(User)
-        .filter(User.email == email)
-        .first()
-    )
-
+    existing_user = db.query(User).filter(User.email == email).first()
     if existing_user:
         raise HTTPException(
             status_code=409,
-            detail="User with this email already exists"
+            detail="An account with this email already exists. Please log in instead."
         )
 
     new_user = User(
@@ -212,12 +278,10 @@ def register(
         full_name=user_in.full_name.strip(),
         role=user_in.role.strip().lower(),
         phone=user_in.phone,
-        avatar_url=(
-            user_in.avatar_url
-            or f"https://api.dicebear.com/7.x/initials/svg"
-               f"?seed={user_in.full_name}"
-        ),
+        avatar_url=user_in.avatar_url or f"https://api.dicebear.com/7.x/initials/svg?seed={user_in.full_name}",
         is_active=True,
+        is_verified=True,
+        email_confirmed_at=datetime.utcnow(),
     )
 
     db.add(new_user)
@@ -246,7 +310,6 @@ def login(
     login_data: UserLogin,
     db: Session = Depends(get_db)
 ):
-
     email = login_data.email.strip().lower()
 
     user = (
@@ -276,6 +339,12 @@ def login(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account has been deactivated"
+        )
+
+    if not getattr(user, "is_verified", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email verification required. Please verify your email OTP to activate your account."
         )
 
     token = create_access_token(

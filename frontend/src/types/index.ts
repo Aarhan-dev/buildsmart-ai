@@ -386,6 +386,8 @@ export interface User {
   phone?: string;
   avatar_url?: string;
   is_active: boolean;
+  is_verified?: boolean;
+  email_confirmed_at?: string;
   created_at: string;
 }
 
