@@ -2,7 +2,7 @@ import json
 import os
 from datetime import datetime
 from typing import List, Dict, Any, Tuple, Optional
-from ultralytics import YOLO
+import threading
 
 # ---------------------------------------------------------
 # YOLO MODEL LOADING WITH PRODUCTION FALLBACKS
@@ -14,19 +14,41 @@ POSSIBLE_PATHS = [
     os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../yolo11n.pt")),
 ]
 
-model = None
-for path in POSSIBLE_PATHS:
-    if os.path.exists(path):
-        try:
-            model = YOLO(path)
-            print(f"[AIVisionEngine] Loaded YOLO PPE model from: {path}")
-            break
-        except Exception as e:
-            print(f"[AIVisionEngine] Warning: Could not load {path}: {e}")
+_model = None
+_model_lock = threading.Lock()
 
-if model is None:
-    print("[AIVisionEngine] Warning: Pre-trained weights not found locally, downloading base YOLO11n...")
-    model = YOLO("yolo11n.pt")
+
+def get_model():
+    """
+    Load the YOLO model on first use instead of at import time.
+
+    Importing ultralytics/torch and loading weights at import made every Render
+    cold start (after the free instance sleeps) wait for the AI stack before the
+    API could answer even a login request. Now only AI-monitoring calls pay it.
+    """
+    global _model
+    if _model is not None:
+        return _model
+    with _model_lock:
+        if _model is not None:
+            return _model
+        from ultralytics import YOLO  # heavy import (torch) deferred on purpose
+
+        loaded = None
+        for path in POSSIBLE_PATHS:
+            if os.path.exists(path):
+                try:
+                    loaded = YOLO(path)
+                    print(f"[AIVisionEngine] Loaded YOLO PPE model from: {path}")
+                    break
+                except Exception as e:
+                    print(f"[AIVisionEngine] Warning: Could not load {path}: {e}")
+
+        if loaded is None:
+            print("[AIVisionEngine] Warning: Pre-trained weights not found locally, downloading base YOLO11n...")
+            loaded = YOLO("yolo11n.pt")
+        _model = loaded
+        return _model
 
 
 # ---------------------------------------------------------
@@ -92,6 +114,7 @@ class AIVisionEngine:
         restricted_zones = restricted_zones or []
 
         # Run actual YOLO inference
+        model = get_model()
         results = model.predict(source=image_path, conf=confidence, verbose=False)
         result = results[0]
         names = model.names

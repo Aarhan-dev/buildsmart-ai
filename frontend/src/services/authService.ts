@@ -1,5 +1,5 @@
 import { User } from '../types';
-import api from './api';
+import api, { describeApiError } from './api';
 
 export const authService = {
   async sendSignupOtp(email: string, fullName?: string) {
@@ -8,22 +8,9 @@ export const authService = {
         email: email.trim().toLowerCase(),
         full_name: fullName?.trim(),
       });
-      return res.data;
+      return res.data as { success: boolean; message: string; expires_in: number; cooldown: number };
     } catch (error: any) {
-      const detail = error?.response?.data?.detail;
-      const status = error?.response?.status;
-      if (status === 404) {
-        throw new Error(
-          'Backend update pending on Render: the email OTP service is deploying. Please click "Manual Deploy" -> "Deploy latest commit" in your Render dashboard.'
-        );
-      }
-      if (status === 409) {
-        throw new Error('An account with this email already exists. Please log in instead.');
-      }
-      if (status === 429) {
-        throw new Error(detail || 'Too many attempts. Please wait before requesting a new code.');
-      }
-      throw new Error(detail || error?.message || 'Unable to send verification OTP. Please try again.');
+      throw new Error(describeApiError(error, 'Unable to send the verification code. Please try again.'));
     }
   },
 
@@ -33,19 +20,9 @@ export const authService = {
         email: email.trim().toLowerCase(),
         full_name: fullName?.trim(),
       });
-      return res.data;
+      return res.data as { success: boolean; message: string; expires_in: number; cooldown: number };
     } catch (error: any) {
-      const detail = error?.response?.data?.detail;
-      const status = error?.response?.status;
-      if (status === 404) {
-        throw new Error(
-          'Backend update pending on Render: please click "Manual Deploy" -> "Deploy latest commit" in Render.'
-        );
-      }
-      if (status === 429) {
-        throw new Error(detail || 'Please wait before requesting a new code.');
-      }
-      throw new Error(detail || error?.message || 'Failed to resend verification code.');
+      throw new Error(describeApiError(error, 'Failed to resend the verification code.'));
     }
   },
 
@@ -58,7 +35,6 @@ export const authService = {
         password,
         full_name: fullName.trim(),
         phone,
-        role: 'builder',
       });
 
       const { access_token, user } = res.data;
@@ -66,40 +42,7 @@ export const authService = {
       localStorage.setItem('buildsmart_current_user', JSON.stringify(user));
       return { user };
     } catch (error: any) {
-      const detail = error?.response?.data?.detail;
-      const status = error?.response?.status;
-      if (status === 429) {
-        throw new Error(detail || 'Too many attempts. Please request a new verification code.');
-      }
-      throw new Error(
-        detail ||
-        error?.message ||
-        'Verification failed. Please check your verification code.'
-      );
-    }
-  },
-
-  async signUp(email: string, password: string, fullName: string) {
-    try {
-      const res = await api.post('/auth/register', {
-        email: email.trim().toLowerCase(),
-        password,
-        full_name: fullName.trim(),
-        role: 'builder',
-      });
-
-      const { access_token, user } = res.data;
-
-      localStorage.setItem('buildsmart_token', access_token);
-      localStorage.setItem('buildsmart_current_user', JSON.stringify(user));
-
-      return { user };
-    } catch (error: any) {
-      throw new Error(
-        error?.response?.data?.detail ||
-        error?.message ||
-        'Unable to create account. Please try again.'
-      );
+      throw new Error(describeApiError(error, 'Verification failed. Please check your verification code.'));
     }
   },
 
@@ -124,11 +67,7 @@ export const authService = {
         err.isUnverified = true;
         throw err;
       }
-      throw new Error(
-        detail ||
-        error?.message ||
-        'Invalid email or password.'
-      );
+      throw new Error(describeApiError(error, 'Invalid email or password.'));
     }
   },
 

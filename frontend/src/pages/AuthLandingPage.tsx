@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useBuilderData } from '../context/BuilderDataContext';
 import { authService } from '../services/authService';
+import { AUTH_NOTICE_KEY } from '../services/api';
+
+const MIN_PASSWORD_LENGTH = 8;
 import { 
   Building2, Lock, Mail, User as UserIcon, Eye, EyeOff,
   Sparkles, CheckCircle2, ShoppingBag, ShieldCheck, ArrowRight,
@@ -22,10 +25,20 @@ export const AuthLandingPage: React.FC = () => {
   // OTP Verification State (Signup Only)
   const [otpStep, setOtpStep] = useState(false);
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
-  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [expiresIn, setExpiresIn] = useState(300);
   const [isVerifiedSuccess, setIsVerifiedSuccess] = useState(false);
+
+  // Show "session expired" (set by the API layer) once, then forget it.
+  useEffect(() => {
+    try {
+      const notice = sessionStorage.getItem(AUTH_NOTICE_KEY);
+      if (notice) {
+        setError(notice);
+        sessionStorage.removeItem(AUTH_NOTICE_KEY);
+      }
+    } catch { /* storage unavailable */ }
+  }, []);
 
   const otpInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
 
@@ -129,8 +142,8 @@ export const AuthLandingPage: React.FC = () => {
       setError('Passwords do not match');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long');
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long`);
       return;
     }
 
@@ -141,9 +154,6 @@ export const AuthLandingPage: React.FC = () => {
       setOtpDigits(['', '', '', '', '', '']);
       setCooldown(res.cooldown || 60);
       setExpiresIn(res.expires_in || 300);
-      if (res.dev_otp) {
-        setDevOtpHint(res.dev_otp);
-      }
       setSuccessMsg(`A 6-digit verification code was sent to ${getMaskedEmail(cleanEmail)}`);
       setTimeout(() => {
         otpInputRefs.current[0]?.focus();
@@ -166,9 +176,6 @@ export const AuthLandingPage: React.FC = () => {
       setOtpDigits(['', '', '', '', '', '']);
       setCooldown(res.cooldown || 60);
       setExpiresIn(res.expires_in || 300);
-      if (res.dev_otp) {
-        setDevOtpHint(res.dev_otp);
-      }
       setSuccessMsg('New verification code sent successfully to ' + getMaskedEmail(cleanEmail));
       otpInputRefs.current[0]?.focus();
     } catch (err: any) {
@@ -244,8 +251,9 @@ export const AuthLandingPage: React.FC = () => {
           const resendRes = await authService.resendSignupOtp(cleanEmail);
           setCooldown(resendRes.cooldown || 60);
           setExpiresIn(resendRes.expires_in || 300);
-          if (resendRes.dev_otp) setDevOtpHint(resendRes.dev_otp);
-        } catch (_) {}
+        } catch (resendErr: any) {
+          setError(resendErr.message || 'Your email is not verified yet, and we could not send a new code. Please try again shortly.');
+        }
       } else {
         setError(err.message || 'Invalid email or password.');
       }
@@ -346,14 +354,14 @@ export const AuthLandingPage: React.FC = () => {
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400 flex items-start gap-2">
+              <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400 flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {successMsg && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400 flex items-start gap-2">
+              <div role="status" className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400 flex items-start gap-2">
                 <Check className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{successMsg}</span>
               </div>
@@ -362,37 +370,16 @@ export const AuthLandingPage: React.FC = () => {
             {/* OTP Verification View (Signup Step 2) */}
             {isSignUp && otpStep ? (
               <form onSubmit={handleVerifyOtp} className="space-y-5 text-xs">
-                {devOtpHint && (
-                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 flex items-center justify-between">
-                    <div>
-                      <span className="font-semibold">Demo Sandbox OTP: </span>
-                      <span className="font-mono font-bold tracking-widest text-amber-200">{devOtpHint}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const digits = devOtpHint.split('').slice(0, 6);
-                        while (digits.length < 6) digits.push('');
-                        setOtpDigits(digits);
-                        otpInputRefs.current[5]?.focus();
-                      }}
-                      className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 rounded text-[11px] font-bold text-amber-200"
-                    >
-                      Fill Code
-                    </button>
-                  </div>
-                )}
-
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-slate-300 font-semibold">Enter 6-Digit Email OTP *</label>
+                    <label id="otp-label" className="text-slate-300 font-semibold">Enter 6-Digit Email OTP *</label>
                     <span className="text-[11px] text-slate-400">
                       Sent to <strong className="text-slate-200">{getMaskedEmail(email)}</strong>
                     </span>
                   </div>
 
                   {/* 6 Individual Digit Inputs */}
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-1.5 sm:gap-2" role="group" aria-labelledby="otp-label">
                     {otpDigits.map((digit, idx) => (
                       <input
                         key={idx}
@@ -401,18 +388,24 @@ export const AuthLandingPage: React.FC = () => {
                         inputMode="numeric"
                         pattern="[0-9]*"
                         maxLength={6}
+                        autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                        aria-label={`Digit ${idx + 1} of 6`}
                         value={digit}
                         onChange={e => handleOtpDigitChange(idx, e.target.value)}
                         onKeyDown={e => handleOtpKeyDown(idx, e)}
                         onPaste={handleOtpPaste}
-                        className="w-12 h-14 sm:w-14 sm:h-14 text-center text-xl font-bold font-mono rounded-xl bg-slate-950 border border-slate-800 text-amber-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 focus:outline-none transition shadow-inner"
+                        className="w-11 h-12 sm:w-14 sm:h-14 min-w-0 text-center text-xl font-bold font-mono rounded-xl bg-slate-950 border border-slate-800 text-amber-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 focus:outline-none transition shadow-inner"
                       />
                     ))}
                   </div>
 
                   <div className="flex items-center justify-between text-[11px] text-slate-400 mt-3">
-                    <span>
-                      Expires in: <strong className="text-slate-200">{Math.floor(expiresIn / 60)}:{(expiresIn % 60).toString().padStart(2, '0')}</strong>
+                    <span aria-live="polite">
+                      {expiresIn > 0 ? (
+                        <>Expires in: <strong className="text-slate-200">{Math.floor(expiresIn / 60)}:{(expiresIn % 60).toString().padStart(2, '0')}</strong></>
+                      ) : (
+                        <strong className="text-rose-400">Code expired — request a new one</strong>
+                      )}
                     </span>
                     <button
                       type="button"
@@ -478,6 +471,7 @@ export const AuthLandingPage: React.FC = () => {
                       type="email"
                       required
                       placeholder="builder@yourcompany.com"
+                      autoComplete="email"
                       value={email}
                       onChange={e => setEmail(e.target.value)}
                       className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none text-xs"
@@ -493,6 +487,8 @@ export const AuthLandingPage: React.FC = () => {
                       type={showPassword ? 'text' : 'password'}
                       required
                       placeholder="••••••••"
+                      autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                      minLength={isSignUp ? MIN_PASSWORD_LENGTH : undefined}
                       value={password}
                       onChange={e => setPassword(e.target.value)}
                       className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:border-amber-500 focus:outline-none text-xs"
@@ -500,6 +496,7 @@ export const AuthLandingPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                       className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -516,6 +513,7 @@ export const AuthLandingPage: React.FC = () => {
                         type="password"
                         required
                         placeholder="••••••••"
+                        autoComplete="new-password"
                         value={confirmPassword}
                         onChange={e => setConfirmPassword(e.target.value)}
                         className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:border-amber-500 focus:outline-none text-xs"

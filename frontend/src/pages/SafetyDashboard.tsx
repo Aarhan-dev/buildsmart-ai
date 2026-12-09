@@ -7,6 +7,7 @@ import {
   PieChart as PieIcon, BarChart3, Activity
 } from 'lucide-react';
 import { formatDate } from '../utils/formatters';
+import { API_ORIGIN } from '../services/api';
 import { 
   ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, 
   XAxis, YAxis, Tooltip, Legend, CartesianGrid 
@@ -365,7 +366,7 @@ export const SafetyDashboard: React.FC = () => {
                       <img 
                         src={snapshot.startsWith('http') || snapshot.startsWith('data:') || snapshot.startsWith('blob:')
                           ? snapshot 
-                          : `${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : 'http://localhost:8000'}${snapshot}`} 
+                          : `${API_ORIGIN}${snapshot}`} 
                         alt={inc.type}
                         className="w-full h-36 object-cover group-hover:scale-105 transition duration-300" 
                       />
@@ -483,7 +484,7 @@ export const SafetyDashboard: React.FC = () => {
               <img 
                 src={selectedSnapshot.url.startsWith('http') || selectedSnapshot.url.startsWith('data:') || selectedSnapshot.url.startsWith('blob:')
                   ? selectedSnapshot.url 
-                  : `${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : 'http://localhost:8000'}${selectedSnapshot.url}`} 
+                  : `${API_ORIGIN}${selectedSnapshot.url}`} 
                 alt="Violation Snapshot" 
                 className="max-h-[68vh] w-auto object-contain"
               />

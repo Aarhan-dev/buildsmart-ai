@@ -1,9 +1,14 @@
 import os
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError, DisconnectionError
 from fastapi.staticfiles import StaticFiles
 from backend.app.core.config import settings
-from backend.app.core.database import engine, Base, SessionLocal
+from backend.app.core.database import engine, Base, SessionLocal, ensure_schema
 from backend.app.models import models
 from backend.app.seed.seed_data import populate_seed_data
 
@@ -22,8 +27,17 @@ from backend.app.api.search_dashboard import router as dashboard_router
 from backend.app.api.workspace import router as workspace_router
 from backend.app.api.audit_logs import router as audit_router
 
-# Initialize database schema
-Base.metadata.create_all(bind=engine)
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("buildsmart")
+
+# Initialize database schema (creates missing tables only; never alters existing ones).
+# Guarded so an unreachable/sleeping database does not crash the process on boot:
+# previously a DB error here killed the app, so Render kept restarting it and the
+# first visitor after inactivity waited until the request timed out.
+try:
+    ensure_schema()
+except Exception as e:  # noqa: BLE001
+    logger.error("Database schema check failed at startup (will retry on first request): %s", e.__class__.__name__)
 
 # Seed initial database records
 # Seed initial database records
@@ -37,14 +51,40 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS Middleware
+# CORS Middleware (set CORS_ORIGINS to your Vercel URL(s) in production)
+_open_cors = settings.CORS_ORIGINS == ["*"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=settings.CORS_ORIGINS,
+    # Auth uses Bearer headers, not cookies, so credentials are only needed for explicit origins.
+    allow_credentials=not _open_cors,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Workspace payloads are large JSON documents; compress them.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    return response
+
+
+@app.exception_handler(OperationalError)
+@app.exception_handler(DisconnectionError)
+async def database_unavailable_handler(request, exc):
+    # Return a clear, retryable error instead of a generic 500 when the DB is waking up.
+    logger.error("Database unavailable: %s", exc.__class__.__name__)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Database is temporarily unavailable. Please retry in a moment."},
+        headers={"Retry-After": "5"},
+    )
 
 # Mount static uploads
 app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_PATH), name="uploads")
@@ -63,6 +103,24 @@ app.include_router(intelligence_router, prefix=settings.API_V1_STR)
 app.include_router(dashboard_router, prefix=settings.API_V1_STR)
 app.include_router(workspace_router, prefix=settings.API_V1_STR)
 app.include_router(audit_router, prefix=settings.API_V1_STR)
+
+@app.get("/health")
+def health():
+    """Liveness: no database access, answers as soon as the process is up (use as Render health check)."""
+    return {"status": "ok"}
+
+
+@app.get("/health/ready")
+def health_ready():
+    """Readiness: confirms the database is reachable."""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"status": "ok", "database": "ok"}
+    except Exception as e:  # noqa: BLE001
+        logger.error("Readiness check failed: %s", e.__class__.__name__)
+        return JSONResponse(status_code=503, content={"status": "degraded", "database": "unavailable"})
+
 
 @app.get("/")
 def root():

@@ -25,7 +25,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
     customers, expenses, cameras, incidents, activityLogs, workspaceLoading 
   } = useBuilderData();
 
-  if (workspaceLoading) {
+  // Only block on the skeleton when there is nothing cached to show; otherwise render the
+  // cached workspace immediately while the cloud copy refreshes in the background.
+  if (workspaceLoading && projects.length === 0) {
     return (
       <div className="p-6 max-w-7xl mx-auto space-y-6">
         <DashboardSkeleton />

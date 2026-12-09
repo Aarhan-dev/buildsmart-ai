@@ -31,15 +31,37 @@ import { TeamManagementPage } from './pages/TeamManagementPage';
 import { CompanyProfileSettingsPage } from './pages/CompanyProfileSettingsPage';
 import { AuditPage } from './pages/AuditPage';
 import { DashboardSkeleton } from './components/common/Skeleton';
+import { ConnectionStatusBanner } from './components/common/ConnectionStatusBanner';
+import { warmUpBackend } from './services/api';
+import { AlertCircle, RefreshCw } from 'lucide-react';
+
+// Re-warm the backend only after the tab has been hidden long enough for Render to sleep.
+const RE_WARM_AFTER_HIDDEN_MS = 10 * 60 * 1000;
 
 const MainAppContent: React.FC = () => {
-  const { currentUser, company, projects, workspaceLoading, workspaceStatus } = useBuilderData();
+  const { currentUser, company, projects, workspaceStatus, workspaceSyncError, retryWorkspaceSync, logout } = useBuilderData();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Start waking the backend immediately (one request) so it is ready by the time the user
+  // signs in or the workspace loads; repeat once when returning to a long-hidden tab.
+  useEffect(() => {
+    warmUpBackend();
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+      } else if (hiddenAt && Date.now() - hiddenAt > RE_WARM_AFTER_HIDDEN_MS) {
+        warmUpBackend();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
 
   // Keyboard shortcut for Cmd+K
   useEffect(() => {
@@ -55,18 +77,56 @@ const MainAppContent: React.FC = () => {
 
   // 1. If not authenticated, show landing / auth page
   if (!currentUser) {
-    return <AuthLandingPage />;
+    return (
+      <>
+        <ConnectionStatusBanner />
+        <AuthLandingPage />
+      </>
+    );
+  }
+
+  // 2a. Cloud workspace could not be loaded and nothing is cached: explain and offer a retry
+  // (previously this fell through to company onboarding, as if the account were empty).
+  if (workspaceStatus === 'WORKSPACE_ERROR' && !company && projects.length === 0) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
+        <div role="alert" className="max-w-md w-full rounded-3xl border border-slate-800 bg-slate-900/90 p-8 space-y-4 text-center">
+          <AlertCircle className="h-8 w-8 text-rose-400 mx-auto" aria-hidden="true" />
+          <h1 className="text-lg font-bold text-white">We couldn't load your workspace</h1>
+          <p className="text-xs text-slate-400">{workspaceSyncError || 'The server could not be reached.'}</p>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={retryWorkspaceSync}
+              className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold hover:brightness-110 inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Try again
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   // 2. Wait for initial cloud workspace sync if no local cache exists
   if (workspaceStatus === 'WORKSPACE_LOADING' && !company && projects.length === 0) {
     return (
-      <div className="min-h-screen bg-slate-950 p-8 flex flex-col justify-center max-w-7xl mx-auto space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="h-4 w-4 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
+      <div className="min-h-screen bg-slate-950">
+        <ConnectionStatusBanner />
+        <div className="p-4 sm:p-8 flex flex-col justify-center max-w-7xl mx-auto space-y-6">
+        <div className="flex items-center gap-3" role="status" aria-live="polite">
+          <div className="h-4 w-4 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" aria-hidden="true" />
           <span className="text-xs font-semibold text-slate-400">Restoring workspace session...</span>
         </div>
         <DashboardSkeleton />
+        </div>
       </div>
     );
   }
@@ -83,6 +143,7 @@ const MainAppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans antialiased">
+      <ConnectionStatusBanner syncError={workspaceSyncError} onRetry={retryWorkspaceSync} />
       {/* Top Navigation */}
       <Navbar
         onOpenSearch={() => setIsSearchOpen(true)}

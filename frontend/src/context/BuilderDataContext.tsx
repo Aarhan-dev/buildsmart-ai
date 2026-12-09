@@ -9,6 +9,7 @@ import {
 import { authService } from '../services/authService';
 import { projectService } from '../services/projectService';
 import { workspaceService, WorkspaceData } from '../services/workspaceService';
+import { SESSION_EXPIRED_EVENT, describeApiError } from '../services/api';
 import { auditService } from '../services/auditService';
 import { calculateDashboardMetrics } from '../services/dashboardMetrics';
 
@@ -19,6 +20,9 @@ interface BuilderDataContextType {
   logout: () => void;
   workspaceLoading: boolean;
   workspaceStatus: WorkspaceStatus;
+  /** Set when the cloud workspace could not be loaded/saved; local edits are not synced. */
+  workspaceSyncError: string | null;
+  retryWorkspaceSync: () => void;
 
   // Company / Organization
   company: CompanyProfile | null;
@@ -218,7 +222,22 @@ function getStoredForUser<T>(userId: string | number | undefined, baseKey: strin
 
 function saveForUser(userId: string | number | undefined, baseKey: string, data: any) {
   const key = getUserStorageKey(userId, baseKey);
-  localStorage.setItem(key, JSON.stringify(data));
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    // Quota exceeded / storage disabled: the cache is an optimisation only.
+  }
+}
+
+/** Remove every cached workspace key for a user (used on logout / session expiry). */
+function clearCacheForUser(userId: string | number | undefined) {
+  if (!userId) return;
+  const prefix = `buildsmart_${userId}_`;
+  try {
+    Object.keys(localStorage)
+      .filter(k => k.startsWith(prefix))
+      .forEach(k => localStorage.removeItem(k));
+  } catch { /* storage unavailable */ }
 }
 
 // Storage base keys (not full keys - they get prefixed with user ID)
@@ -268,6 +287,12 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const cloudSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadingCloudWorkspace = useRef(false);
   const [workspaceLoading, setWorkspaceLoading] = useState(!!userId);
+  const [workspaceSyncError, setWorkspaceSyncError] = useState<string | null>(null);
+  const [syncAttempt, setSyncAttempt] = useState(0);
+  const retryWorkspaceSync = useCallback(() => {
+    setWorkspaceSyncError(null);
+    setSyncAttempt(n => n + 1);
+  }, []);
   const [workspaceStatus, setWorkspaceStatus] = useState<WorkspaceStatus>(() => {
     if (!userId) return 'WORKSPACE_EMPTY';
     const storedProjects = getStoredForUser(userId, BASE_KEYS.PROJECTS, []);
@@ -418,6 +443,7 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const loadCloudWorkspace = async () => {
       loadingCloudWorkspace.current = true;
       setWorkspaceLoading(true);
+      setWorkspaceSyncError(null);
 
       try {
         const data = await workspaceService.load();
@@ -461,9 +487,14 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         }
 
         cloudLoadedForUser.current = uid;
-      } catch (error) {
+      } catch (error: any) {
+        if (cancelled) return;
         console.error("Failed to load cloud workspace:", error);
-        setWorkspaceStatus(prev => prev === 'WORKSPACE_LOADING' ? 'WORKSPACE_READY' : prev);
+        if (error?.response?.status === 401) return; // session-expired handler signs the user out
+        setWorkspaceSyncError(describeApiError(error, 'Could not reach the server.'));
+        // With no cached copy we must NOT fall through to onboarding (it would look like an
+        // empty account); show an explicit error with a retry instead.
+        setWorkspaceStatus(prev => prev === 'WORKSPACE_LOADING' ? 'WORKSPACE_ERROR' : prev);
       } finally {
         if (!cancelled) {
           loadingCloudWorkspace.current = false;
@@ -477,7 +508,15 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, syncAttempt]);
+
+  // Retry a failed sync automatically when the browser comes back online (no polling).
+  useEffect(() => {
+    if (!workspaceSyncError) return;
+    const onOnline = () => retryWorkspaceSync();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [workspaceSyncError, retryWorkspaceSync]);
 
   // Save workspace to Supabase/PostgreSQL
   useEffect(() => {
@@ -493,9 +532,17 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
 
     cloudSaveTimer.current = setTimeout(() => {
-      workspaceService.save(buildWorkspaceData()).catch((error: unknown) => {
-        console.error("Failed to save cloud workspace:", error);
-      });
+      const snapshot = buildWorkspaceData();
+      // Local cache of the synced workspace: the next visit renders instantly from it
+      // while the (possibly sleeping) backend is contacted in the background.
+      Object.entries(snapshot).forEach(([key, value]) => saveForUser(uid, key, value));
+      workspaceService.save(snapshot)
+        .then(() => setWorkspaceSyncError(null))
+        .catch((error: any) => {
+          console.error("Failed to save cloud workspace:", error);
+          if (error?.response?.status === 401) return;
+          setWorkspaceSyncError('Recent changes could not be saved to the cloud. ' + describeApiError(error, ''));
+        });
     }, 700);
 
     return () => {
@@ -515,7 +562,10 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     cloudLoadedForUser.current = null;
     loadingCloudWorkspace.current = false;
     setWorkspaceLoading(false);
+    setWorkspaceSyncError(null);
 
+    // Do not leave business data in this browser after signing out (shared devices).
+    clearCacheForUser(currentUser?.id);
     authService.signOut();
     setCurrentUserState(null);
 
@@ -549,7 +599,19 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setWorkforceLogs([]);
   };
 
-  const saveCompanyProfile = (profile: CompanyProfile) => setCompany(profile);
+  // An API call returned 401 (expired/invalid token): sign out cleanly instead of leaving a
+  // half-logged-in shell whose saves silently fail.
+  const logoutRef = useRef(logout);
+  useEffect(() => {
+    logoutRef.current = logout;
+  });
+  useEffect(() => {
+    const onExpired = () => logoutRef.current();
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
+
+  const saveCompanyProfile =(profile: CompanyProfile) => setCompany(profile);
 
   const addBudgetCategory = (cat: string) => {
     const trimmed = cat.trim();
@@ -1091,7 +1153,7 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   return (
     <BuilderDataContext.Provider value={{
-      currentUser, setCurrentUser, logout, workspaceLoading, workspaceStatus,
+      currentUser, setCurrentUser, logout, workspaceLoading, workspaceStatus, workspaceSyncError, retryWorkspaceSync,
       company, saveCompanyProfile, budgetCategories, addBudgetCategory, removeBudgetCategory, renameBudgetCategory,
       teamMembers, inviteTeamMember, removeTeamMember,
       projects, selectedProject, setSelectedProject: (p) => setSelectedProjectId(p ? p.id : null), addProject, updateProject, deleteProject,
