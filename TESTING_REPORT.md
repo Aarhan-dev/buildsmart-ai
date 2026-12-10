@@ -53,4 +53,18 @@ The whole suite was also run on a copy of the live database's structure (30 tabl
 - Contractor, builder, project manager, supervisor and inspector accounts in the browser (their permissions are covered by automated tests).
 - Screen readers. Labels, keyboard focus and contrast were considered, not audited.
 
-@@PRODUCTION@@
+## Live site, 10 December 2026
+
+| Check | Result |
+|---|---|
+| Web app loads and points to the live API | Passed |
+| Home and sign-in pages on desktop, home page at 375 px | Passed |
+| API health, database connection | Passed |
+| Upgrade of the live database: same number of accounts, workspaces, projects and documents before and after | Passed |
+| Row level security on every table | Passed |
+| Wrong password refused, repeated attempts blocked, requests without sign-in refused | Passed |
+| Other websites refused by the API, interactive API docs off | Passed |
+| API start after a deploy | 26 s (55 s before the speed fix) |
+| Sign-up code by email | Waiting for an email provider: the app says the email could not be sent |
+| Permanent file storage | Waiting for the Supabase key |
+| Anything behind sign-in | Not tested yet |
