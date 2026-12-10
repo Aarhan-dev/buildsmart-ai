@@ -1,6 +1,6 @@
 """
-Brings tables made by earlier versions up to what the models need. Runs once per process,
-after create_all, and does nothing when the database is already current.
+Creates missing tables and brings those made by earlier versions up to what the models need.
+Runs once per process. When the database is already current it costs four queries and changes nothing.
 
 It never drops a column, a table or a row. It only:
   - adds columns the models have and the table lacks
@@ -25,8 +25,14 @@ def upgrade(conn: Connection, metadata) -> list[str]:
         conn.execute(text("SET LOCAL lock_timeout = '10s'"))
         conn.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": LOCK})
     q = conn.dialect.identifier_preparer.quote
-    db, existing, done = inspect(conn), set(), []
-    existing.update(db.get_table_names())
+    done: list[str] = []
+    existing = set(inspect(conn).get_table_names())
+    missing = [t for t in metadata.sorted_tables if t.name not in existing]
+    if missing:
+        metadata.create_all(conn, tables=missing)
+        done.append("created " + ", ".join(t.name for t in missing))
+    db = inspect(conn)
+    columns = {name: cols for (_, name), cols in db.get_multi_columns(filter_names=[t.name for t in metadata.sorted_tables]).items()}
 
     def run(sql: str):
         conn.execute(text(sql))
@@ -35,7 +41,7 @@ def upgrade(conn: Connection, metadata) -> list[str]:
     for table in metadata.sorted_tables:
         if table.name not in existing:
             continue
-        have, t = {c["name"]: c for c in db.get_columns(table.name)}, q(table.name)
+        have, t = {c["name"]: c for c in columns[table.name]}, q(table.name)
         for column in table.columns:
             if column.name not in have:
                 run(f"ALTER TABLE {t} ADD COLUMN {q(column.name)} {column.type.compile(conn.dialect)}")

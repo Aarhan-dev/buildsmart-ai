@@ -86,3 +86,19 @@ def test_forged_workspace_reference_gives_no_access(team):
     out.post("/projects/import", json=[{"client_ref": str(team["id"]), "name": "Fake"}])
     assert out.get(f"/site-data/documents?project_id={team['id']}") == []
     out.delete(f"/projects/{out.get('/projects')[0]['id']}")
+
+
+def test_screens_do_not_repeat_queries(team):
+    """The database can be far from the API: each query is a round trip the person waits for."""
+    from sqlalchemy import event
+    from backend.app.core.database import engine
+    seen = []
+    count = lambda *a: seen.append(a[2])  # noqa: E731
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        for path, most in {f"/dashboard?project_id={team['id']}": 10, "/projects": 6, "/violations": 5, "/notifications": 3, "/workspace": 2}.items():
+            seen.clear()
+            team["owner"].get(path)
+            assert len(seen) <= most, f"{path}: {len(seen)} queries"
+    finally:
+        event.remove(engine, "before_cursor_execute", count)

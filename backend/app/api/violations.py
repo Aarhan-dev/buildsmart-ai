@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import settings
 from backend.app.core.clock import day_start, local, to_utc
 from backend.app.core.database import get_db
-from backend.app.core.permissions import project_access, project_user_ids, visible_violations
+from backend.app.core.permissions import names_of, project_access, project_user_ids, visible_violations
 from backend.app.core.security import get_current_user
 from backend.app.models.models import Project, User
 from backend.app.models.safety import MediaJob, ProjectMember, SiteCamera, Violation
@@ -52,7 +52,7 @@ def summary(v: Violation) -> dict:
 
 
 def _names(db: Session, ids) -> dict[int, str]:
-    return dict(db.query(User.id, User.full_name).filter(User.id.in_({i for i in ids if i})).all())
+    return names_of(db, User.id, User.full_name, ids)
 
 
 def filtered(db: Session, user: User, project_id=None, status=None, severity=None, category=None, camera_id=None, source=None,
@@ -104,8 +104,8 @@ def list_violations(project_id: int | None = None, status: str | None = None, se
              "due": [Violation.due_date.is_(None), Violation.due_date, Violation.id.desc()]}[sort]
     rows = q.order_by(*order).offset(skip).limit(limit).all()
     names = _names(db, [v.assigned_to for v in rows])
-    projects = dict(db.query(Project.id, Project.name).filter(Project.id.in_({v.project_id for v in rows})).all())
-    cams = dict(db.query(SiteCamera.id, SiteCamera.name).filter(SiteCamera.id.in_({v.camera_id for v in rows if v.camera_id})).all())
+    projects = names_of(db, Project.id, Project.name, {v.project_id for v in rows})
+    cams = names_of(db, SiteCamera.id, SiteCamera.name, {v.camera_id for v in rows if v.camera_id})
     return {"total": total, "items": [summary(v) | {"assignee": names.get(v.assigned_to), "project_name": projects.get(v.project_id),
                                                     "camera_name": cams.get(v.camera_id)} for v in rows]}
 

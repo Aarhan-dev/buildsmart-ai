@@ -2,7 +2,7 @@
 
 10 December 2026, on an Apple M1 with Chrome's engine. Detection accuracy is in [AI_MODEL_DOCUMENTATION.md](AI_MODEL_DOCUMENTATION.md).
 
-## Automated backend tests: 41 passed
+## Automated backend tests: 42 passed
 
 Run on SQLite and on PostgreSQL, in a clean environment with only `requirements-dev.txt`. They cover:
 

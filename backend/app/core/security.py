@@ -98,12 +98,14 @@ def get_current_user(
         )
 
     from backend.app.models.models import User
+    from backend.app.models.safety import UserSecurity
 
-    user = (
-        db.query(User)
+    user, security = (
+        db.query(User, UserSecurity)
+        .outerjoin(UserSecurity, UserSecurity.user_id == User.id)
         .filter(User.id == user_id)
         .first()
-    )
+    ) or (None, None)
 
     if not user:
         raise HTTPException(
@@ -112,8 +114,6 @@ def get_current_user(
         )
 
     # Password changes and "sign out everywhere" invalidate older tokens.
-    from backend.app.models.safety import UserSecurity
-    security = db.get(UserSecurity, user.id)
     if security and issued_at < security.tokens_valid_from.replace(tzinfo=timezone.utc).timestamp():
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from backend.app.core.database import REQUEST_CACHE
 from backend.app.models.models import Project, User
 from backend.app.models.safety import ProjectMember, ProjectProfile, Violation
 
@@ -74,14 +75,26 @@ class Access:
         return self
 
 
-def project_access(db: Session, user: User, project_id: int, capability: str | None = None) -> Access:
-    row = (
+def _my_projects(db: Session, user: User) -> dict[int, tuple[Project, ProjectProfile, ProjectMember]]:
+    """The user's projects with their role. Asked for once per request; any change to the data drops the remembered answer."""
+    remembered = db.info.get(REQUEST_CACHE)  # only set for request sessions, see database.get_db
+    if remembered is not None and user.id in remembered:
+        return remembered[user.id]
+    rows = (
         db.query(Project, ProjectProfile, ProjectMember)
         .join(ProjectProfile, ProjectProfile.project_id == Project.id)
         .join(ProjectMember, ProjectMember.project_id == Project.id)
-        .filter(Project.id == project_id, ProjectMember.user_id == user.id)
-        .first()
+        .filter(ProjectMember.user_id == user.id)
+        .all()
     )
+    found = {project.id: (project, profile, member) for project, profile, member in rows}
+    if remembered is not None:
+        remembered[user.id] = found
+    return found
+
+
+def project_access(db: Session, user: User, project_id: int, capability: str | None = None) -> Access:
+    row = _my_projects(db, user).get(project_id)
     if not row:
         raise HTTPException(404, "Project not found.")
     access = Access(row[0], row[1], row[2].role, row[2].work_zones or [], user)
@@ -89,12 +102,7 @@ def project_access(db: Session, user: User, project_id: int, capability: str | N
 
 
 def memberships(db: Session, user: User) -> list[ProjectMember]:
-    return (
-        db.query(ProjectMember)
-        .join(ProjectProfile, ProjectProfile.project_id == ProjectMember.project_id)
-        .filter(ProjectMember.user_id == user.id, ProjectProfile.archived_at.is_(None))
-        .all()
-    )
+    return [member for _, profile, member in _my_projects(db, user).values() if profile.archived_at is None]
 
 
 def accessible_project_ids(db: Session, user: User, capability: str | None = None) -> list[int]:
@@ -117,6 +125,12 @@ def visible_violations(db: Session, user: User, project_id: int | None = None):
                 mine = or_(mine, Violation.work_zone.in_(m.work_zones))
             clauses.append((Violation.project_id == m.project_id) & mine)
     return db.query(Violation).filter(or_(*clauses))
+
+
+def names_of(db: Session, key, label, ids) -> dict:
+    """id -> name. Asks the database only when there is something to look up."""
+    ids = {i for i in ids if i}
+    return dict(db.query(key, label).filter(key.in_(ids)).all()) if ids else {}
 
 
 def project_user_ids(db: Session, project_id: int, capability: str | None = None) -> list[int]:

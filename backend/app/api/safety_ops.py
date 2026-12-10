@@ -16,7 +16,7 @@ from backend.app.api.violations import filtered, is_overdue, summary
 from backend.app.core.clock import day_start, local, to_utc, today, zone_name
 from backend.app.core.database import get_db
 from backend.app.core.permissions import (
-    accessible_project_ids, memberships, project_access, visible_violations,
+    accessible_project_ids, memberships, names_of, project_access, visible_violations,
 )
 from backend.app.core.security import get_current_user
 from backend.app.models.models import Project, User
@@ -64,8 +64,8 @@ def inspection_out(i: Inspection, names: dict, projects: dict) -> dict:
 
 
 def _inspections(db, rows):
-    names = dict(db.query(User.id, User.full_name).filter(User.id.in_({x for i in rows for x in (i.assigned_to, i.completed_by) if x})).all())
-    projects = dict(db.query(Project.id, Project.name).filter(Project.id.in_({i.project_id for i in rows})).all())
+    names = names_of(db, User.id, User.full_name, {x for i in rows for x in (i.assigned_to, i.completed_by) if x})
+    projects = names_of(db, Project.id, Project.name, {i.project_id for i in rows})
     return [inspection_out(i, names, projects) for i in rows]
 
 
@@ -192,13 +192,12 @@ def statistics(db: Session, user: User, project_id: int | None, start: datetime,
             t["overdue"] += is_overdue(v)
         return sorted(({"id": k, "name": names.get(k, str(k)), **t} for k, t in table.items()), key=lambda r: -r["total"])
 
-    names = dict(db.query(User.id, User.full_name).filter(User.id.in_({v.assigned_to for v in real if v.assigned_to})).all())
-    cams = dict(db.query(SiteCamera.id, SiteCamera.name).filter(SiteCamera.id.in_({v.camera_id for v in real if v.camera_id})).all())
-    projects = dict(db.query(Project.id, Project.name).filter(Project.id.in_({v.project_id for v in real})).all())
-    contractor_ids = {(m.project_id, m.user_id) for m in db.query(ProjectMember).filter(
-        ProjectMember.role == "contractor", ProjectMember.project_id.in_({v.project_id for v in real})).all()}
+    names = names_of(db, User.id, User.full_name, {v.assigned_to for v in real if v.assigned_to})
+    cams = names_of(db, SiteCamera.id, SiteCamera.name, {v.camera_id for v in real if v.camera_id})
+    projects = names_of(db, Project.id, Project.name, {v.project_id for v in real})
     by_person = group("assigned_to", names)
-    contractors = {u for _, u in contractor_ids}
+    contractors = {m.user_id for m in db.query(ProjectMember).filter(
+        ProjectMember.role == "contractor", ProjectMember.project_id.in_(projects)).all()} if names else set()
     return {
         "from": first_day, "to": last_day, "interval": "week" if weekly else "day",
         "total": len(real), "false_positives": len(rows) - len(real),
@@ -231,7 +230,8 @@ def dashboard(project_id: int | None = None, db: Session = Depends(get_db), user
     members = [m for m in memberships(db, user) if project_id is None or m.project_id == project_id]
     ids = [m.project_id for m in members]
     start, end = _range(None, None)
-    open_rows = filtered(db, user, project_id, status="open").all()
+    unclosed = filtered(db, user, project_id, status="open,resolved").all()
+    open_rows = [v for v in unclosed if v.status != "resolved"]
     cam_ids = [m.project_id for m in members if m.role != "contractor"]
     cams = db.query(SiteCamera).filter(SiteCamera.project_id.in_(cam_ids), SiteCamera.removed_at.is_(None)).all()
     visible = visible_violations(db, user, project_id).with_entities(Violation.id)
@@ -240,15 +240,15 @@ def dashboard(project_id: int | None = None, db: Session = Depends(get_db), user
     now = utcnow()
     inspections = (db.query(Inspection).filter(Inspection.project_id.in_(ids), Inspection.status == "scheduled")
                    .order_by(Inspection.scheduled_for).limit(6).all())
-    awaiting = filtered(db, user, project_id, status="resolved").count()
     urgent = sorted(open_rows, key=lambda v: (-is_overdue(v), -SEVERITIES.index(v.severity), v.created_at))[:8]
-    names = dict(db.query(Project.id, Project.name).filter(Project.id.in_(ids)).all())
+    projects = [project_access(db, user, i).project for i in ids]
+    names = {p.id: p.name for p in projects}
     return {
-        "projects": len(ids), "active_projects": db.query(Project).filter(Project.id.in_(ids), Project.status == "active").count(),
+        "projects": len(ids), "active_projects": sum(p.status == "active" for p in projects),
         "open": len(open_rows), "open_by_severity": {s: sum(v.severity == s for v in open_rows) for s in SEVERITIES},
         "needs_review": sum(v.status == "needs_review" for v in open_rows), "needs_inspection": sum(v.status == "needs_inspection" for v in open_rows),
         "unassigned": sum(v.status == "confirmed" for v in open_rows), "overdue": sum(is_overdue(v) for v in open_rows),
-        "awaiting_verification": awaiting, "mine": sum(v.assigned_to == user.id and v.status == "assigned" for v in open_rows),
+        "awaiting_verification": len(unclosed) - len(open_rows), "mine": sum(v.assigned_to == user.id and v.status == "assigned" for v in open_rows),
         "cameras": {"total": len(cams), "online": sum(effective_status(c) == "online" for c in cams),
                     "offline": sum(effective_status(c) in ("offline", "error") for c in cams),
                     "untested": sum(c.status == "untested" for c in cams)},
@@ -296,9 +296,9 @@ def report_csv(project_id: int | None = None, date_from: date | None = None, dat
     _report_scope(db, user, project_id)
     start, end = _range(date_from, date_to)
     rows = filtered(db, user, project_id, status=status).filter(Violation.created_at >= start, Violation.created_at < end).order_by(Violation.id).all()
-    names = dict(db.query(User.id, User.full_name).filter(User.id.in_({x for v in rows for x in (v.assigned_to, v.reviewed_by, v.verified_by) if x})).all())
-    projects = dict(db.query(Project.id, Project.name).filter(Project.id.in_({v.project_id for v in rows})).all())
-    cams = dict(db.query(SiteCamera.id, SiteCamera.name).filter(SiteCamera.id.in_({v.camera_id for v in rows if v.camera_id})).all())
+    names = names_of(db, User.id, User.full_name, {x for v in rows for x in (v.assigned_to, v.reviewed_by, v.verified_by) if x})
+    projects = names_of(db, Project.id, Project.name, {v.project_id for v in rows})
+    cams = names_of(db, SiteCamera.id, SiteCamera.name, {v.camera_id for v in rows if v.camera_id})
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["ID", "Project", "Category", "Severity", "Status", "Source", "Camera", "Work zone", "First seen", "Last seen",

@@ -41,7 +41,6 @@ def test_old_tables_are_upgraded_and_rows_kept(engine):
         ):
             c.execute(text(sql))
 
-    Base.metadata.create_all(engine)
     with engine.begin() as c:
         assert upgrade(c, Base.metadata)
     with engine.begin() as c:
