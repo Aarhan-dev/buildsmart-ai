@@ -122,6 +122,26 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// ---------------------------------------------------------------------------
+// A browser gives the same bare "network error" for a server that is down, a lost connection and
+// a page address the server refuses. Ask the health endpoint, which any page may read, to tell them apart.
+// ---------------------------------------------------------------------------
+type UnreachableError = AxiosError & { why?: string };
+
+const whyUnreachable = async (error: AxiosError): Promise<string> => {
+  if (!navigator.onLine) return 'You are offline. Check your internet connection and try again.';
+  if (error.code === 'ECONNABORTED') return 'The server took too long to answer. It may be starting after a quiet period. Please try again in a minute.';
+  try {
+    const res = await fetch(`${API_ORIGIN}/health`, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+    const health = await res.json();
+    if (health.origin_allowed === false) {
+      return `This address (${window.location.host}) is not allowed to use the SafeSite 360 server.${health.app_url ? ` Open ${health.app_url} instead.` : ' Use the main address of the site.'}`;
+    }
+    if (res.ok) return 'The connection was interrupted. Please try again.';
+  } catch { /* not reachable at all */ }
+  return 'The server cannot be reached right now. Please try again in a minute.';
+};
+
 const isRetryable = (error: AxiosError, config: TrackedConfig): boolean => {
   const method = (config.method || 'get').toLowerCase();
   const status = error.response?.status;
@@ -173,6 +193,7 @@ api.interceptors.response.use(
       }
     }
 
+    if (!error.response && error.code !== 'ERR_CANCELED') (error as UnreachableError).why = await whyUnreachable(error);
     return Promise.reject(error);
   }
 );
@@ -195,9 +216,7 @@ export const warmUpBackend = () => {
 export const describeApiError = (error: any, fallback: string): string => {
   const detail = error?.response?.data?.detail;
   if (typeof detail === 'string' && detail) return detail;
-  if (error?.code === 'ECONNABORTED' || error?.code === 'ERR_NETWORK' || !error?.response) {
-    return 'The server is taking too long to respond. It may be starting up after a period of inactivity — please try again in a moment.';
-  }
+  if (!error?.response) return error?.why || fallback;
   return error?.message || fallback;
 };
 

@@ -1,7 +1,8 @@
 import logging
+import re
 import threading
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -23,6 +24,7 @@ from backend.app.api.documents_reports import router as documents_router
 from backend.app.api.workspace import router as workspace_router
 from backend.app.api.audit_logs import router as audit_router
 from backend.app.services import cctv, jobs
+from backend.app.services.email_service import missing_settings
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("buildsmart")
@@ -50,6 +52,8 @@ except Exception as e:  # noqa: BLE001
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if missing := missing_settings():
+        logger.error("Sign-up and password reset will not work: email is not set up, missing: %s", ", ".join(missing))
     jobs.start()
     threading.Thread(target=_resume_cameras, daemon=True).start()
     yield
@@ -80,6 +84,7 @@ _open_cors = settings.CORS_ORIGINS == ["*"]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
+    allow_origin_regex=settings.CORS_ORIGIN_REGEX,
     # Auth uses Bearer headers, not cookies, so credentials are only needed for explicit origins.
     allow_credentials=not _open_cors,
     allow_methods=["*"],
@@ -119,9 +124,23 @@ for api_router in (auth_router, projects_router, cameras_router, media_router, v
     app.include_router(api_router, prefix=settings.API_V1_STR)
 
 
+def origin_allowed(origin: str) -> bool:
+    return _open_cors or origin in settings.CORS_ORIGINS or bool(
+        settings.CORS_ORIGIN_REGEX and re.fullmatch(settings.CORS_ORIGIN_REGEX, origin))
+
+
 @app.get("/health")
-def health():
-    """Liveness: no database access, answers as soon as the process is up (use as Render health check)."""
+def health(request: Request, response: Response):
+    """
+    Liveness: no database access, answers as soon as the process is up (use as Render health check).
+
+    Readable from any website, unlike the rest of the API, so a page at an address that is not
+    allowed can tell its visitor so. A browser reports that case exactly like a server that is down.
+    """
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    origin = request.headers.get("origin")
+    if origin and not origin_allowed(origin):
+        return {"status": "ok", "origin_allowed": False, "app_url": settings.APP_URL or None}
     return {"status": "ok"}
 
 

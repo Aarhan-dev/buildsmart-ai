@@ -60,7 +60,8 @@ Redeploy after changing `VITE_API_URL`. Pages use `#/` addresses, so no rewrite 
 |---|---|
 | API stops at start: "SECRET_KEY must be set" | Missing, or shorter than 24 characters |
 | `/health` works, `/health/ready` fails | `DATABASE_URL` is wrong or the Supabase project is paused |
-| Browser reports CORS | `CORS_ORIGINS` differs from the site's address (check https and no trailing slash) |
+| Browser reports CORS, or the page says its address is not allowed | `CORS_ORIGINS` differs from the site's address (check https and no trailing slash). For the separate address of each Vercel deployment set `CORS_ORIGIN_REGEX` |
+| "This server isn't set up to send email" | The server log names the missing variables |
 | No email arrives | Sender not verified, wrong key, or SMTP on Render's free plan. See the API log |
 | "Stored camera credentials cannot be decrypted" | `CAMERA_CREDENTIALS_KEY` or `SECRET_KEY` changed. Enter the camera address again |
 

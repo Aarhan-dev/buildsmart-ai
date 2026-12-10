@@ -42,6 +42,10 @@ class Settings:
         o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()
     ]
 
+    # Optional pattern for further allowed addresses, matched against the whole origin. Every Vercel
+    # deployment gets its own address, so a fixed list alone locks out all but the main ones.
+    CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None
+
     # --- Transactional email (signup OTP) ---
     # EMAIL_PROVIDER: brevo | resend | smtp | console (console = dev only, prints to server log)
     EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "").strip().lower()

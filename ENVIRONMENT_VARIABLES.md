@@ -10,6 +10,7 @@ Templates: `backend/.env.example`, `frontend/.env.example`. Never commit real va
 | `SECRET_KEY` | production | At least 24 random characters. Signs sessions and protects codes. The API refuses to start in production without it. Changing it signs everyone out. |
 | `APP_ENV` | production | `production` or `development`. On Render it defaults to `production`. |
 | `CORS_ORIGINS` | production | Web app address(es), comma separated, no trailing slash. |
+| `CORS_ORIGIN_REGEX` | optional | Pattern for further allowed addresses, matched against the whole address. Vercel gives every deployment its own address; without this only the ones in `CORS_ORIGINS` can sign in. |
 | `APP_URL` | production | Web app address used in emails. |
 | `EMAIL_PROVIDER` | production | `brevo`, `resend`, `smtp`, or `console` (development only, refused in production). |
 | `EMAIL_FROM_ADDRESS` | production | Sender address verified with the provider. |

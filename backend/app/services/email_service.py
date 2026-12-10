@@ -34,19 +34,21 @@ class EmailDeliveryError(Exception):
     """Raised when an email could not be handed to the provider."""
 
 
-def email_is_configured() -> bool:
+KEY_FOR = {"brevo": "BREVO_API_KEY", "resend": "RESEND_API_KEY", "smtp": "SMTP_HOST"}
+
+
+def missing_settings() -> list[str]:
+    """Names (never values) of the environment variables email still needs."""
     provider = settings.EMAIL_PROVIDER
-    if provider == "console":
-        return not settings.is_production
-    if not settings.EMAIL_FROM_ADDRESS:
-        return False
-    if provider == "brevo":
-        return bool(settings.BREVO_API_KEY)
-    if provider == "resend":
-        return bool(settings.RESEND_API_KEY)
-    if provider == "smtp":
-        return bool(settings.SMTP_HOST)
-    return False
+    if provider == "console" and not settings.is_production:
+        return []
+    if provider not in KEY_FOR:
+        return ["EMAIL_PROVIDER (brevo, resend or smtp)"]
+    return [name for name in (KEY_FOR[provider], "EMAIL_FROM_ADDRESS") if not getattr(settings, name)]
+
+
+def email_is_configured() -> bool:
+    return not missing_settings()
 
 
 def _post_json(url: str, headers: dict, payload: dict) -> None:
@@ -125,9 +127,7 @@ def _send_smtp(to: str, subject: str, text: str, html: str) -> None:
 def send_email(to: str, subject: str, text: str, html: str) -> None:
     provider = settings.EMAIL_PROVIDER
     if not email_is_configured():
-        raise EmailDeliveryError(
-            f"email provider not configured (EMAIL_PROVIDER='{provider or 'unset'}')"
-        )
+        raise EmailDeliveryError(f"email is not set up, missing: {', '.join(missing_settings())}")
 
     if provider == "console":
         # Development only (refused in production by email_is_configured).

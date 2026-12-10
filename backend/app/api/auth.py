@@ -19,6 +19,7 @@ from backend.app.models.safety import PasswordReset, UserSecurity
 from backend.app.services.email_service import (
     EmailDeliveryError,
     email_is_configured,
+    missing_settings,
     send_code_email,
     send_signup_otp_email,
 )
@@ -92,6 +93,13 @@ def send_signup_otp(
         raise HTTPException(
             status_code=409,
             detail="An account with this email already exists. Please log in instead."
+        )
+
+    if not email_is_configured():
+        logger.error("Sign-up refused: email is not set up, missing: %s", ", ".join(missing_settings()))
+        raise HTTPException(
+            status_code=503,
+            detail="New accounts can't be created yet because this server isn't set up to send email. Please contact the site's administrator."
         )
 
     now = utcnow()
@@ -434,7 +442,8 @@ def forgot_password(req: PasswordResetRequest, request: Request, background: Bac
     if not ip_send_limiter.hit(_client_ip(request)):
         raise HTTPException(429, "Too many requests from your network. Please try again later.")
     if not email_is_configured():
-        raise HTTPException(503, "Password reset email is not available right now. Please contact your administrator.")
+        logger.error("Password reset refused: email is not set up, missing: %s", ", ".join(missing_settings()))
+        raise HTTPException(503, "Passwords can't be reset yet because this server isn't set up to send email. Please contact the site's administrator.")
     user = db.query(User).filter(User.email == email, User.is_active.is_(True)).first()
     if not user:
         return RESET_SENT

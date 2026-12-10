@@ -11,7 +11,8 @@ TMP = Path(tempfile.mkdtemp(prefix="safesite-tests-"))
 os.environ.update(
     DATABASE_URL=os.getenv("TEST_DATABASE_URL") or f"sqlite:///{TMP}/test.db", UPLOAD_DIR=str(TMP / "uploads"), STORAGE_PROVIDER="local", APP_ENV="test",
     EMAIL_PROVIDER="console", SECRET_KEY="test-secret-key-that-is-long-enough-1234567890", ALLOW_PRIVATE_CAMERA_HOSTS="true",
-    SUPABASE_URL="", SUPABASE_SERVICE_ROLE_KEY="", OTP_MAX_SENDS_PER_IP_PER_HOUR="1000")
+    SUPABASE_URL="", SUPABASE_SERVICE_ROLE_KEY="", APP_URL="https://site.example", CORS_ORIGINS="https://site.example",
+    CORS_ORIGIN_REGEX=r"https://site-[a-z0-9-]+-team\.vercel\.app", OTP_MAX_SENDS_PER_IP_PER_HOUR="1000")
 
 from backend.app.services import email_service  # noqa: E402
 
