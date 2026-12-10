@@ -47,10 +47,10 @@ export const SalesCustomersPage: React.FC = () => {
     unit_id: '',
     stage: 'new_enquiry' as LeadStage,
     lead_source: 'Website' as LeadSource,
-    assigned_salesperson: 'Rajesh Singhania',
+    assigned_salesperson: '',
     bhk_preference: '2 BHK',
-    budget_range: '₹60 Lakh - ₹80 Lakh',
-    agreement_value: 7500000,
+    budget_range: '',
+    agreement_value: 0,
     booking_date: new Date().toISOString().split('T')[0],
     booking_amount: 0,
     payment_plan: 'Construction Linked Plan (CLP)',
@@ -59,21 +59,21 @@ export const SalesCustomersPage: React.FC = () => {
 
   // Record / Edit Payment Form State
   const [payForm, setPayForm] = useState({
-    amount: 500000,
+    amount: 0,
     date: new Date().toISOString().split('T')[0],
     payment_method: 'Bank Transfer' as PaymentMethod,
     transaction_ref: '',
-    notes: 'Installment payment',
+    notes: '',
     receipt_no: `RCP-${Date.now().toString().slice(-4)}`
   });
 
   // Site Visit Form State
   const [visitForm, setVisitForm] = useState({
     date: new Date().toISOString().split('T')[0],
-    time: '11:00 AM',
-    conducted_by: 'Rajesh Singhania',
-    notes: 'Client inspected Tower A flat layout and sample mock unit.',
-    feedback_rating: 4,
+    time: '',
+    conducted_by: '',
+    notes: '',
+    feedback_rating: 3,
   });
 
   if (!selectedProject) {
@@ -145,10 +145,10 @@ export const SalesCustomersPage: React.FC = () => {
       unit_id: '',
       stage: 'new_enquiry',
       lead_source: 'Website',
-      assigned_salesperson: 'Rajesh Singhania',
+      assigned_salesperson: '',
       bhk_preference: '2 BHK',
-      budget_range: '₹60 Lakh - ₹80 Lakh',
-      agreement_value: 7500000,
+      budget_range: '',
+      agreement_value: 0,
       booking_date: new Date().toISOString().split('T')[0],
       booking_amount: 0,
       payment_plan: 'Construction Linked Plan (CLP)',
@@ -231,7 +231,7 @@ export const SalesCustomersPage: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
             <ShoppingBag className="h-5 w-5 text-amber-400" />
-            Real-Estate Sales CRM & Customer Dossiers
+            Sales and customers
           </h2>
           <p className="text-slate-400">
             Site: <strong className="text-slate-200">{selectedProject.name}</strong> • Lead lifecycle pipeline, site visits, booking agreements, and editable financial transaction ledger
@@ -535,15 +535,15 @@ export const SalesCustomersPage: React.FC = () => {
               </div>
               <div>
                 <span className="text-slate-500 text-[10px] uppercase font-bold">Lead Source</span>
-                <div className="text-slate-300 text-xs mt-0.5">{viewDossierCustomer.lead_source || 'Website'}</div>
+                <div className="text-slate-300 text-xs mt-0.5">{viewDossierCustomer.lead_source || 'Not set'}</div>
               </div>
               <div>
                 <span className="text-slate-500 text-[10px] uppercase font-bold">Assigned Salesperson</span>
-                <div className="text-slate-300 text-xs mt-0.5">{viewDossierCustomer.assigned_salesperson || 'Rajesh Singhania'}</div>
+                <div className="text-slate-300 text-xs mt-0.5">{viewDossierCustomer.assigned_salesperson || 'Not set'}</div>
               </div>
               <div>
                 <span className="text-slate-500 text-[10px] uppercase font-bold">Payment Plan</span>
-                <div className="text-slate-300 text-xs mt-0.5">{viewDossierCustomer.payment_plan || 'CLP'}</div>
+                <div className="text-slate-300 text-xs mt-0.5">{viewDossierCustomer.payment_plan || 'Not set'}</div>
               </div>
             </div>
 
@@ -712,7 +712,7 @@ export const SalesCustomersPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Agreement Value (₹)</label>
-                  <input type="number" required value={custForm.agreement_value} onChange={e => setCustForm({...custForm, agreement_value: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
+                  <input type="number" required value={custForm.agreement_value || ''} onChange={e => setCustForm({...custForm, agreement_value: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
                 </div>
               </div>
 
@@ -723,7 +723,7 @@ export const SalesCustomersPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Initial Deposit Token (₹)</label>
-                  <input type="number" value={custForm.booking_amount} onChange={e => setCustForm({...custForm, booking_amount: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
+                  <input type="number" value={custForm.booking_amount || ''} onChange={e => setCustForm({...custForm, booking_amount: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
                 </div>
               </div>
 
@@ -745,7 +745,7 @@ export const SalesCustomersPage: React.FC = () => {
             <form onSubmit={handleRecordPayment} className="space-y-3">
               <div>
                 <label className="block text-slate-300 font-semibold mb-1">Payment Amount (₹ INR) *</label>
-                <input type="number" required value={payForm.amount} onChange={e => setPayForm({...payForm, amount: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono text-sm" />
+                <input type="number" required value={payForm.amount || ''} onChange={e => setPayForm({...payForm, amount: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -799,7 +799,7 @@ export const SalesCustomersPage: React.FC = () => {
             <form onSubmit={handleUpdatePayment} className="space-y-3">
               <div>
                 <label className="block text-slate-300 font-semibold mb-1">Payment Amount (₹ INR) *</label>
-                <input type="number" required value={payForm.amount} onChange={e => setPayForm({...payForm, amount: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono text-sm" />
+                <input type="number" required value={payForm.amount || ''} onChange={e => setPayForm({...payForm, amount: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>

@@ -1,5 +1,5 @@
 """
-Transactional email delivery for BuildSmart AI.
+Transactional email delivery for SafeSite 360.
 
 Providers (EMAIL_PROVIDER):
   brevo   - HTTPS API (https://api.brevo.com). Works on hosts that block SMTP ports
@@ -143,18 +143,39 @@ def send_email(to: str, subject: str, text: str, html: str) -> None:
 
 def send_signup_otp_email(to: str, code: str, full_name: str | None, expires_minutes: int) -> None:
     name = (full_name or "").strip() or "there"
-    subject = f"{code} is your BuildSmart AI verification code"
+    subject = f"{code} is your SafeSite 360 verification code"
     text = (
         f"Hi {name},\n\n"
-        f"Your BuildSmart AI verification code is: {code}\n\n"
+        f"Your SafeSite 360 verification code is: {code}\n\n"
         f"It expires in {expires_minutes} minutes. If you did not try to create an account, "
-        f"you can ignore this email.\n\n— BuildSmart AI"
+        f"you can ignore this email.\n\n— SafeSite 360"
     )
     html = f"""\
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#0f172a">
   <h2 style="margin:0 0 12px;font-size:20px">Verify your email</h2>
-  <p style="margin:0 0 16px;font-size:14px">Hi {escape(name)}, use this code to finish creating your BuildSmart AI account:</p>
+  <p style="margin:0 0 16px;font-size:14px">Hi {escape(name)}, use this code to finish creating your SafeSite 360 account:</p>
   <div style="font-size:32px;font-weight:700;letter-spacing:8px;background:#f1f5f9;border-radius:8px;padding:16px;text-align:center;font-family:monospace">{escape(code)}</div>
   <p style="margin:16px 0 0;font-size:13px;color:#475569">This code expires in {expires_minutes} minutes. If you did not request it, you can ignore this email.</p>
 </div>"""
     send_email(to, subject, text, html)
+
+
+def send_code_email(to: str, code: str, full_name: str | None, expires_minutes: int) -> None:
+    """Password reset code."""
+    name = (full_name or "").strip() or "there"
+    text = (f"Hi {name},\n\nYour SafeSite 360 password reset code is: {code}\n\nIt expires in {expires_minutes} minutes. "
+            "If you did not ask to reset your password, ignore this email: nothing has changed.")
+    html = f"""\
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1c2733">
+  <h2 style="margin:0 0 12px;font-size:20px">Reset your password</h2>
+  <p style="margin:0 0 16px;font-size:14px">Hi {escape(name)}, enter this code to choose a new password:</p>
+  <div style="font-size:32px;font-weight:700;letter-spacing:8px;background:#eef1f4;border-radius:4px;padding:16px;text-align:center;font-family:monospace">{escape(code)}</div>
+  <p style="margin:16px 0 0;font-size:13px;color:#51606f">It expires in {expires_minutes} minutes. If you did not request it, ignore this email: nothing has changed.</p>
+</div>"""
+    send_email(to, "Your SafeSite 360 password reset code", text, html)
+
+
+def send_notice_email(to: str, subject: str, text: str) -> None:
+    paragraphs = "".join(f'<p style="margin:0 0 14px;font-size:14px;line-height:1.5">{escape(p)}</p>' for p in text.split("\n\n"))
+    subject = " ".join(subject.split())[:180]  # header injection guard: names come from users
+    send_email(to, subject, text, f'<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1c2733">{paragraphs}</div>')

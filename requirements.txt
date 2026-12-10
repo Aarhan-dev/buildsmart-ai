@@ -1,19 +1,21 @@
-fastapi>=0.110.0
-uvicorn[standard]>=0.28.0
-pydantic>=2.6.0
-SQLAlchemy>=2.0.25
-psycopg2-binary>=2.9.9
-psycopg[binary]>=3.1.18
-python-dotenv>=1.0.0
-python-multipart>=0.0.9
-PyJWT>=2.8.0
-bcrypt>=4.1.0
-passlib>=1.7.4
-email-validator>=2.1.0
-aiofiles>=23.2.1
-supabase>=2.3.0
-ultralytics>=8.1.0
-pillow>=10.2.0
-numpy>=1.26.0
-PyYAML>=6.0.1
-
+# Runtime dependencies of the API. Training needs requirements-ml.txt, tests requirements-dev.txt.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+pydantic>=2.7,<3
+SQLAlchemy>=2.0.30,<2.1
+psycopg2-binary>=2.9.9,<3
+python-dotenv>=1.0,<2
+python-multipart>=0.0.18
+PyJWT>=2.9,<3
+bcrypt>=4.1,<6
+email-validator>=2.1,<3
+tzdata>=2024.1
+# Detection, video and cameras
+onnxruntime>=1.20,<2
+opencv-python-headless>=4.10,<6
+numpy>=1.26,<3
+pillow>=10.3
+# Reports, encrypted camera credentials, private file storage
+reportlab>=4.2,<6
+cryptography>=43
+supabase>=2.9,<3

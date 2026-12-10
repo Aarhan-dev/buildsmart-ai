@@ -1,34 +1,42 @@
-import os
 import logging
+import threading
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, DisconnectionError
-from fastapi.staticfiles import StaticFiles
+from backend.app.core.clock import use_zone
 from backend.app.core.config import settings
-from backend.app.core.database import engine, Base, SessionLocal, ensure_schema
+from backend.app.core.database import engine, ensure_schema
 from backend.app.models import models
-from backend.app.seed.seed_data import populate_seed_data
 
 # Import API Routers
 from backend.app.api.auth import router as auth_router
 from backend.app.api.projects import router as projects_router
-from backend.app.api.tasks_milestones import router as tasks_router
-from backend.app.api.materials import router as materials_router
-from backend.app.api.workers import router as workers_router
-from backend.app.api.contractors_vendors import router as stakeholders_router
-from backend.app.api.finance import router as finance_router
-from backend.app.api.documents_reports import router as site_data_router
-from backend.app.api.ai_monitoring import router as ai_monitoring_router
-from backend.app.api.analytics_assistant import router as intelligence_router
-from backend.app.api.search_dashboard import router as dashboard_router
+from backend.app.api.cameras import router as cameras_router
+from backend.app.api.media import router as media_router
+from backend.app.api.violations import router as violations_router
+from backend.app.api.safety_ops import router as safety_router
+from backend.app.api.documents_reports import router as documents_router
 from backend.app.api.workspace import router as workspace_router
 from backend.app.api.audit_logs import router as audit_router
+from backend.app.services import cctv, jobs
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("buildsmart")
+
+
+class HideFileLinks(logging.Filter):
+    """A signed file link works for anyone holding it until it expires, so it must not be readable in the access log."""
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple("/api/media/[signed link]" if isinstance(a, str) and a.startswith("/api/media/ey") else a for a in record.args)
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(HideFileLinks())
 
 # Initialize database schema (creates missing tables only; never alters existing ones).
 # Guarded so an unreachable/sleeping database does not crash the process on boot:
@@ -39,16 +47,32 @@ try:
 except Exception as e:  # noqa: BLE001
     logger.error("Database schema check failed at startup (will retry on first request): %s", e.__class__.__name__)
 
-# Seed initial database records
-# Seed initial database records
-# Disabled temporarily because Supabase uses the existing UUID-based schema.
-# with SessionLocal() as db_session:
-#     populate_seed_data(db_session)
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    jobs.start()
+    threading.Thread(target=_resume_cameras, daemon=True).start()
+    yield
+    cctv.stop_all()
+    jobs.stop()
+
+
+def _resume_cameras() -> None:
+    try:
+        cctv.resume_all()
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Camera monitoring could not be resumed: %s", e.__class__.__name__)
+
 
 app = FastAPI(
-    title="BuildSmart AI API",
-    description="AI-Powered Construction Management & Site Monitoring Platform API",
-    version="1.0.0"
+    title="SafeSite 360 API",
+    description="Construction safety monitoring by BuildSmart",
+    version="3.0.0",
+    lifespan=lifespan,
+    # The interactive docs describe every route; keep them off the public production host.
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None,
+    openapi_url=None if settings.is_production else "/openapi.json",
 )
 
 # CORS Middleware (set CORS_ORIGINS to your Vercel URL(s) in production)
@@ -60,6 +84,7 @@ app.add_middleware(
     allow_credentials=not _open_cors,
     allow_methods=["*"],
     allow_headers=["*"],
+    max_age=7200,
 )
 
 # Workspace payloads are large JSON documents; compress them.
@@ -68,10 +93,13 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 @app.middleware("http")
 async def security_headers(request, call_next):
+    use_zone(request.headers.get("x-time-zone"))
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    if settings.is_production:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response
 
 
@@ -86,23 +114,10 @@ async def database_unavailable_handler(request, exc):
         headers={"Retry-After": "5"},
     )
 
-# Mount static uploads
-app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_PATH), name="uploads")
+for api_router in (auth_router, projects_router, cameras_router, media_router, violations_router, safety_router,
+                   documents_router, workspace_router, audit_router):
+    app.include_router(api_router, prefix=settings.API_V1_STR)
 
-# Include Routers
-app.include_router(auth_router, prefix=settings.API_V1_STR)
-app.include_router(projects_router, prefix=settings.API_V1_STR)
-app.include_router(tasks_router, prefix=settings.API_V1_STR)
-app.include_router(materials_router, prefix=settings.API_V1_STR)
-app.include_router(workers_router, prefix=settings.API_V1_STR)
-app.include_router(stakeholders_router, prefix=settings.API_V1_STR)
-app.include_router(finance_router, prefix=settings.API_V1_STR)
-app.include_router(site_data_router, prefix=settings.API_V1_STR)
-app.include_router(ai_monitoring_router, prefix=settings.API_V1_STR)
-app.include_router(intelligence_router, prefix=settings.API_V1_STR)
-app.include_router(dashboard_router, prefix=settings.API_V1_STR)
-app.include_router(workspace_router, prefix=settings.API_V1_STR)
-app.include_router(audit_router, prefix=settings.API_V1_STR)
 
 @app.get("/health")
 def health():
@@ -125,10 +140,8 @@ def health_ready():
 @app.get("/")
 def root():
     return {
-        "service": "BuildSmart AI API",
+        "service": "SafeSite 360 API",
         "status": "online",
-        "version": "1.0.0",
-        "docs": "/docs"
     }
 
 if __name__ == "__main__":

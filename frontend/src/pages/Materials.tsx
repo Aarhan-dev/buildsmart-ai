@@ -22,14 +22,14 @@ export const Materials: React.FC = () => {
     category: 'Cement',
     unit: 'Bags',
     current_stock: 0,
-    min_stock_level: 100,
-    purchase_rate: 380,
-    storage_location: 'Main Yard Staging'
+    min_stock_level: 0,
+    purchase_rate: 0,
+    storage_location: ''
   });
 
   const [txForm, setTxForm] = useState({
     type: 'purchase' as 'purchase' | 'consumption' | 'adjustment',
-    quantity: 50,
+    quantity: 0,
     notes: ''
   });
 
@@ -56,9 +56,9 @@ export const Materials: React.FC = () => {
       category: 'Cement',
       unit: 'Bags',
       current_stock: 0,
-      min_stock_level: 100,
-      purchase_rate: 380,
-      storage_location: 'Main Yard Staging'
+      min_stock_level: 0,
+      purchase_rate: 0,
+      storage_location: ''
     });
   };
 
@@ -77,7 +77,7 @@ export const Materials: React.FC = () => {
     setShowTxModal(false);
     setTxForm({
       type: 'purchase',
-      quantity: 50,
+      quantity: 0,
       notes: ''
     });
   };
@@ -93,14 +93,6 @@ export const Materials: React.FC = () => {
     unit: m.unit
   }));
 
-  const fallbackStockData = stockChartData.length > 0 ? stockChartData : [
-    { name: 'OPC 53 Cement', 'Current Stock': 380, 'Min Threshold': 500, unit: 'Bags' },
-    { name: '16mm Rebar', 'Current Stock': 18.5, 'Min Threshold': 10, unit: 'Tonnes' },
-    { name: 'River Sand', 'Current Stock': 75, 'Min Threshold': 40, unit: 'Cu.m' },
-    { name: 'AAC Blocks', 'Current Stock': 850, 'Min Threshold': 1000, unit: 'Blocks' },
-    { name: 'PPE Sets', 'Current Stock': 45, 'Min Threshold': 30, unit: 'Sets' }
-  ];
-
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto text-xs animate-fade-in-up">
       
@@ -109,7 +101,7 @@ export const Materials: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
             <Layers className="h-5 w-5 text-amber-400" />
-            Material Inventory & Storage Stock
+            Materials
           </h2>
           <p className="text-slate-400">
             Site: <strong className="text-slate-200">{selectedProject.name}</strong> • Record inward supplies, consumption, and minimum thresholds
@@ -139,7 +131,7 @@ export const Materials: React.FC = () => {
             <span className="font-semibold">Inventory Valuation</span>
             <Boxes className="h-4 w-4 text-emerald-400" />
           </div>
-          <div className="text-2xl font-black text-emerald-400">{formatINR(totalValuation || 850000)}</div>
+          <div className="text-2xl font-black text-emerald-400">{formatINR(totalValuation)}</div>
           <div className="text-[11px] text-slate-400">Stored materials net cost</div>
         </div>
 
@@ -152,7 +144,7 @@ export const Materials: React.FC = () => {
             {lowStockCount} Below Threshold
           </div>
           <div className="text-[11px] text-slate-400">
-            {lowStockCount > 0 ? 'Action needed with vendors' : 'Stock levels optimal'}
+            {lowStockCount > 0 ? 'Action needed with vendors' : 'Nothing to reorder'}
           </div>
         </div>
       </div>
@@ -169,9 +161,9 @@ export const Materials: React.FC = () => {
           </div>
         </div>
 
-        <div className="h-64 w-full pt-2">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={fallbackStockData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
+        <div className="flex h-64 w-full pt-2">
+          {stockChartData.length === 0 ? <p className="m-auto self-center text-center text-soft">Add materials to compare stock with its minimum level.</p> : (<ResponsiveContainer width="100%" height="100%">
+            <BarChart data={stockChartData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
               <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
               <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
@@ -183,7 +175,7 @@ export const Materials: React.FC = () => {
               <Bar dataKey="Current Stock" fill="#10b981" radius={[8, 8, 0, 0]} barSize={32} />
               <Bar dataKey="Min Threshold" fill="#f43f5e" radius={[8, 8, 0, 0]} barSize={32} />
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer>)}
         </div>
       </div>
 
@@ -310,7 +302,7 @@ export const Materials: React.FC = () => {
                   <input
                     type="number"
                     required
-                    value={form.current_stock}
+                    value={form.current_stock || ''}
                     onChange={e => setForm({ ...form, current_stock: Number(e.target.value) })}
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500"
                   />
@@ -320,7 +312,7 @@ export const Materials: React.FC = () => {
                   <input
                     type="number"
                     required
-                    value={form.min_stock_level}
+                    value={form.min_stock_level || ''}
                     onChange={e => setForm({ ...form, min_stock_level: Number(e.target.value) })}
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500"
                   />
@@ -330,7 +322,7 @@ export const Materials: React.FC = () => {
                   <input
                     type="number"
                     required
-                    value={form.purchase_rate}
+                    value={form.purchase_rate || ''}
                     onChange={e => setForm({ ...form, purchase_rate: Number(e.target.value) })}
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500"
                   />
@@ -395,7 +387,7 @@ export const Materials: React.FC = () => {
                 <input
                   type="number"
                   required
-                  value={txForm.quantity}
+                  value={txForm.quantity || ''}
                   onChange={e => setTxForm({ ...txForm, quantity: Number(e.target.value) })}
                   className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:outline-none focus:border-amber-500"
                 />

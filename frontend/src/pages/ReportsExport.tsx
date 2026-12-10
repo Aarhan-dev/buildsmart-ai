@@ -18,7 +18,7 @@ export const ReportsExport: React.FC = () => {
     <div className="p-6 max-w-4xl mx-auto space-y-6 text-xs">
       <div className="flex items-center justify-between pb-4 border-b border-slate-800 no-print">
         <div>
-          <h2 className="text-xl font-black text-white">Executive Project Audit Report</h2>
+          <h2 className="text-xl font-black text-white">Project statement</h2>
           <p className="text-slate-400">Printable construction and sales statement</p>
         </div>
         <button
@@ -33,11 +33,11 @@ export const ReportsExport: React.FC = () => {
       <div className="p-8 rounded-3xl border border-slate-800 bg-slate-900 space-y-6 print:border-none print:bg-white print:text-black">
         <div className="flex items-center justify-between pb-4 border-b border-slate-800 print:border-black">
           <div>
-            <h1 className="text-xl font-black text-white print:text-black">{company?.name || 'BuildSmart AI Developer'}</h1>
+            <h1 className="text-xl font-black text-white print:text-black">{company?.name || selectedProject.name}</h1>
             <div className="text-slate-400 print:text-gray-600 text-[11px]">{company?.office_address} {company?.city} • GSTIN: {company?.gstin || 'N/A'}</div>
           </div>
           <div className="text-right">
-            <div className="text-xs font-bold text-amber-400 print:text-black uppercase">Project Audit</div>
+            <div className="text-xs font-bold text-amber-400 print:text-black uppercase">Project statement</div>
             <div className="text-slate-400 print:text-gray-600 text-[10px]">Generated on {new Date().toLocaleDateString('en-IN')}</div>
           </div>
         </div>

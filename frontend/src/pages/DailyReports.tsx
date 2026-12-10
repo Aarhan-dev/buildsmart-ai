@@ -10,13 +10,13 @@ export const DailyReports: React.FC = () => {
 
   const [form, setForm] = useState({
     date: new Date().toISOString().split('T')[0],
-    weather: 'Clear / Sunny 32°C',
-    workers_count: 25,
+    weather: '',
+    workers_count: 0,
     work_completed: '',
     materials_used: '',
     equipment_used: '',
     problems: '',
-    safety_incidents: 'No safety violations observed.',
+    safety_incidents: '',
     notes: ''
   });
 
@@ -48,7 +48,7 @@ export const DailyReports: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
             <Calendar className="h-5 w-5 text-purple-400" />
-            Daily Site Reports & Engineering Logs
+            Daily site logs
           </h2>
           <p className="text-xs text-slate-400">
             Site: <strong className="text-slate-200">{selectedProject.name}</strong> • Record daily progress, weather, manpower, and material usage
@@ -112,7 +112,7 @@ export const DailyReports: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Active Workers</label>
-                  <input type="number" required value={form.workers_count} onChange={e => setForm({...form, workers_count: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100" />
+                  <input type="number" required value={form.workers_count || ''} onChange={e => setForm({...form, workers_count: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100" />
                 </div>
               </div>
               <div>

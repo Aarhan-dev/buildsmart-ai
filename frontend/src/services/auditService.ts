@@ -76,7 +76,7 @@ export const auditService = {
       const payload = {
         action: entry.action,
         module: entry.module || 'General',
-        project_id: typeof entry.project_id === 'number' ? entry.project_id : (entry.project_id ? parseInt(entry.project_id.replace(/\D/g, '')) || null : null),
+        project_id: entry.project_id ?? null,  // numeric id or workspace reference; the server resolves both
         entity_type: entry.entity_type,
         entity_id: entry.entity_id,
         description: entry.description,

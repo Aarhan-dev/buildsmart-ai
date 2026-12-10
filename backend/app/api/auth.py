@@ -1,7 +1,8 @@
 import logging
 
 from email_validator import validate_email, EmailNotValidError
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -14,12 +15,16 @@ from backend.app.core.security import (
 )
 from backend.app.models.models import User
 from backend.app.models.email_verification import EmailVerification
+from backend.app.models.safety import PasswordReset, UserSecurity
 from backend.app.services.email_service import (
     EmailDeliveryError,
+    email_is_configured,
+    send_code_email,
     send_signup_otp_email,
 )
 from backend.app.services.otp_service import (
     OTP_LENGTH,
+    SlidingWindowLimiter,
     generate_otp,
     hash_otp,
     otp_matches,
@@ -33,7 +38,6 @@ from backend.app.schemas.schemas import (
     UserResponse,
     TokenResponse,
     PasswordResetRequest,
-    PasswordReset,
     SignupOtpRequest,
     SignupOtpVerify,
     ResendOtpRequest,
@@ -43,6 +47,8 @@ from datetime import timedelta
 logger = logging.getLogger("buildsmart.auth")
 
 MIN_PASSWORD_LENGTH = 8
+login_email_limiter = SlidingWindowLimiter(10, 900)
+login_ip_limiter = SlidingWindowLimiter(60, 900)
 SELF_SIGNUP_ROLE = "builder"  # self-service signups can never choose a privileged role
 
 router = APIRouter(
@@ -247,7 +253,6 @@ def verify_signup_otp(
             full_name=full_name,
             role=SELF_SIGNUP_ROLE,
             phone=payload.phone,
-            avatar_url=f"https://api.dicebear.com/7.x/initials/svg?seed={full_name}",
             is_active=True,
             is_verified=True,
             email_confirmed_at=now,
@@ -279,9 +284,14 @@ def register(user_in: UserCreate):
 )
 def login(
     login_data: UserLogin,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     email = login_data.email.strip().lower()
+
+    # Two limits: one per account, one per network, so neither guessing style is practical.
+    if not login_email_limiter.hit(email) or not login_ip_limiter.hit(_client_ip(request)):
+        raise HTTPException(status_code=429, detail="Too many sign-in attempts. Please wait 15 minutes and try again.")
 
     user = (
         db.query(User)
@@ -342,36 +352,130 @@ def get_me(
     return current_user
 
 
+class ProfilePatch(BaseModel):
+    full_name: str | None = Field(None, min_length=2, max_length=120)
+    phone: str | None = Field(None, max_length=40)
+
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str
+
+
+class ResetConfirm(BaseModel):
+    email: str
+    otp: str
+    new_password: str
+
+
+def _check_password(password: str) -> None:
+    if len(password or "") < MIN_PASSWORD_LENGTH:
+        raise HTTPException(400, f"Password must be at least {MIN_PASSWORD_LENGTH} characters long.")
+
+
+def _revoke_tokens(db: Session, user_id: int) -> None:
+    row = db.get(UserSecurity, user_id)
+    if row:
+        row.tokens_valid_from = utcnow()
+    else:
+        db.add(UserSecurity(user_id=user_id, tokens_valid_from=utcnow()))
+    db.flush()
+
+
+def _token(user: User) -> TokenResponse:
+    return TokenResponse(access_token=create_access_token({"sub": str(user.id), "role": user.role}), token_type="bearer", user=user)
+
+
+@router.patch("/me", response_model=UserResponse)
+def update_me(body: ProfilePatch, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if body.full_name is not None:
+        user.full_name = body.full_name.strip()
+    if body.phone is not None:
+        user.phone = body.phone.strip() or None
+    db.commit()
+    return user
+
+
+@router.post("/change-password", response_model=TokenResponse)
+def change_password(body: PasswordChange, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Ends every other session and returns a new token for this one."""
+    if not login_email_limiter.hit(f"change:{user.id}"):
+        raise HTTPException(429, "Too many attempts. Please wait 15 minutes and try again.")
+    if not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(400, "Your current password is not correct.")
+    _check_password(body.new_password)
+    user.password_hash = get_password_hash(body.new_password)
+    _revoke_tokens(db, user.id)
+    db.commit()
+    return _token(user)
+
+
+@router.post("/logout-all", response_model=TokenResponse)
+def logout_everywhere(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    _revoke_tokens(db, user.id)
+    db.commit()
+    return _token(user)
+
+
+RESET_SENT = {"message": "If an account exists for this email, a reset code is on its way."}
+
+
+def _deliver_reset(email: str, code: str, name: str) -> None:
+    try:
+        send_code_email(email, code, name, max(1, settings.OTP_EXPIRY_SECONDS // 60))
+    except EmailDeliveryError as e:
+        logger.error("Password reset email delivery failed: %s", e)
+
+
 @router.post("/forgot-password")
-def forgot_password(
-    req: PasswordResetRequest,
-    db: Session = Depends(get_db)
-):
+def forgot_password(req: PasswordResetRequest, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
+    """The answer is the same whether or not the account exists, and mail is sent after responding so timing does not tell either."""
+    email = _normalize_email(req.email)
+    if not ip_send_limiter.hit(_client_ip(request)):
+        raise HTTPException(429, "Too many requests from your network. Please try again later.")
+    if not email_is_configured():
+        raise HTTPException(503, "Password reset email is not available right now. Please contact your administrator.")
+    user = db.query(User).filter(User.email == email, User.is_active.is_(True)).first()
+    if not user:
+        return RESET_SENT
+    now, row = utcnow(), db.get(PasswordReset, email)
+    if not row:
+        row = PasswordReset(email=email)
+        db.add(row)
+    if row.last_sent_at and (now - row.last_sent_at).total_seconds() < settings.OTP_RESEND_COOLDOWN_SECONDS:
+        return RESET_SENT
+    if not row.send_window_start or (now - row.send_window_start).total_seconds() >= 3600:
+        row.send_window_start, row.send_count = now, 0
+    if row.send_count >= settings.OTP_MAX_SENDS_PER_HOUR:
+        return RESET_SENT
+    code = generate_otp()
+    row.otp_hash, row.expires_at = hash_otp(f"reset:{email}", code), now + timedelta(seconds=settings.OTP_EXPIRY_SECONDS)
+    row.attempts_left, row.last_sent_at, row.send_count = settings.OTP_MAX_ATTEMPTS, now, row.send_count + 1
+    db.commit()
+    background.add_task(_deliver_reset, email, code, user.full_name)
+    return RESET_SENT
 
-    email = req.email.strip().lower()
 
-    user = (
-        db.query(User)
-        .filter(User.email == email)
-        .first()
-    )
-
-    # Don't reveal whether the email exists.
-    return {
-        "message": (
-            "If this email is registered, "
-            "a password reset link has been dispatched."
-        )
-    }
-
-
-@router.post("/reset-password")
-def reset_password(
-    req: PasswordReset,
-    db: Session = Depends(get_db)
-):
-
-    raise HTTPException(
-        status_code=501,
-        detail="Password reset email service is not configured yet"
-    )
+@router.post("/reset-password", response_model=TokenResponse)
+def reset_password(req: ResetConfirm, request: Request, db: Session = Depends(get_db)):
+    email = _normalize_email(req.email)
+    if not ip_verify_limiter.hit(_client_ip(request)):
+        raise HTTPException(429, "Too many attempts. Please try again later.")
+    _check_password(req.new_password)
+    invalid = HTTPException(400, "This code is not valid or has expired. Request a new one.")
+    row = db.query(PasswordReset).filter(PasswordReset.email == email).with_for_update().first()
+    if not row or not row.otp_hash or row.attempts_left <= 0 or utcnow() > row.expires_at:
+        raise invalid
+    if not otp_matches(f"reset:{email}", (req.otp or "").strip(), row.otp_hash):
+        row.attempts_left -= 1
+        db.commit()
+        raise invalid
+    user = db.query(User).filter(User.email == email, User.is_active.is_(True)).first()
+    if not user:
+        raise invalid
+    row.otp_hash, row.attempts_left = None, 0
+    user.password_hash = get_password_hash(req.new_password)
+    user.is_verified = True  # the code proved ownership of the inbox
+    _revoke_tokens(db, user.id)
+    db.commit()
+    return _token(user)

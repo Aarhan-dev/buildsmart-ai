@@ -71,6 +71,29 @@ export const authService = {
     }
   },
 
+  async forgotPassword(email: string) {
+    try {
+      return (await api.post('/auth/forgot-password', { email: email.trim().toLowerCase() })).data as { message: string };
+    } catch (error: any) {
+      throw new Error(describeApiError(error, 'The reset code could not be requested.'));
+    }
+  },
+
+  async resetPassword(email: string, otp: string, newPassword: string) {
+    try {
+      const res = await api.post('/auth/reset-password', { email: email.trim().toLowerCase(), otp: otp.trim(), new_password: newPassword });
+      return this.storeSession(res.data);
+    } catch (error: any) {
+      throw new Error(describeApiError(error, 'The password could not be changed.'));
+    }
+  },
+
+  storeSession({ access_token, user }: { access_token: string; user: User }) {
+    localStorage.setItem('buildsmart_token', access_token);
+    localStorage.setItem('buildsmart_current_user', JSON.stringify(user));
+    return { user };
+  },
+
   async signOut() {
     localStorage.removeItem('buildsmart_current_user');
     localStorage.removeItem('buildsmart_token');

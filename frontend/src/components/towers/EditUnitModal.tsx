@@ -26,7 +26,7 @@ export const EditUnitModal: React.FC<EditUnitModalProps> = ({
   const [basePrice, setBasePrice] = useState(unit.base_price);
   const [isManualOverride, setIsManualOverride] = useState(unit.is_manual_price || false);
   const [otherCharges, setOtherCharges] = useState(unit.other_charges || 0);
-  const [facing, setFacing] = useState(unit.facing || 'East');
+  const [facing, setFacing] = useState(unit.facing || '');
   const [parking, setParking] = useState(unit.parking || '1 Covered');
   const [status, setStatus] = useState<UnitStatus>(unit.status);
   const [customNotes, setCustomNotes] = useState(unit.custom_notes || '');
@@ -150,7 +150,7 @@ export const EditUnitModal: React.FC<EditUnitModalProps> = ({
                   type="number"
                   required
                   min="50"
-                  value={carpetArea}
+                  value={carpetArea || ''}
                   onChange={e => setCarpetArea(Number(e.target.value))}
                   className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 font-mono"
                 />
@@ -161,7 +161,7 @@ export const EditUnitModal: React.FC<EditUnitModalProps> = ({
                   type="number"
                   required
                   min="50"
-                  value={superBuiltUpArea}
+                  value={superBuiltUpArea || ''}
                   onChange={e => setSuperBuiltUpArea(Number(e.target.value))}
                   className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 font-mono"
                 />
@@ -172,7 +172,7 @@ export const EditUnitModal: React.FC<EditUnitModalProps> = ({
                   type="number"
                   required
                   min="100"
-                  value={ratePerSqft}
+                  value={ratePerSqft || ''}
                   onChange={e => setRatePerSqft(Number(e.target.value))}
                   className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 font-mono text-amber-400 font-bold"
                 />
@@ -207,7 +207,7 @@ export const EditUnitModal: React.FC<EditUnitModalProps> = ({
                 </div>
                 <input
                   type="number"
-                  value={basePrice}
+                  value={basePrice || ''}
                   disabled={!isManualOverride}
                   onChange={e => setBasePrice(Number(e.target.value))}
                   className={`w-full rounded-xl border px-3 py-2 font-mono font-bold ${
@@ -227,7 +227,7 @@ export const EditUnitModal: React.FC<EditUnitModalProps> = ({
               <input
                 type="number"
                 min="0"
-                value={otherCharges}
+                value={otherCharges || ''}
                 onChange={e => setOtherCharges(Number(e.target.value))}
                 className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono"
               />

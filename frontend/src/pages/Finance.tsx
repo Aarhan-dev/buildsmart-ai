@@ -26,11 +26,11 @@ export const Finance: React.FC = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [showBudgetModal, setShowBudgetModal] = useState(false);
-  const [newBudgetVal, setNewBudgetVal] = useState(selectedProject?.budget || 10000000);
+  const [newBudgetVal, setNewBudgetVal] = useState(selectedProject?.budget || 0);
   const [newCatName, setNewCatName] = useState('');
 
   const [form, setForm] = useState({
-    amount: 150000,
+    amount: 0,
     category: budgetCategories[0] || 'Civil Construction',
     date: new Date().toISOString().split('T')[0],
     description: '',
@@ -67,7 +67,7 @@ export const Finance: React.FC = () => {
     });
     setShowAddModal(false);
     setForm({
-      amount: 150000,
+      amount: 0,
       category: budgetCategories[0] || 'Civil Construction',
       date: new Date().toISOString().split('T')[0],
       description: '',
@@ -131,18 +131,11 @@ export const Finance: React.FC = () => {
     color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
   }));
 
-  const fallbackPieData = pieData.length > 0 ? pieData : [
-    { name: 'Civil Construction', value: 4500000, color: '#f59e0b' },
-    { name: 'Materials & Steel', value: 3200000, color: '#10b981' },
-    { name: 'Labour & Contractors', value: 1800000, color: '#3b82f6' },
-    { name: 'Equipment & Plant', value: 950000, color: '#a855f7' },
-  ];
-
   // Chart data: Budget vs Spent comparison
   const barComparisonData = [
-    { name: 'Budget Allocation', Planned: selectedProject.budget || 10000000, Spent: 0 },
-    { name: 'Actual Utilization', Planned: 0, Spent: totalSpent || 10450000 }
-  ];
+    { name: 'Budget', Planned: selectedProject.budget || 0, Spent: 0 },
+    { name: 'Spent', Planned: 0, Spent: totalSpent }
+  ].filter(d => d.Planned || d.Spent);
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto text-xs animate-fade-in-up">
@@ -151,7 +144,7 @@ export const Finance: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
             <DollarSign className="h-5 w-5 text-emerald-400" />
-            Project Financials & Flexible Budget Control
+            Finance
           </h2>
           <p className="text-slate-400">
             Site: <strong className="text-slate-200">{selectedProject.name}</strong> • Track baseline capital, custom categories, trade disbursements, and vendor payments
@@ -213,10 +206,10 @@ export const Finance: React.FC = () => {
           </div>
 
           <div className="h-64 w-full relative flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
+            {pieData.length === 0 ? <p className="m-auto self-center text-center text-soft">No expenses recorded yet.</p> : (<ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={fallbackPieData}
+                  data={pieData}
                   cx="50%"
                   cy="50%"
                   innerRadius={60}
@@ -224,7 +217,7 @@ export const Finance: React.FC = () => {
                   paddingAngle={3}
                   dataKey="value"
                 >
-                  {fallbackPieData.map((entry, index) => (
+                  {pieData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
@@ -233,11 +226,11 @@ export const Finance: React.FC = () => {
                   contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
                 />
               </PieChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer>)}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800">
-            {fallbackPieData.map(item => (
+            {pieData.map(item => (
               <div key={item.name} className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
                 <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
                 <div className="truncate">
@@ -261,8 +254,8 @@ export const Finance: React.FC = () => {
             </div>
           </div>
 
-          <div className="h-64 w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="flex h-64 w-full pt-2">
+            {barComparisonData.length === 0 ? <p className="m-auto self-center text-center text-soft">Set a budget or add an expense to compare them.</p> : (<ResponsiveContainer width="100%" height="100%">
               <BarChart data={barComparisonData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
@@ -279,7 +272,7 @@ export const Finance: React.FC = () => {
                 <Bar dataKey="Planned" fill="#3b82f6" radius={[8, 8, 0, 0]} barSize={40} />
                 <Bar dataKey="Spent" fill="#ec4899" radius={[8, 8, 0, 0]} barSize={40} />
               </BarChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer>)}
           </div>
         </div>
 
@@ -421,7 +414,7 @@ export const Finance: React.FC = () => {
                 <input
                   type="number"
                   required
-                  value={newBudgetVal}
+                  value={newBudgetVal || ''}
                   onChange={e => setNewBudgetVal(Number(e.target.value))}
                   className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:outline-none focus:border-amber-500"
                 />
@@ -460,7 +453,7 @@ export const Finance: React.FC = () => {
                 <input
                   type="number"
                   required
-                  value={form.amount}
+                  value={form.amount || ''}
                   onChange={e => setForm({ ...form, amount: Number(e.target.value) })}
                   className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:outline-none focus:border-amber-500"
                 />
@@ -564,7 +557,7 @@ export const Finance: React.FC = () => {
                 <input
                   type="number"
                   required
-                  value={form.amount}
+                  value={form.amount || ''}
                   onChange={e => setForm({ ...form, amount: Number(e.target.value) })}
                   className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:outline-none focus:border-amber-500"
                 />

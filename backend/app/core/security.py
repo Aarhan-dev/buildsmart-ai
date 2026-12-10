@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from typing import Optional, List
+from typing import Optional
 
 import bcrypt
 import jwt
@@ -52,6 +52,7 @@ def create_access_token(
     )
 
     payload["exp"] = expire
+    payload["iat"] = datetime.now(timezone.utc).timestamp()  # sub-second, for revocation
 
     return jwt.encode(
         payload,
@@ -87,6 +88,7 @@ def get_current_user(
             )
 
         user_id = int(user_id)
+        issued_at = float(payload.get("iat") or 0)
 
     except (jwt.PyJWTError, ValueError, TypeError):
         raise HTTPException(
@@ -109,6 +111,16 @@ def get_current_user(
             detail="User not found"
         )
 
+    # Password changes and "sign out everywhere" invalidate older tokens.
+    from backend.app.models.safety import UserSecurity
+    security = db.get(UserSecurity, user.id)
+    if security and issued_at < security.tokens_valid_from.replace(tzinfo=timezone.utc).timestamp():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your session has ended. Please sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -123,21 +135,3 @@ def get_current_user(
 
     return user
 
-
-def require_roles(allowed_roles: List[str]):
-
-    def role_checker(
-        current_user=Depends(get_current_user)
-    ):
-        if (
-            current_user.role not in allowed_roles
-            and current_user.role != "admin"
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Access forbidden: requires one of {allowed_roles}"
-            )
-
-        return current_user
-
-    return role_checker

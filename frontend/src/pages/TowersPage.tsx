@@ -35,13 +35,13 @@ export const TowersPage: React.FC = () => {
     flat_no: '',
     bhk: '2 BHK',
     unit_type: 'Residential',
-    carpet_area: 750,
-    super_built_up_area: 1080,
-    rate_per_sqft: 8500,
+    carpet_area: 0,
+    super_built_up_area: 0,
+    rate_per_sqft: 0,
     pricing_area_basis: 'super_built_up' as 'carpet' | 'super_built_up',
-    other_charges: 400000,
-    facing: 'East',
-    parking: '1 Covered',
+    other_charges: 0,
+    facing: '',
+    parking: '',
     custom_notes: ''
   });
 
@@ -190,7 +190,7 @@ export const TowersPage: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
             <Building className="h-5 w-5 text-amber-400" />
-            Towers, Floor Architecture & Unit Matrix
+            Towers and floors
           </h2>
           <p className="text-slate-400">
             Site: <strong className="text-slate-200">{selectedProject.name}</strong> • One-Go tower creator, dynamic formula pricing, and floor customization
@@ -422,7 +422,7 @@ export const TowersPage: React.FC = () => {
                               </div>
 
                               <div className="pt-2 border-t border-slate-900 flex items-center justify-between text-[10px]">
-                                <span className="text-slate-500">{unit.facing || 'East'}</span>
+                                <span className="text-slate-500">{unit.facing || ''}</span>
                                 <div className="flex items-center gap-1">
                                   <button
                                     onClick={() => setEditingUnit(unit)}
@@ -512,7 +512,7 @@ export const TowersPage: React.FC = () => {
                   <input
                     type="number"
                     min="50"
-                    value={singleUnitForm.carpet_area}
+                    value={singleUnitForm.carpet_area || ''}
                     onChange={e => {
                       const val = Number(e.target.value);
                       setSingleUnitForm({
@@ -532,7 +532,7 @@ export const TowersPage: React.FC = () => {
                   <input
                     type="number"
                     min="50"
-                    value={singleUnitForm.super_built_up_area}
+                    value={singleUnitForm.super_built_up_area || ''}
                     onChange={e => setSingleUnitForm({...singleUnitForm, super_built_up_area: Number(e.target.value)})}
                     className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono"
                   />
@@ -542,7 +542,7 @@ export const TowersPage: React.FC = () => {
                   <input
                     type="number"
                     min="100"
-                    value={singleUnitForm.rate_per_sqft}
+                    value={singleUnitForm.rate_per_sqft || ''}
                     onChange={e => setSingleUnitForm({...singleUnitForm, rate_per_sqft: Number(e.target.value)})}
                     className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono text-amber-400 font-bold"
                   />

@@ -1,245 +1,136 @@
-import React, { useState, useEffect } from 'react';
+import { Component, lazy, Suspense, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { BuilderDataProvider, useBuilderData } from './context/BuilderDataContext';
-import { Navbar } from './components/layout/Navbar';
-import { Sidebar } from './components/layout/Sidebar';
-import { GlobalSearchModal } from './components/common/GlobalSearchModal';
-import { AIAssistantDrawer } from './components/ai/AIAssistantDrawer';
-import { CompanySetupModal } from './components/onboarding/CompanySetupModal';
-import { CreateFirstProjectModal } from './components/onboarding/CreateFirstProjectModal';
-import { ProjectWizardModal } from './components/onboarding/ProjectWizardModal';
-
-// Pages
-import { AuthLandingPage } from './pages/AuthLandingPage';
-import { Dashboard } from './pages/Dashboard';
-import { ProjectsPage } from './pages/Projects';
-import { ProjectSettingsPage } from './pages/ProjectSettingsPage';
-import { TowersPage } from './pages/TowersPage';
-import { UnitInventoryPage } from './pages/UnitInventoryPage';
-import { SalesCustomersPage } from './pages/SalesCustomersPage';
-import { Tasks } from './pages/Tasks';
-import { Materials } from './pages/Materials';
-import { Workforce } from './pages/Workforce';
-import { Stakeholders } from './pages/Stakeholders';
-import { Finance } from './pages/Finance';
-import { Documents } from './pages/Documents';
-import { DailyReports } from './pages/DailyReports';
-import { CameraHub } from './pages/CameraHub';
-import { SafetyDashboard } from './pages/SafetyDashboard';
-import { AIInsightsPage } from './pages/AIInsightsPage';
-import { ReportsExport } from './pages/ReportsExport';
-import { TeamManagementPage } from './pages/TeamManagementPage';
-import { CompanyProfileSettingsPage } from './pages/CompanyProfileSettingsPage';
-import { AuditPage } from './pages/AuditPage';
-import { DashboardSkeleton } from './components/common/Skeleton';
 import { ConnectionStatusBanner } from './components/common/ConnectionStatusBanner';
+import { SafetyProvider, useSafety } from './app/SafetyContext';
+import { Shell } from './app/Shell';
 import { warmUpBackend } from './services/api';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { clearCache } from './lib/data';
+import { navigate, useRoute } from './lib/router';
+import { Button, Empty, LinkButton, Loading, Notice, Page } from './ui/kit';
 
-// Re-warm the backend only after the tab has been hidden long enough for Render to sleep.
+const AuthScreen = lazy(() => import('./app/AuthScreen').then(m => ({ default: m.AuthScreen })));
+const GlobalSearchModal = lazy(() => import('./components/common/GlobalSearchModal').then(m => ({ default: m.GlobalSearchModal })));
+
+const DashboardScreen = lazy(() => import('./screens/Dashboard'));
+const ProjectsScreen = lazy(() => import('./screens/Projects'));
+const ProjectScreen = lazy(() => import('./screens/Project'));
+const RegisterScreen = lazy(() => import('./screens/Register'));
+const CamerasScreen = lazy(() => import('./screens/Cameras'));
+const MonitorScreen = lazy(() => import('./screens/Monitor'));
+const MediaScreen = lazy(() => import('./screens/Media'));
+const ViolationsScreen = lazy(() => import('./screens/Violations'));
+const ViolationScreen = lazy(() => import('./screens/Violation'));
+const InspectionsScreen = lazy(() => import('./screens/Inspections'));
+const ReportsScreen = lazy(() => import('./screens/Reports'));
+const NotificationsScreen = lazy(() => import('./screens/Notifications'));
+const TeamScreen = lazy(() => import('./screens/Team'));
+const DocumentsScreen = lazy(() => import('./screens/Documents'));
+const ActivityScreen = lazy(() => import('./screens/Activity'));
+const ProfileScreen = lazy(() => import('./screens/Profile'));
+
+// Construction records kept in the owner's workspace.
+const RECORDS: Record<string, React.ComponentType<any>> = {
+  business: lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard }))),
+  tasks: lazy(() => import('./pages/Tasks').then(m => ({ default: m.Tasks }))),
+  workforce: lazy(() => import('./pages/Workforce').then(m => ({ default: m.Workforce }))),
+  materials: lazy(() => import('./pages/Materials').then(m => ({ default: m.Materials }))),
+  stakeholders: lazy(() => import('./pages/Stakeholders').then(m => ({ default: m.Stakeholders }))),
+  'daily-reports': lazy(() => import('./pages/DailyReports').then(m => ({ default: m.DailyReports }))),
+  towers: lazy(() => import('./pages/TowersPage').then(m => ({ default: m.TowersPage }))),
+  inventory: lazy(() => import('./pages/UnitInventoryPage').then(m => ({ default: m.UnitInventoryPage }))),
+  sales: lazy(() => import('./pages/SalesCustomersPage').then(m => ({ default: m.SalesCustomersPage }))),
+  finance: lazy(() => import('./pages/Finance').then(m => ({ default: m.Finance }))),
+  statement: lazy(() => import('./pages/ReportsExport').then(m => ({ default: m.ReportsExport }))),
+  'project-settings': lazy(() => import('./pages/ProjectSettingsPage').then(m => ({ default: m.ProjectSettingsPage }))),
+  company: lazy(() => import('./pages/CompanyProfileSettingsPage').then(m => ({ default: m.CompanyProfileSettingsPage }))),
+};
 const RE_WARM_AFTER_HIDDEN_MS = 10 * 60 * 1000;
 
-const MainAppContent: React.FC = () => {
-  const { currentUser, company, projects, workspaceStatus, workspaceSyncError, retryWorkspaceSync, logout } = useBuilderData();
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
-  const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
-  const [isWizardOpen, setIsWizardOpen] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+/** A screen that fails must not take the rest of the app with it. */
+class Boundary extends Component<{ children: ReactNode; resetKey: string }, { failed: boolean; key: string }> {
+  state = { failed: false, key: this.props.resetKey };
+  static getDerivedStateFromError() { return { failed: true }; }
+  static getDerivedStateFromProps(p: { resetKey: string }, s: { key: string }) { return p.resetKey !== s.key ? { failed: false, key: p.resetKey } : null; }
+  componentDidCatch(e: unknown) { console.error('Screen failed:', e); }
+  render() {
+    return this.state.failed
+      ? <Page title="This page could not be shown"><Notice tone="error">Something went wrong while showing this page. Your data is safe.</Notice><div className="mt-4"><Button kind="primary" onClick={() => window.location.reload()}>Reload</Button></div></Page>
+      : this.props.children;
+  }
+}
 
-  // Start waking the backend immediately (one request) so it is ready by the time the user
-  // signs in or the workspace loads; repeat once when returning to a long-hidden tab.
+const Title = ({ name }: { name: string }) => {
+  useEffect(() => { document.title = `${name.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase())} · SafeSite 360`; }, [name]);
+  return null;
+};
+
+const Records = ({ name, onNewProject }: { name: string; onNewProject: () => void }) => {
+  const { workspaceStatus, workspaceSyncError, retryWorkspaceSync } = useBuilderData();
+  const { project, projects, ready, selectProject } = useSafety();
+  const Screen = RECORDS[name];
+  if (!ready || workspaceStatus === 'WORKSPACE_LOADING') return <Page title="Loading"><Loading label="Loading your records" /></Page>;
+  if (workspaceStatus === 'WORKSPACE_ERROR') return <Page title="Records unavailable"><Notice tone="error" onRetry={retryWorkspaceSync}>{workspaceSyncError || 'Your records could not be loaded.'}</Notice></Page>;
+  const owned = projects.filter(p => p.role === 'owner');
+  if (name !== 'company') {
+    if (!owned.length) return <Page title="Construction records"><div className="panel"><Empty title="These records belong to the project owner" action={<LinkButton kind="primary" href="#/projects/new">Register a project</LinkButton>}>Register your own project to keep tasks, materials, sales and finance here.</Empty></div></Page>;
+    if (project?.role !== 'owner') return <Page title="Choose a project" lead="Construction records are kept per project."><div className="flex flex-wrap gap-2">{owned.map(p => <Button key={p.id} onClick={() => selectProject(p.id)}>{p.name}</Button>)}</div></Page>;
+  }
+  return <div className="records"><Title name={name} /><Screen onNavigate={(to: string) => navigate(({ dashboard: 'business', safety: 'violations', audit: 'activity', reports: 'statement', 'company-settings': 'company' } as Record<string, string>)[to] || to)} onOpenCreateProject={onNewProject} /></div>;
+};
+
+const Screens = () => {
+  const { path, key } = useRoute();
+  const [a = 'dashboard', b, c] = path;
+  const view = () => {
+    switch (a) {
+      case 'dashboard': return <DashboardScreen />;
+      case 'projects': return b === 'new' ? <RegisterScreen /> : b ? <ProjectScreen id={Number(b)} tab={c} /> : <ProjectsScreen />;
+      case 'cameras': return b ? <MonitorScreen id={Number(b)} /> : <CamerasScreen />;
+      case 'media': return <MediaScreen id={b} />;
+      case 'violations': return b ? <ViolationScreen id={Number(b)} /> : <ViolationsScreen />;
+      case 'inspections': return <InspectionsScreen id={b ? Number(b) : undefined} />;
+      case 'reports': return <ReportsScreen />;
+      case 'notifications': return <NotificationsScreen />;
+      case 'team': return <TeamScreen />;
+      case 'documents': return <DocumentsScreen />;
+      case 'activity': return <ActivityScreen />;
+      case 'profile': return <ProfileScreen />;
+      case 'login': case 'signup': case 'forgot': return <DashboardScreen />;
+      default: return RECORDS[a] ? <Records name={a} onNewProject={() => navigate('projects/new')} />
+        : <Page title="Page not found"><p className="text-soft">This address does not exist.</p><div className="mt-4"><LinkButton kind="primary" href="#/dashboard">Go to the dashboard</LinkButton></div></Page>;
+    }
+  };
+  return <Boundary resetKey={key}><Suspense fallback={<Page title="Loading"><Loading /></Page>}>{view()}</Suspense></Boundary>;
+};
+
+const Main = () => {
+  const { currentUser, workspaceSyncError, retryWorkspaceSync } = useBuilderData();
+  const [search, setSearch] = useState(false);
+
+  // One request wakes a sleeping backend while the user is still reading or typing.
   useEffect(() => {
     warmUpBackend();
     let hiddenAt = 0;
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
-        hiddenAt = Date.now();
-      } else if (hiddenAt && Date.now() - hiddenAt > RE_WARM_AFTER_HIDDEN_MS) {
-        warmUpBackend();
-      }
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > RE_WARM_AFTER_HIDDEN_MS) warmUpBackend();
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
+  const uid = currentUser?.id;
+  useEffect(() => { if (!uid) clearCache(); }, [uid]);
 
-  // Keyboard shortcut for Cmd+K
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setIsSearchOpen(prev => !prev);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // 1. If not authenticated, show landing / auth page
-  if (!currentUser) {
-    return (
-      <>
-        <ConnectionStatusBanner />
-        <AuthLandingPage />
-      </>
-    );
-  }
-
-  // 2a. Cloud workspace could not be loaded and nothing is cached: explain and offer a retry
-  // (previously this fell through to company onboarding, as if the account were empty).
-  if (workspaceStatus === 'WORKSPACE_ERROR' && !company && projects.length === 0) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
-        <div role="alert" className="max-w-md w-full rounded-3xl border border-slate-800 bg-slate-900/90 p-8 space-y-4 text-center">
-          <AlertCircle className="h-8 w-8 text-rose-400 mx-auto" aria-hidden="true" />
-          <h1 className="text-lg font-bold text-white">We couldn't load your workspace</h1>
-          <p className="text-xs text-slate-400">{workspaceSyncError || 'The server could not be reached.'}</p>
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={retryWorkspaceSync}
-              className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold hover:brightness-110 inline-flex items-center gap-1.5"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Try again
-            </button>
-            <button
-              type="button"
-              onClick={logout}
-              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 2. Wait for initial cloud workspace sync if no local cache exists
-  if (workspaceStatus === 'WORKSPACE_LOADING' && !company && projects.length === 0) {
-    return (
-      <div className="min-h-screen bg-slate-950">
-        <ConnectionStatusBanner />
-        <div className="p-4 sm:p-8 flex flex-col justify-center max-w-7xl mx-auto space-y-6">
-        <div className="flex items-center gap-3" role="status" aria-live="polite">
-          <div className="h-4 w-4 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" aria-hidden="true" />
-          <span className="text-xs font-semibold text-slate-400">Restoring workspace session...</span>
-        </div>
-        <DashboardSkeleton />
-        </div>
-      </div>
-    );
-  }
-
-  // 3. If authenticated but company profile not created yet, show onboarding
-  if (!company) {
-    return (
-      <CompanySetupModal
-        isOpen={true}
-        onComplete={() => {}}
-      />
-    );
-  }
-
+  if (!currentUser) return <><ConnectionStatusBanner /><Suspense fallback={<div className="p-6"><Loading /></div>}><AuthScreen /></Suspense></>;
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans antialiased">
-      <ConnectionStatusBanner syncError={workspaceSyncError} onRetry={retryWorkspaceSync} />
-      {/* Top Navigation */}
-      <Navbar
-        onOpenSearch={() => setIsSearchOpen(true)}
-        onOpenAssistant={() => setIsAssistantOpen(true)}
-        onOpenCreateProject={() => setIsCreateProjectOpen(true)}
-        onOpenWizard={() => setIsWizardOpen(true)}
-        onNavigate={setActiveTab}
-        onToggleMobileMenu={() => setIsMobileMenuOpen(prev => !prev)}
-        isMobileMenuOpen={isMobileMenuOpen}
-      />
-
-      {/* Main Workspace */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Sidebar */}
-        <Sidebar
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          isOpenMobile={isMobileMenuOpen}
-          onCloseMobile={() => setIsMobileMenuOpen(false)}
-        />
-
-        {/* Content View */}
-        <main className="flex-1 overflow-y-auto bg-slate-950">
-          {activeTab === 'dashboard' && (
-            <Dashboard
-              onNavigate={setActiveTab}
-              onOpenCreateProject={() => setIsCreateProjectOpen(true)}
-              onOpenAssistant={() => setIsAssistantOpen(true)}
-            />
-          )}
-          {activeTab === 'projects' && (
-            <ProjectsPage
-              onOpenCreateModal={() => setIsCreateProjectOpen(true)}
-              onOpenWizard={() => setIsWizardOpen(true)}
-              onSelectProject={setActiveTab}
-            />
-          )}
-          {activeTab === 'project-settings' && <ProjectSettingsPage />}
-          {activeTab === 'towers' && <TowersPage />}
-          {activeTab === 'inventory' && <UnitInventoryPage />}
-          {activeTab === 'sales' && <SalesCustomersPage />}
-          {activeTab === 'tasks' && <Tasks />}
-          {activeTab === 'materials' && <Materials />}
-          {activeTab === 'workforce' && <Workforce />}
-          {activeTab === 'stakeholders' && <Stakeholders />}
-          {activeTab === 'finance' && <Finance />}
-          {activeTab === 'documents' && <Documents />}
-          {activeTab === 'daily-reports' && <DailyReports />}
-          {activeTab === 'cameras' && <CameraHub />}
-          {activeTab === 'safety' && <SafetyDashboard />}
-          {activeTab === 'ai-insights' && <AIInsightsPage />}
-          {activeTab === 'audit' && <AuditPage />}
-          {activeTab === 'reports' && <ReportsExport />}
-          {activeTab === 'team' && <TeamManagementPage />}
-          {activeTab === 'company-settings' && <CompanyProfileSettingsPage />}
-        </main>
-      </div>
-
-      {/* Global Search Modal */}
-      <GlobalSearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-        onNavigate={setActiveTab}
-      />
-
-      {/* AI Assistant Drawer */}
-      <AIAssistantDrawer
-        isOpen={isAssistantOpen}
-        onClose={() => setIsAssistantOpen(false)}
-      />
-
-      {/* Create Project Modal */}
-      <CreateFirstProjectModal
-        isOpen={isCreateProjectOpen}
-        onClose={() => setIsCreateProjectOpen(false)}
-        onProjectCreated={() => {
-          setIsCreateProjectOpen(false);
-          setIsWizardOpen(true);
-        }}
-      />
-
-      {/* 9-Step Project Wizard Modal */}
-      <ProjectWizardModal
-        isOpen={isWizardOpen}
-        onClose={() => setIsWizardOpen(false)}
-      />
-    </div>
+    <SafetyProvider key={currentUser.id}>
+      <Shell onSearch={() => setSearch(true)} banner={<ConnectionStatusBanner syncError={workspaceSyncError} onRetry={retryWorkspaceSync} />}><Screens /></Shell>
+      {search && <Suspense fallback={null}><div className="records"><GlobalSearchModal isOpen onClose={() => setSearch(false)} onNavigate={(to: string) => { setSearch(false); navigate(({ dashboard: 'business', cameras: 'cameras', safety: 'violations' } as Record<string, string>)[to] || to); }} /></div></Suspense>}
+    </SafetyProvider>
   );
 };
 
-export function App() {
-  return (
-    <BuilderDataProvider>
-      <MainAppContent />
-    </BuilderDataProvider>
-  );
+export default function App() {
+  return <BuilderDataProvider><Main /></BuilderDataProvider>;
 }
-
-export default App;

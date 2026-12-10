@@ -23,11 +23,11 @@ export const UnitInventoryPage: React.FC = () => {
     tower_id: towers[0]?.id || '',
     floor_number: 1,
     bhk: '2 BHK',
-    carpet_area: 750,
-    base_price: 6500000,
-    other_charges: 300000,
-    facing: 'East',
-    parking: '1 Covered',
+    carpet_area: 0,
+    base_price: 0,
+    other_charges: 0,
+    facing: '',
+    parking: '',
     status: 'available' as UnitStatus
   });
 
@@ -59,11 +59,11 @@ export const UnitInventoryPage: React.FC = () => {
       tower_id: towers[0]?.id || '',
       floor_number: 1,
       bhk: '2 BHK',
-      carpet_area: 750,
-      base_price: 6500000,
-      other_charges: 300000,
-      facing: 'East',
-      parking: '1 Covered',
+      carpet_area: 0,
+      base_price: 0,
+      other_charges: 0,
+      facing: '',
+      parking: '',
       status: 'available'
     });
   };
@@ -86,10 +86,10 @@ export const UnitInventoryPage: React.FC = () => {
   };
 
   const statusPieData = [
-    { name: 'Available', value: statusCounts.available || (projectUnits.length === 0 ? 12 : 0), color: '#10b981' },
-    { name: 'On Hold', value: statusCounts.hold || (projectUnits.length === 0 ? 4 : 0), color: '#3b82f6' },
-    { name: 'Booked', value: statusCounts.booked || (projectUnits.length === 0 ? 8 : 0), color: '#f59e0b' },
-    { name: 'Sold', value: statusCounts.sold || (projectUnits.length === 0 ? 16 : 0), color: '#a855f7' },
+    { name: 'Available', value: statusCounts.available, color: '#10b981' },
+    { name: 'On Hold', value: statusCounts.hold, color: '#3b82f6' },
+    { name: 'Booked', value: statusCounts.booked, color: '#f59e0b' },
+    { name: 'Sold', value: statusCounts.sold, color: '#a855f7' },
   ].filter(d => d.value > 0);
 
   // Chart 2: BHK Configuration Breakdown
@@ -103,13 +103,6 @@ export const UnitInventoryPage: React.FC = () => {
     units: bhkCounts[bhk]
   }));
 
-  const fallbackBhkData = bhkChartData.length > 0 ? bhkChartData : [
-    { name: '1 BHK', units: 24 },
-    { name: '2 BHK', units: 48 },
-    { name: '3 BHK', units: 36 },
-    { name: '4 BHK / Duplex', units: 12 },
-  ];
-
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto text-xs animate-fade-in-up">
       
@@ -118,7 +111,7 @@ export const UnitInventoryPage: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
             <Building2 className="h-5 w-5 text-blue-400" />
-            Flats & Unit Inventory Management
+            Units
           </h2>
           <p className="text-slate-400">
             Site: <strong className="text-slate-200">{selectedProject.name}</strong> • Real-time status matrix across all towers ({projectUnits.length} total units)
@@ -148,7 +141,7 @@ export const UnitInventoryPage: React.FC = () => {
           </div>
 
           <div className="h-52 w-full relative flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
+            {statusPieData.length === 0 ? <p className="m-auto self-center text-center text-soft">No units yet.</p> : (<ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={statusPieData}
@@ -168,7 +161,7 @@ export const UnitInventoryPage: React.FC = () => {
                   contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
                 />
               </PieChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer>)}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800">
@@ -196,9 +189,9 @@ export const UnitInventoryPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="h-52 w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={fallbackBhkData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <div className="flex h-52 w-full pt-2">
+            {bhkChartData.length === 0 ? <p className="m-auto self-center text-center text-soft">No units yet.</p> : (<ResponsiveContainer width="100%" height="100%">
+              <BarChart data={bhkChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
                 <YAxis stroke="#64748b" tick={{ fill: '#94a3b8', fontSize: 11 }} />
@@ -208,7 +201,7 @@ export const UnitInventoryPage: React.FC = () => {
                 />
                 <Bar dataKey="units" fill="#3b82f6" radius={[8, 8, 0, 0]} barSize={36} />
               </BarChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer>)}
           </div>
         </div>
 
@@ -298,7 +291,7 @@ export const UnitInventoryPage: React.FC = () => {
                     </div>
                     <div>
                       <span className="text-slate-500">Facing / Parking:</span>
-                      <div className="font-bold text-slate-200">{unit.facing || 'East'}</div>
+                      <div className="font-bold text-slate-200">{unit.facing || 'Not set'}</div>
                     </div>
                   </div>
 
@@ -373,7 +366,7 @@ export const UnitInventoryPage: React.FC = () => {
                   <input
                     type="number"
                     required
-                    value={form.floor_number}
+                    value={form.floor_number || ''}
                     onChange={e => setForm({...form, floor_number: Number(e.target.value)})}
                     className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-500"
                   />
@@ -401,7 +394,7 @@ export const UnitInventoryPage: React.FC = () => {
                   <input
                     type="number"
                     required
-                    value={form.carpet_area}
+                    value={form.carpet_area || ''}
                     onChange={e => setForm({...form, carpet_area: Number(e.target.value)})}
                     className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono focus:outline-none focus:border-amber-500"
                   />
@@ -428,7 +421,7 @@ export const UnitInventoryPage: React.FC = () => {
                   <input
                     type="number"
                     required
-                    value={form.base_price}
+                    value={form.base_price || ''}
                     onChange={e => setForm({...form, base_price: Number(e.target.value)})}
                     className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono focus:outline-none focus:border-amber-500"
                   />
@@ -438,7 +431,7 @@ export const UnitInventoryPage: React.FC = () => {
                   <input
                     type="number"
                     required
-                    value={form.other_charges}
+                    value={form.other_charges || ''}
                     onChange={e => setForm({...form, other_charges: Number(e.target.value)})}
                     className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono focus:outline-none focus:border-amber-500"
                   />

@@ -49,7 +49,7 @@ _schema_lock = threading.Lock()
 
 def ensure_schema() -> bool:
     """
-    Create any missing tables once per process (never alters existing ones).
+    Create missing tables and columns once per process (see migrate.py: nothing is deleted).
     Retried lazily so a database that was asleep/unreachable at boot still gets
     new tables (e.g. email_verifications) on the first request that reaches it.
     """
@@ -61,7 +61,10 @@ def ensure_schema() -> bool:
             return True
         import backend.app.models.models  # noqa: F401  register all tables
         import backend.app.models  # noqa: F401
+        from backend.app.core.migrate import upgrade
         Base.metadata.create_all(bind=engine)
+        with engine.begin() as conn:
+            upgrade(conn, Base.metadata)
         _schema_ready = True
         return True
 

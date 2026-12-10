@@ -11,29 +11,17 @@ import {
   ResponsiveContainer, AreaChart, Area, BarChart, Bar, 
   PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend, CartesianGrid 
 } from 'recharts';
-import { DashboardSkeleton } from '../components/common/Skeleton';
 
 interface DashboardProps {
   onNavigate: (tab: string) => void;
   onOpenCreateProject: () => void;
-  onOpenAssistant: () => void;
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreateProject, onOpenAssistant }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreateProject }) => {
   const { 
     company, projects, selectedProject, metrics, towers, units, 
-    customers, expenses, cameras, incidents, activityLogs, workspaceLoading 
+    customers, expenses, activityLogs 
   } = useBuilderData();
-
-  // Only block on the skeleton when there is nothing cached to show; otherwise render the
-  // cached workspace immediately while the cloud copy refreshes in the background.
-  if (workspaceLoading && projects.length === 0) {
-    return (
-      <div className="p-6 max-w-7xl mx-auto space-y-6">
-        <DashboardSkeleton />
-      </div>
-    );
-  }
 
   if (projects.length === 0) {
     return (
@@ -44,7 +32,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
 
         <div className="space-y-2 max-w-lg">
           <h2 className="text-2xl font-black text-white tracking-tight">
-            Welcome to {company?.name || 'BuildSmart AI'}
+            Welcome to {company?.name || 'SafeSite 360'}
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
             Create your first construction project to configure towers, floor levels, flat inventories, customer sales bookings, and site workforce.
@@ -91,45 +79,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
   // --- Real Tower Progress Data from Central Metrics Engine ---
   const towerProgressData = metrics.towerProgressList || [];
 
-  // Real Camera & Safety metrics
-  const activeCamerasCount = cameras.filter(c => c.status === 'online').length;
   const recentLogs = activityLogs.slice(0, 5);
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto text-xs animate-fade-in-up">
-      {/* Top Banner with Glassmorphism */}
-      <div className="rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/15 via-slate-900 to-slate-950 p-6 shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 glass-panel-glow">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-sm">
-              {company?.name || 'Builder Platform'}
-            </span>
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              {selectedProject ? `${selectedProject.name} (${selectedProject.project_code || 'RERA'})` : 'Consolidated Portfolio Overview'}
-            </h2>
-          </div>
-          <p className="text-xs text-slate-300 max-w-2xl">
-            {selectedProject ? selectedProject.location : 'Consolidated corporate portfolio metrics across all ongoing real-estate projects'}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onOpenCreateProject}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition border border-slate-700 active:scale-95"
-          >
-            <Plus className="h-4 w-4 text-amber-400" />
-            <span>New Project</span>
-          </button>
-          <button
-            onClick={onOpenAssistant}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 hover:brightness-110 transition active:scale-95"
-          >
-            <Sparkles className="h-4 w-4" />
-            <span>AI Assistant</span>
-          </button>
-        </div>
-      </div>
+      <header>
+        <h1 className="font-head text-[26px] font-semibold">Business overview</h1>
+        <p className="text-soft">{[selectedProject?.name, company?.name].filter(Boolean).join(', ')}</p>
+      </header>
 
       {/* Row 1: Executive KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
@@ -225,10 +182,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
             </div>
           </div>
           <div className="text-[10px] text-slate-400 flex justify-between">
-            <span>Safety Alerts: <strong className="text-rose-400">{metrics.openIncidentsCount}</strong></span>
-            <span className="text-emerald-400 font-bold flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping"></span> Live Roster
-            </span>
           </div>
         </div>
       </div>
@@ -471,61 +424,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, onOpenCreatePr
 
       </div>
 
-      {/* Row 4: Site Safety & Camera Status Card */}
-      <div className="rounded-3xl border border-slate-800 bg-slate-900 p-5 space-y-4 shadow-xl">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              Site Safety & Monitoring Status
-            </h3>
-            <p className="text-slate-400 text-[11px]">Real camera connectivity and site safety incidents</p>
-          </div>
-          <button 
-            onClick={() => onNavigate('safety')}
-            className="text-amber-400 hover:text-amber-300 font-bold text-[11px] flex items-center gap-1 transition"
-          >
-            <span>Safety Dashboard</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
-              <Video className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-lg font-bold text-white font-mono">{activeCamerasCount} / {cameras.length}</div>
-              <div className="text-[11px] text-slate-400">Active AI Cameras</div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
-              <ShieldAlert className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-lg font-bold text-rose-400 font-mono">{metrics.openIncidentsCount}</div>
-              <div className="text-[11px] text-slate-400">Open Incidents Pending</div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-lg font-bold text-emerald-400 font-mono">
-                {incidents.filter(i => i.status === 'resolved').length}
-              </div>
-              <div className="text-[11px] text-slate-400">Resolved Safety Issues</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Row 5: Quick Operational Shortcuts */}
+      {/* Row 4: Quick Operational Shortcuts */}
       <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div>

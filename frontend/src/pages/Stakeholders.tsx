@@ -17,7 +17,7 @@ export const Stakeholders: React.FC = () => {
     email: '',
     gstin: '',
     category: 'Civil & RCC Structural',
-    contract_value: 5000000
+    contract_value: 0
   });
 
   const [vndForm, setVndForm] = useState({
@@ -70,7 +70,7 @@ export const Stakeholders: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
             <Users className="h-5 w-5 text-amber-400" />
-            Contractors & Material Vendors
+            Contractors and vendors
           </h2>
           <p className="text-xs text-slate-400">
             Site: <strong className="text-slate-200">{selectedProject.name}</strong> • Trade contract agreements and supplier accounts
@@ -192,7 +192,7 @@ export const Stakeholders: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Contract Value (₹)</label>
-                  <input type="number" required value={cntForm.contract_value} onChange={e => setCntForm({...cntForm, contract_value: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
+                  <input type="number" required value={cntForm.contract_value || ''} onChange={e => setCntForm({...cntForm, contract_value: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">

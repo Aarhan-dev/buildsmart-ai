@@ -36,3 +36,9 @@ ai-monitoring/datasets/
 *.backup.tsx
 update_*.py
 fix_*.py
+
+# Local development database and files
+.local/
+
+# Trained candidates: the one in use is in backend/app/models/weights
+ml/candidates/**/*.onnx

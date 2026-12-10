@@ -82,14 +82,6 @@ export const Workforce: React.FC = () => {
     color: ROLE_COLORS[idx % ROLE_COLORS.length]
   }));
 
-  const fallbackChartData = chartData.length > 0 ? chartData : [
-    { name: 'Mason', value: 12, color: '#f59e0b' },
-    { name: 'Steel Fixer', value: 8, color: '#3b82f6' },
-    { name: 'Welder', value: 6, color: '#10b981' },
-    { name: 'Electrician', value: 4, color: '#a855f7' },
-    { name: 'Plumber', value: 4, color: '#ec4899' },
-  ];
-
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto text-xs animate-fade-in-up">
       {/* Header */}
@@ -97,7 +89,7 @@ export const Workforce: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
             <Users className="h-5 w-5 text-purple-400" />
-            Workforce & Labour Roster
+            Workforce
           </h2>
           <p className="text-slate-400">
             Site: <strong className="text-slate-200">{selectedProject.name}</strong> • Real-time attendance, trades, and on-site headcounts
@@ -169,10 +161,10 @@ export const Workforce: React.FC = () => {
           </div>
 
           <div className="h-40 w-full relative flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
+            {chartData.length === 0 ? <p className="m-auto self-center text-center text-soft">Add workers to see the trades on site.</p> : (<ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={fallbackChartData}
+                  data={chartData}
                   cx="50%"
                   cy="50%"
                   innerRadius={40}
@@ -180,7 +172,7 @@ export const Workforce: React.FC = () => {
                   paddingAngle={3}
                   dataKey="value"
                 >
-                  {fallbackChartData.map((entry, index) => (
+                  {chartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
@@ -189,11 +181,11 @@ export const Workforce: React.FC = () => {
                   contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
                 />
               </PieChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer>)}
           </div>
 
           <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-800">
-            {fallbackChartData.map(item => (
+            {chartData.map(item => (
               <span key={item.name} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-[10px] text-slate-300">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
                 <span>{item.name} ({item.value})</span>

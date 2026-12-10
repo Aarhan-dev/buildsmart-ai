@@ -74,28 +74,28 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
   // Tower Basic Info
-  const [towerName, setTowerName] = useState('Tower A - Royal Wing');
+  const [towerName, setTowerName] = useState('');
   const [towerType, setTowerType] = useState('Residential High-Rise');
   const [basementCount, setBasementCount] = useState(2);
   const [podiumCount, setPodiumCount] = useState(1);
   const [hasGroundFloor, setHasGroundFloor] = useState(true);
   const [typicalFloorCount, setTypicalFloorCount] = useState(18);
-  const [parkingCapacity, setParkingCapacity] = useState(90);
+  const [parkingCapacity, setParkingCapacity] = useState(0);
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState('');
   const [description, setDescription] = useState('');
 
   // Default Unit Profiles
   const defaultStandardUnits: UnitProfile[] = [
-    { id: '1', bhk: '2 BHK', unitType: 'Residential', carpetArea: 680, superBuiltUpArea: 980, ratePerSqft: 8500, pricingBasis: 'super_built_up', otherCharges: 350000, facing: 'East', parking: '1 Covered' },
-    { id: '2', bhk: '2 BHK', unitType: 'Residential', carpetArea: 680, superBuiltUpArea: 980, ratePerSqft: 8500, pricingBasis: 'super_built_up', otherCharges: 350000, facing: 'North', parking: '1 Covered' },
-    { id: '3', bhk: '3 BHK', unitType: 'Residential', carpetArea: 1050, superBuiltUpArea: 1520, ratePerSqft: 8800, pricingBasis: 'super_built_up', otherCharges: 450000, facing: 'East', parking: '2 Covered' },
-    { id: '4', bhk: '3 BHK', unitType: 'Residential', carpetArea: 1050, superBuiltUpArea: 1520, ratePerSqft: 8800, pricingBasis: 'super_built_up', otherCharges: 450000, facing: 'North', parking: '2 Covered' },
+    { id: '1', bhk: '2 BHK', unitType: 'Residential', carpetArea: 680, superBuiltUpArea: 980, ratePerSqft: 0, pricingBasis: 'super_built_up', otherCharges: 0, facing: 'East', parking: '1 Covered' },
+    { id: '2', bhk: '2 BHK', unitType: 'Residential', carpetArea: 680, superBuiltUpArea: 980, ratePerSqft: 0, pricingBasis: 'super_built_up', otherCharges: 0, facing: 'North', parking: '1 Covered' },
+    { id: '3', bhk: '3 BHK', unitType: 'Residential', carpetArea: 1050, superBuiltUpArea: 1520, ratePerSqft: 0, pricingBasis: 'super_built_up', otherCharges: 0, facing: 'East', parking: '2 Covered' },
+    { id: '4', bhk: '3 BHK', unitType: 'Residential', carpetArea: 1050, superBuiltUpArea: 1520, ratePerSqft: 0, pricingBasis: 'super_built_up', otherCharges: 0, facing: 'North', parking: '2 Covered' },
   ];
 
   const defaultPenthouseUnits: UnitProfile[] = [
-    { id: 'p1', bhk: '5 BHK Penthouse', unitType: 'Penthouse', carpetArea: 2400, superBuiltUpArea: 3500, ratePerSqft: 11500, pricingBasis: 'super_built_up', otherCharges: 1000000, facing: 'North-East', parking: '3 Covered' },
-    { id: 'p2', bhk: '5 BHK Penthouse', unitType: 'Penthouse', carpetArea: 2400, superBuiltUpArea: 3500, ratePerSqft: 11500, pricingBasis: 'super_built_up', otherCharges: 1000000, facing: 'East', parking: '3 Covered' },
+    { id: 'p1', bhk: '5 BHK Penthouse', unitType: 'Penthouse', carpetArea: 2400, superBuiltUpArea: 3500, ratePerSqft: 0, pricingBasis: 'super_built_up', otherCharges: 0, facing: 'North-East', parking: '3 Covered' },
+    { id: 'p2', bhk: '5 BHK Penthouse', unitType: 'Penthouse', carpetArea: 2400, superBuiltUpArea: 3500, ratePerSqft: 0, pricingBasis: 'super_built_up', otherCharges: 0, facing: 'East', parking: '3 Covered' },
   ];
 
   // Tier Strategy Rules
@@ -365,7 +365,7 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                   <input
                     type="number"
                     min="0"
-                    value={parkingCapacity}
+                    value={parkingCapacity || ''}
                     onChange={e => setParkingCapacity(Number(e.target.value))}
                     className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-slate-100 font-mono"
                   />
@@ -388,7 +388,7 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                       type="number"
                       min="0"
                       max="6"
-                      value={basementCount}
+                      value={basementCount || ''}
                       onChange={e => setBasementCount(Number(e.target.value))}
                       className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono text-center font-bold"
                     />
@@ -414,7 +414,7 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                       type="number"
                       min="0"
                       max="10"
-                      value={podiumCount}
+                      value={podiumCount || ''}
                       onChange={e => setPodiumCount(Number(e.target.value))}
                       className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono text-center font-bold"
                     />
@@ -427,7 +427,7 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                       type="number"
                       min="1"
                       max="100"
-                      value={typicalFloorCount}
+                      value={typicalFloorCount || ''}
                       onChange={e => setTypicalFloorCount(Number(e.target.value))}
                       className="w-full rounded-xl border border-amber-500/50 bg-slate-950 px-3 py-2 text-amber-400 font-mono text-center font-black text-sm"
                     />
@@ -479,7 +479,7 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                       toFloor: typicalFloorCount,
                       floorType: 'Residential',
                       unitProfiles: [
-                        { id: `${Date.now()}_1`, bhk: '3 BHK', unitType: 'Residential', carpetArea: 1050, superBuiltUpArea: 1520, ratePerSqft: 9000, pricingBasis: 'super_built_up', otherCharges: 450000, facing: 'East', parking: '2 Covered' }
+                        { id: `${Date.now()}_1`, bhk: '3 BHK', unitType: 'Residential', carpetArea: 1050, superBuiltUpArea: 1520, ratePerSqft: 0, pricingBasis: 'super_built_up', otherCharges: 0, facing: 'East', parking: '2 Covered' }
                       ]
                     };
                     setTierRules([...tierRules, newTier]);
@@ -516,7 +516,7 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                           type="number"
                           min="1"
                           max={typicalFloorCount}
-                          value={tier.fromFloor}
+                          value={tier.fromFloor || ''}
                           onChange={e => {
                             const copy = [...tierRules];
                             copy[tierIdx].fromFloor = Number(e.target.value);
@@ -529,7 +529,7 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                           type="number"
                           min="1"
                           max={typicalFloorCount}
-                          value={tier.toFloor}
+                          value={tier.toFloor || ''}
                           onChange={e => {
                             const copy = [...tierRules];
                             copy[tierIdx].toFloor = Number(e.target.value);
@@ -565,9 +565,9 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                               unitType: 'Residential',
                               carpetArea: 700,
                               superBuiltUpArea: 1000,
-                              ratePerSqft: 8500,
+                              ratePerSqft: 0,
                               pricingBasis: 'super_built_up',
-                              otherCharges: 350000,
+                              otherCharges: 0,
                               facing: 'East',
                               parking: '1 Covered'
                             });
@@ -605,7 +605,7 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                                 <input
                                   type="number"
                                   min="50"
-                                  value={unit.carpetArea}
+                                  value={unit.carpetArea || ''}
                                   onChange={e => {
                                     const copy = [...tierRules];
                                     const val = Number(e.target.value);
@@ -622,7 +622,7 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                                 <input
                                   type="number"
                                   min="50"
-                                  value={unit.superBuiltUpArea}
+                                  value={unit.superBuiltUpArea || ''}
                                   onChange={e => {
                                     const copy = [...tierRules];
                                     copy[tierIdx].unitProfiles[unitIdx].superBuiltUpArea = Number(e.target.value);
@@ -637,7 +637,7 @@ export const OneGoTowerModal: React.FC<OneGoTowerModalProps> = ({
                                 <input
                                   type="number"
                                   min="100"
-                                  value={unit.ratePerSqft}
+                                  value={unit.ratePerSqft || ''}
                                   onChange={e => {
                                     const copy = [...tierRules];
                                     copy[tierIdx].unitProfiles[unitIdx].ratePerSqft = Number(e.target.value);

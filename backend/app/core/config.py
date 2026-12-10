@@ -6,16 +6,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-UPLOAD_DIR = BASE_DIR / "uploads"
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR") or BASE_DIR / "uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-for sub in ["photos", "documents", "snapshots", "videos"]:
-    (UPLOAD_DIR / sub).mkdir(exist_ok=True)
 
 
 class Settings:
-    PROJECT_NAME = "BuildSmart AI"
-    VERSION = "1.0.0"
+    PROJECT_NAME = "SafeSite 360"
     API_V1_STR = "/api"
 
     SECRET_KEY = os.getenv(
@@ -37,7 +34,8 @@ class Settings:
     UPLOAD_PATH = str(UPLOAD_DIR)
 
     # "production" enables strict checks (no default secret, no console email).
-    APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+    # Render sets RENDER=true, so a forgotten APP_ENV cannot leave a public server in development mode.
+    APP_ENV = os.getenv("APP_ENV", "production" if os.getenv("RENDER") else "development").strip().lower()
 
     # Comma-separated list of allowed browser origins. "*" keeps the old open behaviour.
     CORS_ORIGINS = [
@@ -48,7 +46,7 @@ class Settings:
     # EMAIL_PROVIDER: brevo | resend | smtp | console (console = dev only, prints to server log)
     EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "").strip().lower()
     EMAIL_FROM_ADDRESS = os.getenv("EMAIL_FROM_ADDRESS", "").strip()
-    EMAIL_FROM_NAME = os.getenv("EMAIL_FROM_NAME", "BuildSmart AI").strip()
+    EMAIL_FROM_NAME = os.getenv("EMAIL_FROM_NAME", "SafeSite 360").strip()
     BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
     RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
     SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
@@ -65,6 +63,27 @@ class Settings:
     OTP_MAX_SENDS_PER_HOUR = int(os.getenv("OTP_MAX_SENDS_PER_HOUR", "5"))
     OTP_MAX_SENDS_PER_IP_PER_HOUR = int(os.getenv("OTP_MAX_SENDS_PER_IP_PER_HOUR", "20"))
 
+    # Public address of the web app, used in invitation and alert emails.
+    APP_URL = os.getenv("APP_URL", "").strip().rstrip("/")
+
+    # --- Private media (evidence frames, uploads, documents) ---
+    # local: backend/uploads/private | supabase: a PRIVATE bucket. Render's disk is wiped on
+    # every deploy, so use supabase there.
+    STORAGE_PROVIDER = os.getenv("STORAGE_PROVIDER", "local").strip().lower()
+    SUPABASE_PRIVATE_BUCKET = os.getenv("SUPABASE_PRIVATE_BUCKET", "safesite-private").strip()
+    MAX_IMAGE_MB = int(os.getenv("MAX_IMAGE_MB", "15"))
+    MAX_VIDEO_MB = int(os.getenv("MAX_VIDEO_MB", "300"))
+    MAX_DOCUMENT_MB = int(os.getenv("MAX_DOCUMENT_MB", "50"))
+    MAX_VIDEO_MINUTES = int(os.getenv("MAX_VIDEO_MINUTES", "30"))
+
+    # --- Cameras ---
+    # Encrypts stored stream URLs. Falls back to a key derived from SECRET_KEY.
+    CAMERA_CREDENTIALS_KEY = os.getenv("CAMERA_CREDENTIALS_KEY", "").strip()
+    # Allow rtsp/http cameras on private networks. Only enable when the backend runs on site
+    # or on a trusted VPN: otherwise users could make the server probe its own network.
+    ALLOW_PRIVATE_CAMERA_HOSTS = os.getenv("ALLOW_PRIVATE_CAMERA_HOSTS", "false").lower() == "true"
+    MAX_CCTV_WORKERS = int(os.getenv("MAX_CCTV_WORKERS", "4"))
+
     @property
     def is_production(self) -> bool:
         return self.APP_ENV == "production"
@@ -75,9 +94,9 @@ if not Settings.DATABASE_URL:
         "DATABASE_URL is missing. Make sure backend/.env exists."
     )
 
-if Settings.APP_ENV == "production" and not os.getenv("SECRET_KEY"):
+if Settings.APP_ENV == "production" and len(os.getenv("SECRET_KEY", "")) < 24:
     raise RuntimeError(
-        "SECRET_KEY must be set when APP_ENV=production (JWTs and OTP hashes depend on it)."
+        "SECRET_KEY must be set to a long random value in production (sign-ins and codes depend on it)."
     )
 
 settings = Settings()

@@ -1,0 +1,71 @@
+from backend.tests.helpers import OUTBOX, PASSWORD, code_for
+
+
+def test_wrong_expired_and_reused_codes(client):
+    email = "otp@example.com"
+    client.post("/api/auth/send-signup-otp", json={"email": email, "full_name": "Otp"})
+    code = code_for(email)
+    body = {"email": email, "full_name": "Otp", "password": PASSWORD}
+    wrong = "000000" if code != "000000" else "111111"
+    assert client.post("/api/auth/verify-signup-otp", json={**body, "otp": wrong}).status_code == 400
+    assert client.post("/api/auth/verify-signup-otp", json={**body, "otp": code}).status_code == 201
+    assert client.post("/api/auth/verify-signup-otp", json={**body, "otp": code}).status_code in (400, 409)
+
+
+def test_password_reset_signs_out_old_sessions(client, signup):
+    u = signup("reset@example.com", "Rita Reset")
+    u.get("/auth/me")
+    assert client.post("/api/auth/forgot-password", json={"email": "reset@example.com"}).status_code == 200
+    body = {"email": "reset@example.com", "otp": code_for("reset@example.com"), "new_password": "Another-pass-7"}
+    r = client.post("/api/auth/reset-password", json=body)
+    assert r.status_code == 200
+    u.get("/auth/me", 401)
+    assert client.post("/api/auth/reset-password", json=body).status_code == 400  # single use
+    assert client.post("/api/auth/login", json={"email": "reset@example.com", "password": PASSWORD}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "reset@example.com", "password": "Another-pass-7"}).status_code == 200
+
+
+def test_reset_does_not_reveal_accounts_and_locks_after_guesses(client, signup):
+    signup("guess@example.com", "Gus")
+    before = len(OUTBOX)
+    unknown = client.post("/api/auth/forgot-password", json={"email": "nobody@example.com"})
+    assert len(OUTBOX) == before
+    known = client.post("/api/auth/forgot-password", json={"email": "guess@example.com"})
+    assert unknown.json() == known.json() and unknown.status_code == known.status_code == 200
+    code = code_for("guess@example.com")
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(5):
+        client.post("/api/auth/reset-password", json={"email": "guess@example.com", "otp": wrong, "new_password": "Whatever-123"})
+    assert client.post("/api/auth/reset-password", json={"email": "guess@example.com", "otp": code, "new_password": "Whatever-123"}).status_code == 400
+
+
+def test_login_is_rate_limited(client, signup):
+    signup("limited@example.com", "Lim")
+    codes = [client.post("/api/auth/login", json={"email": "limited@example.com", "password": "nope-nope"}).status_code for _ in range(12)]
+    assert codes[0] == 401 and codes[-1] == 429
+
+
+def test_change_password_and_profile(signup, client):
+    u = signup("change@example.com", "Chan")
+    u.post("/auth/change-password", 400, json={"current_password": "wrong", "new_password": "New-password-1"})
+    new = u.post("/auth/change-password", json={"current_password": PASSWORD, "new_password": "New-password-1"})
+    u.get("/auth/me", 401)
+    h = {"Authorization": f"Bearer {new['access_token']}"}
+    assert client.patch("/api/auth/me", headers=h, json={"full_name": "Chan Ge", "role": "admin"}).json()["full_name"] == "Chan Ge"
+    assert client.get("/api/auth/me", headers=h).json()["role"] == "builder"
+
+
+def test_every_route_needs_a_session(client):
+    open_paths = {"/api/auth/send-signup-otp", "/api/auth/resend-signup-otp", "/api/auth/verify-signup-otp", "/api/auth/register", "/api/auth/login",
+                  "/api/auth/forgot-password", "/api/auth/reset-password", "/api/media/{token}", "/", "/health", "/health/ready"}
+    checked = 0
+    for path, methods in client.get("/openapi.json").json()["paths"].items():
+        if path in open_paths:
+            continue
+        for method in methods:
+            url = path
+            for name in ("project_id", "user_id", "invite_id", "camera_id", "violation_id", "inspection_id", "doc_id", "job_id"):
+                url = url.replace("{%s}" % name, "1")
+            assert client.request(method, url).status_code == 401, f"{method} {path} is open"
+            checked += 1
+    assert checked > 45

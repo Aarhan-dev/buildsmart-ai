@@ -7,7 +7,6 @@ import {
   WorkspaceStatus, DashboardMetrics, AuditLogEntry
 } from '../types';
 import { authService } from '../services/authService';
-import { projectService } from '../services/projectService';
 import { workspaceService, WorkspaceData } from '../services/workspaceService';
 import { SESSION_EXPIRED_EVENT, describeApiError } from '../services/api';
 import { auditService } from '../services/auditService';
@@ -40,8 +39,10 @@ interface BuilderDataContextType {
   // Projects
   projects: Project[];
   selectedProject: Project | null;
+  selectedProjectId: string | null;
+  setSelectedProjectId: (id: string | null) => void;
   setSelectedProject: (p: Project | null) => void;
-  addProject: (p: Omit<Project, 'id' | 'created_at' | 'spent' | 'setup_completed_steps'>) => Project;
+  addProject: (p: Omit<Project, 'id' | 'created_at' | 'spent' | 'setup_completed_steps'>, id?: string) => Project;
   updateProject: (id: string, updates: Partial<Project>) => void;
   deleteProject: (id: string) => void;
 
@@ -651,10 +652,10 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   // --- Project CRUD ---
-  const addProject = (pData: Omit<Project, 'id' | 'created_at' | 'spent' | 'setup_completed_steps'>) => {
+  const addProject = (pData: Omit<Project, 'id' | 'created_at' | 'spent' | 'setup_completed_steps'>, id?: string) => {
     const newProj: Project = {
       ...pData,
-      id: `proj_${Date.now()}`,
+      id: id || `proj_${Date.now()}`,  // projects registered on the server bring their own id
       spent: 0,
       setup_completed_steps: 1,
       created_at: new Date().toISOString()
@@ -1156,7 +1157,7 @@ export const BuilderDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
       currentUser, setCurrentUser, logout, workspaceLoading, workspaceStatus, workspaceSyncError, retryWorkspaceSync,
       company, saveCompanyProfile, budgetCategories, addBudgetCategory, removeBudgetCategory, renameBudgetCategory,
       teamMembers, inviteTeamMember, removeTeamMember,
-      projects, selectedProject, setSelectedProject: (p) => setSelectedProjectId(p ? p.id : null), addProject, updateProject, deleteProject,
+      projects, selectedProject, selectedProjectId, setSelectedProjectId, setSelectedProject: (p) => setSelectedProjectId(p ? p.id : null), addProject, updateProject, deleteProject,
       towers, addTower, updateTower, deleteTower, floors, addFloor, bulkGenerateFloors,
       units, addUnit, updateUnit, bulkGenerateUnits, updateUnitStatus, deleteUnit,
       customers, addCustomer, updateCustomer, deleteCustomer, payments, addPayment, updatePayment, deletePayment,

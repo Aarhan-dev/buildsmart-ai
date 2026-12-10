@@ -26,6 +26,7 @@ export const API_ORIGIN = API_BASE_URL.replace(/\/api$/, '');
 // Render's free tier sleeps after ~15 min idle; the first request then waits while the
 // instance boots (often 30–60 s). Give a single attempt enough time to survive that
 // instead of failing at an arbitrary short timeout.
+const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const REQUEST_TIMEOUT_MS = 75_000;
 const SLOW_REQUEST_THRESHOLD_MS = 4_000;
 const MAX_RETRIES = 2;
@@ -68,6 +69,7 @@ type TrackedConfig = InternalAxiosRequestConfig & {
 };
 
 const startTracking = (config: TrackedConfig) => {
+  if (config.timeout === 0) return; // uploads show their own progress
   config._slowTimer = setTimeout(() => {
     config._markedSlow = true;
     slowRequests += 1;
@@ -90,7 +92,7 @@ const stopTracking = (config?: TrackedConfig) => {
 // ---------------------------------------------------------------------------
 export const SESSION_EXPIRED_EVENT = 'buildsmart:session-expired';
 export const AUTH_NOTICE_KEY = 'buildsmart_auth_notice';
-const AUTH_ENDPOINTS = ['/auth/login', '/auth/send-signup-otp', '/auth/resend-signup-otp', '/auth/verify-signup-otp'];
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/send-signup-otp', '/auth/resend-signup-otp', '/auth/verify-signup-otp', '/auth/reset-password', '/auth/forgot-password'];
 
 export const clearStoredSession = () => {
   localStorage.removeItem('buildsmart_token');
@@ -107,6 +109,9 @@ api.interceptors.request.use((config) => {
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
+  // Lets the server cut days, report periods and due dates in the user's own zone.
+  config.headers?.set('X-Time-Zone', TIME_ZONE);
 
   // If payload is FormData, delete Content-Type so browser sets multipart boundary automatically
   if (config.data instanceof FormData && config.headers) {

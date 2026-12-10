@@ -16,7 +16,7 @@ export const Tasks: React.FC = () => {
     assigned_person: '',
     contractor_id: '',
     start_date: new Date().toISOString().split('T')[0],
-    deadline: '2026-10-31',
+    deadline: '',
     priority: 'medium' as any,
     status: 'in_progress' as any,
     progress_pct: 0,
@@ -25,7 +25,7 @@ export const Tasks: React.FC = () => {
 
   const [msForm, setMsForm] = useState({
     name: '',
-    target_date: '2026-11-30',
+    target_date: '',
     progress_pct: 0,
     status: 'pending' as any
   });
@@ -73,7 +73,7 @@ export const Tasks: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
             <HardHat className="h-5 w-5 text-amber-400" />
-            Construction Activities & Milestones
+            Tasks and milestones
           </h2>
           <p className="text-xs text-slate-400">
             Site: <strong className="text-slate-200">{selectedProject.name}</strong> • Schedule execution, work packages, and contractor assignments
@@ -153,7 +153,7 @@ export const Tasks: React.FC = () => {
                   </div>
                 </div>
                 <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-500">
-                  Assigned: {task.assigned_person || 'Site Engineer'}
+                  Assigned: {task.assigned_person || 'Nobody'}
                 </div>
               </div>
             ))}

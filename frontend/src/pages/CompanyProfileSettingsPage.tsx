@@ -51,7 +51,7 @@ export const CompanyProfileSettingsPage: React.FC = () => {
       <div className="pb-4 border-b border-slate-800">
         <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
           <Building2 className="h-5 w-5 text-amber-400" />
-          Company Profile & Organization Settings
+          Company profile
         </h2>
         <p className="text-slate-400">Configure builder corporate details, custom budget categories, and custom fields</p>
       </div>
@@ -126,7 +126,7 @@ export const CompanyProfileSettingsPage: React.FC = () => {
           ))}
         </div>
 
-        <form onSubmit={handleAddCat} className="flex gap-2 max-w-md pt-2">
+        <form onSubmit={handleAddCat} className="flex flex-wrap gap-2 max-w-md pt-2">
           <input
             placeholder="e.g. Sanction & Municipal Approvals"
             value={newCat}
@@ -175,7 +175,7 @@ export const CompanyProfileSettingsPage: React.FC = () => {
           </div>
         </div>
 
-        <form onSubmit={handleAddCustomField} className="flex gap-2 max-w-md pt-2">
+        <form onSubmit={handleAddCustomField} className="flex flex-wrap gap-2 max-w-md pt-2">
           <select value={customTarget} onChange={e => setCustomTarget(e.target.value as any)} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100">
             <option value="unit">Flat / Unit</option>
             <option value="project">Project</option>

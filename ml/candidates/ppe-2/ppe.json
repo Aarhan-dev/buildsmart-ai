@@ -1,0 +1,131 @@
+{
+ "version": "ppe-2",
+ "created": "2026-12-10",
+ "architecture": "YOLO11n",
+ "input_size": 640,
+ "classes": [
+  "helmet",
+  "gloves",
+  "vest",
+  "boots",
+  "goggles",
+  "none",
+  "Person",
+  "no_helmet",
+  "no_goggle",
+  "no_gloves",
+  "no_boots"
+ ],
+ "features": [
+  "bias",
+  "negative",
+  "positive",
+  "person",
+  "size",
+  "head_cut"
+ ],
+ "person_threshold": 0.35,
+ "min_brightness": 38,
+ "ppe": {
+  "helmet": {
+   "weights": [
+    -1.8557,
+    3.5291,
+    -6.6655,
+    1.0302,
+    1.5864,
+    -0.898
+   ],
+   "alert": true,
+   "missing_threshold": 0.3,
+   "present_threshold": 0.32,
+   "min_person_px": 60,
+   "calibration": {
+    "workers": 200,
+    "missing": 44,
+    "cv_precision": 0.936,
+    "cv_recall": 1.0
+   }
+  },
+  "vest": {
+   "weights": [
+    -2.7078,
+    3.9869,
+    -5.5321,
+    0.2678,
+    1.5135,
+    -0.7571
+   ],
+   "alert": true,
+   "missing_threshold": 0.3,
+   "present_threshold": 0.1,
+   "min_person_px": 60,
+   "calibration": {
+    "workers": 194,
+    "missing": 56,
+    "cv_precision": 0.931,
+    "cv_recall": 0.964
+   }
+  },
+  "gloves": {
+   "weights": [
+    -1.9361,
+    5.5639,
+    -4.3488,
+    0.3456,
+    0.7528,
+    -0.1892
+   ],
+   "alert": true,
+   "missing_threshold": 0.36,
+   "present_threshold": 0.1,
+   "min_person_px": 120,
+   "calibration": {
+    "workers": 107,
+    "missing": 32,
+    "cv_precision": 0.838,
+    "cv_recall": 0.969
+   }
+  },
+  "goggles": {
+   "weights": [
+    -0.391,
+    3.2399,
+    -5.4536,
+    -0.0217,
+    0.7677,
+    -1.6048
+   ],
+   "alert": true,
+   "missing_threshold": 0.3,
+   "present_threshold": 0.1,
+   "min_person_px": 120,
+   "calibration": {
+    "workers": 88,
+    "missing": 40,
+    "cv_precision": 0.851,
+    "cv_recall": 1.0
+   }
+  },
+  "boots": {
+   "weights": [
+    -5.2436,
+    1.234,
+    -1.555,
+    0.2336,
+    1.4223,
+    -0.8329
+   ],
+   "alert": false,
+   "missing_threshold": 0.95,
+   "present_threshold": 0.1,
+   "min_person_px": 120,
+   "calibration": {
+    "workers": 76,
+    "missing": 2,
+    "cv_precision": null,
+    "cv_recall": null
+   }
+  }
+ }
+}

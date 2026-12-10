@@ -12,29 +12,17 @@ export const ProjectSettingsPage: React.FC = () => {
     selectedProject, updateProject, deleteProject, projects, setSelectedProject,
     towers, contractors, addContractor, updateContractor, deleteContractor,
     vendors, addVendor, updateVendor, deleteVendor,
-    teamMembers, inviteTeamMember, removeTeamMember,
     budgetCategories, addBudgetCategory,
     budgetRevisions, addBudgetRevision,
     timelineRevisions, addTimelineRevision,
-    activityLogs, logActivity,
+    logActivity,
     workforceLogs, addWorkforceLog, deleteWorkforceLog
   } = useBuilderData();
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'timeline' | 'budget' | 'team' | 'contractors' | 'vendors' | 'workforce' | 'audit'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'timeline' | 'budget' | 'contractors' | 'vendors' | 'workforce'>('timeline');
 
   // Edit Project Info Form
-  const [profileForm, setProfileForm] = useState({
-    name: selectedProject?.name || '',
-    project_code: selectedProject?.project_code || '',
-    project_type: selectedProject?.project_type || 'Residential',
-    location: selectedProject?.location || '',
-    address: selectedProject?.address || '',
-    city: selectedProject?.city || '',
-    state: selectedProject?.state || 'Maharashtra',
-    rera_number: selectedProject?.rera_number || '',
-    status: selectedProject?.status || 'in_progress',
-    description: selectedProject?.description || ''
-  });
+  const [profileForm, setProfileForm] = useState({ rera_number: selectedProject?.rera_number || '' });
 
   // Timeline Revision Modal
   const [showTimelineModal, setShowTimelineModal] = useState(false);
@@ -49,7 +37,7 @@ export const ProjectSettingsPage: React.FC = () => {
   // Budget Revision Modal
   const [showBudgetModal, setShowBudgetModal] = useState(false);
   const [budgetForm, setBudgetForm] = useState({
-    new_amount: selectedProject?.budget || 100000000,
+    new_amount: selectedProject?.budget || 0,
     reason: ''
   });
 
@@ -61,8 +49,8 @@ export const ProjectSettingsPage: React.FC = () => {
     phone: '',
     email: '',
     category: 'Civil & RCC Structural',
-    contract_value: 5000000,
-    assigned_floors: 'All Floors',
+    contract_value: 0,
+    assigned_floors: '',
     start_date: new Date().toISOString().split('T')[0],
     end_date: '',
     notes: ''
@@ -76,32 +64,21 @@ export const ProjectSettingsPage: React.FC = () => {
     phone: '',
     email: '',
     category: 'Ready-Mix Concrete & Cement',
-    materials_supplied: 'UltraTech OPC 53 Grade',
-    purchase_value: 2500000,
-    pending_payment: 500000,
+    materials_supplied: '',
+    purchase_value: 0,
+    pending_payment: 0,
     notes: ''
-  });
-
-  // Add Team Member Modal
-  const [showTeamModal, setShowTeamModal] = useState(false);
-  const [teamForm, setTeamForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    role: 'pm' as any,
-    specialization: 'Civil & Structural Engineering',
-    assigned_floor_or_package: 'Overall Site'
   });
 
   // Add Workforce Log Modal
   const [showWorkforceModal, setShowWorkforceModal] = useState(false);
   const [wfForm, setWfForm] = useState({
     category: 'Civil',
-    skill_type: 'Mason & Shuttering Labour',
-    workers_count: 25,
+    skill_type: '',
+    workers_count: 0,
     shift: 'Day' as 'Day' | 'Night',
     date: new Date().toISOString().split('T')[0],
-    labour_cost: 22500,
+    labour_cost: 0,
     status: 'present' as 'present' | 'absent' | 'half_day',
     notes: ''
   });
@@ -122,13 +99,12 @@ export const ProjectSettingsPage: React.FC = () => {
   const projVendors = vendors;
   const projTimelineRevs = timelineRevisions.filter(r => r.project_id === selectedProject.id);
   const projBudgetRevs = budgetRevisions.filter(r => r.project_id === selectedProject.id);
-  const projActivityLogs = activityLogs.filter(l => l.project_id === selectedProject.id);
   const projWfLogs = workforceLogs.filter(w => w.project_id === selectedProject.id);
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     updateProject(selectedProject.id, profileForm);
-    logActivity('Project Details Updated', undefined, profileForm.name, 'Updated profile details & status', selectedProject.id);
+    logActivity('Project Details Updated', undefined, profileForm.rera_number, 'Registration number changed', selectedProject.id);
     setSavedMsg(true);
     setTimeout(() => setSavedMsg(false), 3000);
   };
@@ -214,19 +190,6 @@ export const ProjectSettingsPage: React.FC = () => {
     setShowVendorModal(false);
   };
 
-  const handleAddTeam = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!teamForm.name.trim() || !teamForm.email.trim()) return;
-    inviteTeamMember({
-      name: teamForm.name.trim(),
-      email: teamForm.email.trim().toLowerCase(),
-      phone: teamForm.phone.trim(),
-      role: teamForm.role,
-      assigned_project_ids: [selectedProject.id]
-    });
-    logActivity('Team Member Added', undefined, teamForm.name, `Role: ${teamForm.role}`, selectedProject.id);
-    setShowTeamModal(false);
-  };
 
   const handleAddWorkforce = (e: React.FormEvent) => {
     e.preventDefault();
@@ -251,16 +214,16 @@ export const ProjectSettingsPage: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
             <Settings className="h-5 w-5 text-amber-400" />
-            Project Settings & Control Center
+            Budget and timeline
           </h2>
           <p className="text-slate-400">
-            Site: <strong className="text-slate-200">{selectedProject.name}</strong> ({selectedProject.project_code}) • Modify project profile, timeline revisions, budget allocations, trade stakeholders, and workforce
+            Site: <strong className="text-slate-200">{selectedProject.name}</strong> ({selectedProject.project_code})
           </p>
         </div>
 
         {savedMsg && (
           <div className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">
-            ✓ Settings Saved
+            Saved
           </div>
         )}
       </div>
@@ -268,14 +231,12 @@ export const ProjectSettingsPage: React.FC = () => {
       {/* Tabs */}
       <div className="flex flex-wrap gap-1.5 border-b border-slate-800 pb-2">
         {[
-          { id: 'profile', label: '1. Project Profile', icon: FolderKanban },
-          { id: 'timeline', label: '2. Timeline & Dates', icon: Calendar },
-          { id: 'budget', label: '3. Budget & Revisions', icon: DollarSign },
-          { id: 'team', label: '4. Project Team', icon: Users },
-          { id: 'contractors', label: '5. Contractors', icon: HardHat },
-          { id: 'vendors', label: '6. Vendors', icon: Layers },
-          { id: 'workforce', label: '7. Workforce Logs', icon: UserCheck },
-          { id: 'audit', label: '8. Activity Log', icon: History },
+          { id: 'timeline', label: 'Timeline', icon: Calendar },
+          { id: 'budget', label: 'Budget', icon: DollarSign },
+          { id: 'contractors', label: 'Contractors', icon: HardHat },
+          { id: 'vendors', label: 'Vendors', icon: Layers },
+          { id: 'workforce', label: 'Labour headcount', icon: UserCheck },
+          { id: 'profile', label: 'Registration number', icon: FolderKanban },
         ].map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -296,118 +257,12 @@ export const ProjectSettingsPage: React.FC = () => {
         })}
       </div>
 
-      {/* TAB 1: Profile */}
       {activeTab === 'profile' && (
-        <form onSubmit={handleSaveProfile} className="rounded-3xl border border-slate-800 bg-slate-900 p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <div>
-              <h3 className="text-sm font-bold text-white">Project Identity & Baseline Information</h3>
-              <p className="text-slate-400">All fields can be updated at any stage of development</p>
-            </div>
-            <button type="submit" className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold hover:brightness-110">
-              Save Changes
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Project Name *</label>
-              <input
-                required
-                value={profileForm.name}
-                onChange={e => setProfileForm({...profileForm, name: e.target.value})}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-              />
-            </div>
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Project Code</label>
-              <input
-                value={profileForm.project_code}
-                onChange={e => setProfileForm({...profileForm, project_code: e.target.value})}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono"
-              />
-            </div>
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Project Category / Type</label>
-              <select
-                value={profileForm.project_type}
-                onChange={e => setProfileForm({...profileForm, project_type: e.target.value as any})}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-              >
-                <option value="Residential">Residential High-Rise</option>
-                <option value="Commercial">Commercial IT Park / Complex</option>
-                <option value="Mixed Use">Mixed-Use (Retail + Residential)</option>
-                <option value="Villa">Gated Luxury Villas</option>
-                <option value="Township">Integrated Mega Township</option>
-                <option value="Redevelopment">Urban Society Redevelopment</option>
-                <option value="Industrial">Industrial Warehousing</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Location / Micro-Market *</label>
-              <input
-                required
-                value={profileForm.location}
-                onChange={e => setProfileForm({...profileForm, location: e.target.value})}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-              />
-            </div>
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">City</label>
-              <input
-                value={profileForm.city}
-                onChange={e => setProfileForm({...profileForm, city: e.target.value})}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-              />
-            </div>
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">State</label>
-              <input
-                value={profileForm.state}
-                onChange={e => setProfileForm({...profileForm, state: e.target.value})}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">RERA Registration Number</label>
-              <input
-                placeholder="e.g. P51800012345"
-                value={profileForm.rera_number}
-                onChange={e => setProfileForm({...profileForm, rera_number: e.target.value})}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono"
-              />
-            </div>
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Development Status</label>
-              <select
-                value={profileForm.status}
-                onChange={e => setProfileForm({...profileForm, status: e.target.value as any})}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-              >
-                <option value="planning">Planning & Approvals</option>
-                <option value="in_progress">Under Active Construction</option>
-                <option value="on_hold">Temporarily On Hold</option>
-                <option value="completed">Completed & OC Received</option>
-                <option value="delayed">Delayed</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-slate-300 font-semibold mb-1">Project Description / Scope</label>
-            <textarea
-              rows={3}
-              value={profileForm.description}
-              onChange={e => setProfileForm({...profileForm, description: e.target.value})}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
-            />
-          </div>
+        <form onSubmit={handleSaveProfile} className="panel max-w-[640px] space-y-4 p-5">
+          <label className="block"><span className="mb-1 block font-medium">RERA registration number</span>
+            <input value={profileForm.rera_number} onChange={e => setProfileForm({ rera_number: e.target.value })} className="field" /></label>
+          <p className="text-soft">Printed on the project statement. Name, address and status are changed under <a className="text-accent underline" href="#/projects">Projects</a>.</p>
+          <button type="submit" className="btn btn-primary">Save</button>
         </form>
       )}
 
@@ -555,43 +410,6 @@ export const ProjectSettingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 4: Team */}
-      {activeTab === 'team' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between pb-2">
-            <div>
-              <h3 className="text-sm font-bold text-white">Project Engineers, Consultants & Project Management</h3>
-              <p className="text-slate-400">Assign multiple discipline leads across civil, structural, MEP, architecture, and safety</p>
-            </div>
-            <button
-              onClick={() => setShowTeamModal(true)}
-              className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold hover:brightness-110 flex items-center gap-1.5"
-            >
-              <Plus className="h-4 w-4" /> Add Team Member
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {teamMembers.map(member => (
-              <div key={member.id} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 flex flex-col justify-between">
-                <div className="space-y-1">
-                  <div className="flex items-start justify-between">
-                    <h4 className="font-bold text-white text-sm">{member.name}</h4>
-                    <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px] font-bold uppercase">{member.role}</span>
-                  </div>
-                  <div className="text-[11px] text-slate-400">{member.email}</div>
-                  <div className="text-[10px] text-slate-500">{member.phone || '-'}</div>
-                </div>
-                <div className="pt-2 border-t border-slate-800 text-[10px] text-slate-400 flex justify-between items-center">
-                  <span>Scope: {member.assigned_floor_or_package || 'Site'}</span>
-                  <button onClick={() => removeTeamMember(member.id)} className="text-rose-400 hover:underline">Remove</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* TAB 5: Contractors */}
       {activeTab === 'contractors' && (
         <div className="space-y-4">
@@ -628,12 +446,12 @@ export const ProjectSettingsPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-slate-500 block">Assigned Scope:</span>
-                    <strong className="text-slate-200">{c.assigned_floors || 'All Floors'}</strong>
+                    <strong className="text-slate-200">{c.assigned_floors || 'Not set'}</strong>
                   </div>
                 </div>
 
                 <div className="flex justify-between items-center text-[10px] text-slate-500 pt-1">
-                  <span>Start: {c.start_date || 'Immediate'}</span>
+                  <span>Start: {c.start_date || 'Not set'}</span>
                   <button onClick={() => deleteContractor(c.id)} className="text-rose-400 hover:underline">Remove</button>
                 </div>
               </div>
@@ -683,7 +501,7 @@ export const ProjectSettingsPage: React.FC = () => {
                 </div>
 
                 <div className="flex justify-between items-center text-[10px] text-slate-500 pt-1">
-                  <span>Supplies: {v.materials_supplied || 'General materials'}</span>
+                  <span>Supplies: {v.materials_supplied || 'Not set'}</span>
                   <button onClick={() => deleteVendor(v.id)} className="text-rose-400 hover:underline">Remove</button>
                 </div>
               </div>
@@ -732,44 +550,6 @@ export const ProjectSettingsPage: React.FC = () => {
                     <button onClick={() => deleteWorkforceLog(log.id)} className="text-slate-500 hover:text-rose-400 p-1">
                       <Trash2 className="h-4 w-4" />
                     </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 8: Activity History */}
-      {activeTab === 'audit' && (
-        <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6 space-y-4">
-          <div>
-            <h3 className="text-sm font-bold text-white">Project Activity & Change Log Audit Trail</h3>
-            <p className="text-slate-400">Lightweight historical tracking of timeline revisions, budget alterations, and stakeholder assignments</p>
-          </div>
-
-          <div className="divide-y divide-slate-800">
-            {projActivityLogs.length === 0 ? (
-              <div className="p-6 text-center text-slate-500 bg-slate-950 rounded-2xl border border-slate-800">
-                Activity log is initialized. Any changes to project timeline, budget, towers, or contractors will be logged here.
-              </div>
-            ) : (
-              projActivityLogs.map(item => (
-                <div key={item.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="space-y-0.5">
-                    <div className="font-bold text-white text-sm">{item.action}</div>
-                    {item.previous_value && item.new_value && (
-                      <div className="text-[11px] text-slate-300 flex items-center gap-2 font-mono">
-                        <span className="text-slate-500 line-through">{item.previous_value}</span>
-                        <ArrowRight className="h-3 w-3 text-amber-400" />
-                        <span className="text-amber-400">{item.new_value}</span>
-                      </div>
-                    )}
-                    {item.details && <div className="text-[11px] text-slate-400">{item.details}</div>}
-                  </div>
-                  <div className="text-[10px] text-slate-500 text-right shrink-0">
-                    <div>{item.user_name}</div>
-                    <div>{formatDate(item.date)}</div>
                   </div>
                 </div>
               ))
@@ -848,7 +628,7 @@ export const ProjectSettingsPage: React.FC = () => {
                   type="number"
                   required
                   min="1"
-                  value={budgetForm.new_amount}
+                  value={budgetForm.new_amount || ''}
                   onChange={e => setBudgetForm({...budgetForm, new_amount: Number(e.target.value)})}
                   className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono text-sm"
                 />
@@ -919,7 +699,7 @@ export const ProjectSettingsPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Contract Value (₹)</label>
-                  <input type="number" min="0" value={contractorForm.contract_value} onChange={e => setContractorForm({...contractorForm, contract_value: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
+                  <input type="number" min="0" value={contractorForm.contract_value || ''} onChange={e => setContractorForm({...contractorForm, contract_value: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
                 </div>
               </div>
               <div>
@@ -965,67 +745,16 @@ export const ProjectSettingsPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Purchase Order (₹)</label>
-                  <input type="number" min="0" value={vendorForm.purchase_value} onChange={e => setVendorForm({...vendorForm, purchase_value: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
+                  <input type="number" min="0" value={vendorForm.purchase_value || ''} onChange={e => setVendorForm({...vendorForm, purchase_value: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
                 </div>
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Pending Balance (₹)</label>
-                  <input type="number" min="0" value={vendorForm.pending_payment} onChange={e => setVendorForm({...vendorForm, pending_payment: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
+                  <input type="number" min="0" value={vendorForm.pending_payment || ''} onChange={e => setVendorForm({...vendorForm, pending_payment: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
                 <button type="button" onClick={() => setShowVendorModal(false)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
                 <button type="submit" className="px-5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Add Vendor</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Team Member Modal */}
-      {showTeamModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Users className="h-5 w-5 text-amber-400" />
-              Assign Project Team / Engineer
-            </h3>
-            <form onSubmit={handleAddTeam} className="space-y-3">
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Full Name *</label>
-                <input required placeholder="e.g. Er. Sunil Kulkarni" value={teamForm.name} onChange={e => setTeamForm({...teamForm, name: e.target.value})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Email *</label>
-                  <input type="email" required placeholder="sunil@builder.com" value={teamForm.email} onChange={e => setTeamForm({...teamForm, email: e.target.value})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100" />
-                </div>
-                <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Phone</label>
-                  <input placeholder="+91 98111 22334" value={teamForm.phone} onChange={e => setTeamForm({...teamForm, phone: e.target.value})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Discipline Role</label>
-                <select value={teamForm.role} onChange={e => setTeamForm({...teamForm, role: e.target.value as any})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100">
-                  <option value="pm">Project Manager / Lead</option>
-                  <option value="site_engineer">Site Engineer</option>
-                  <option value="civil_engineer">Civil Engineer</option>
-                  <option value="structural_engineer">Structural Engineer</option>
-                  <option value="mep_engineer">MEP / Electrical Engineer</option>
-                  <option value="architect">Project Architect</option>
-                  <option value="interior_designer">Interior Designer</option>
-                  <option value="safety_officer">Safety Officer</option>
-                  <option value="quantity_surveyor">Quantity Surveyor</option>
-                  <option value="consultant">PMC Consultant</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Assigned Scope / Area</label>
-                <input placeholder="e.g. Tower A & Basement Parking" value={teamForm.assigned_floor_or_package} onChange={e => setTeamForm({...teamForm, assigned_floor_or_package: e.target.value})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100" />
-              </div>
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
-                <button type="button" onClick={() => setShowTeamModal(false)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
-                <button type="submit" className="px-5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Assign Member</button>
               </div>
             </form>
           </div>
@@ -1056,7 +785,7 @@ export const ProjectSettingsPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Workers Count *</label>
-                  <input type="number" min="1" required value={wfForm.workers_count} onChange={e => setWfForm({...wfForm, workers_count: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
+                  <input type="number" min="1" required value={wfForm.workers_count || ''} onChange={e => setWfForm({...wfForm, workers_count: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1074,7 +803,7 @@ export const ProjectSettingsPage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-slate-300 font-semibold mb-1">Daily Labour Cost (₹)</label>
-                <input type="number" min="0" value={wfForm.labour_cost} onChange={e => setWfForm({...wfForm, labour_cost: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
+                <input type="number" min="0" value={wfForm.labour_cost || ''} onChange={e => setWfForm({...wfForm, labour_cost: Number(e.target.value)})} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 font-mono" />
               </div>
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
                 <button type="button" onClick={() => setShowWorkforceModal(false)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>

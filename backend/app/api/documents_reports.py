@@ -1,526 +1,126 @@
-import os
-import uuid
-from supabase import create_client
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
+"""Project documents. Files are private; links are signed and expire."""
+import mimetypes
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
 
-from backend.app.core.database import get_db
-from backend.app.core.security import get_current_user
+from backend.app.api.media import spool
 from backend.app.core.config import settings
-from backend.app.models.models import Document, DailyReport
-from backend.app.schemas.schemas import (
-    DocumentCreate,
-    DocumentResponse,
-    DailyReportCreate,
-    DailyReportResponse,
-)
+from backend.app.core.database import get_db
+from backend.app.core.permissions import Access, memberships, project_access
+from backend.app.core.security import get_current_user
+from backend.app.models.models import Document, User
+from backend.app.models.safety import ProjectProfile
+from backend.app.services import storage
+from backend.app.services.audit import audit
 
-router = APIRouter(
-    prefix="/site-data",
-    tags=["Documents & Daily Reports"]
-)
+router = APIRouter(prefix="/site-data", tags=["Documents"])
 
-# ---------------------------------------------------------
-# SUPABASE STORAGE
-# ---------------------------------------------------------
-
-# Create Supabase client using the service-role key.
-# The service-role key must ONLY exist in backend/.env
-supabase = create_client(
-    settings.SUPABASE_URL,
-    settings.SUPABASE_SERVICE_ROLE_KEY
-)
-
-# Your public Supabase Storage bucket
-SUPABASE_BUCKET = settings.SUPABASE_STORAGE_BUCKET
+ALLOWED = {"pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "txt", "png", "jpg", "jpeg", "webp", "dwg", "dxf", "zip"}
+CATEGORIES = {"plans", "contracts", "invoices", "bills", "permits", "certificates", "inspection_reports", "photos", "site_reports"}
+COMMERCIAL = {"contracts", "invoices", "bills"}
+COMMERCIAL_ROLES = {"owner", "admin", "project_manager", "builder"}
+UPLOAD_ROLES = COMMERCIAL_ROLES | {"site_engineer", "safety_officer", "inspector"}
 
 
-# ---------------------------------------------------------
-# HELPER FUNCTIONS
-# ---------------------------------------------------------
-
-def get_file_extension(filename: str) -> str:
-    """
-    Return a clean uppercase file extension.
-    Example:
-        blueprint.pdf -> PDF
-        plan.dwg -> DWG
-    """
-    if not filename or "." not in filename:
-        return "FILE"
-
-    return filename.rsplit(".", 1)[-1].upper()
+def resolve(db: Session, user: User, ref: str) -> Access:
+    """Accepts the numeric project id or the workspace reference of a project the user belongs to."""
+    ref = (ref or "").strip()
+    ids = [m.project_id for m in memberships(db, user)]
+    row = db.query(ProjectProfile).filter(ProjectProfile.project_id.in_(ids), ProjectProfile.client_ref == ref).first()
+    if row:
+        return project_access(db, user, row.project_id)
+    if ref.isdigit():
+        return project_access(db, user, int(ref))
+    raise HTTPException(404, "Project not found.")
 
 
-def format_file_size(file_size_bytes: int) -> str:
-    """
-    Convert bytes into a human-readable file size.
-    """
-    if file_size_bytes >= 1024 * 1024:
-        return f"{file_size_bytes / (1024 * 1024):.1f} MB"
-
-    if file_size_bytes >= 1024:
-        return f"{file_size_bytes / 1024:.1f} KB"
-
-    return f"{file_size_bytes} B"
+def _scope(a: Access):
+    """Older documents carry the owner's workspace reference; trust it only for files the owner uploaded."""
+    return or_(Document.project_id == str(a.project.id),
+               and_(Document.project_id == (a.profile.client_ref or "-"), Document.user_id == a.profile.owner_id))
 
 
-def get_public_storage_url(storage_path: str) -> str:
-    """
-    Get the public URL for a file stored in the public
-    Supabase Storage bucket.
-    """
-    try:
-        public_url = supabase.storage.from_(
-            SUPABASE_BUCKET
-        ).get_public_url(storage_path)
-
-        return public_url
-    except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Unable to generate document URL: {str(exc)}"
-        )
-
-
-def extract_storage_path(file_url: str) -> Optional[str]:
-    """
-    Extract the Supabase Storage object path from a public URL.
-
-    Expected URL format:
-
-    https://<project>.supabase.co/storage/v1/object/public/<bucket>/<path>
-
-    Returns:
-        <path>
-
-    For old/local URLs such as /uploads/documents/file.pdf,
-    returns None.
-    """
-
-    if not file_url:
-        return None
-
-    marker = f"/storage/v1/object/public/{SUPABASE_BUCKET}/"
-
-    if marker in file_url:
-        return file_url.split(marker, 1)[1]
-
+def storage_key(file_url: str) -> str | None:
+    if file_url.startswith("projects/"):
+        return file_url
+    if file_url.startswith("/uploads/documents/"):
+        return "legacy/" + Path(file_url).name
     return None
 
 
-# ---------------------------------------------------------
-# DOCUMENTS
-# ---------------------------------------------------------
+def out(doc: Document, a: Access) -> dict:
+    key = storage_key(doc.file_url)
+    return {"id": doc.id, "project_id": a.profile.client_ref or str(a.project.id), "title": doc.title, "category": doc.category,
+            "file_url": storage.signed_url(key, filename=f"{doc.title}.{(doc.file_type or 'file').lower()}") if key else doc.file_url,
+            "file_type": doc.file_type, "file_size": doc.file_size, "uploaded_by": doc.uploaded_by, "created_at": doc.created_at}
 
-@router.get(
-    "/documents",
-    response_model=List[DocumentResponse]
-)
-def list_documents(
-    project_id: Optional[str] = None,
-    category: Optional[str] = None,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
-    """
-    Return documents stored in the database.
-    The actual files are stored in Supabase Storage.
-    """
 
-    q = db.query(Document)
-
+@router.get("/documents")
+def list_documents(project_id: str | None = None, category: str | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if project_id and project_id not in ("undefined", "null", "all"):
-        clean_pid = str(project_id).strip()
-        numeric_suffix = clean_pid.replace("proj_", "")
-        q = q.filter(
-            or_(
-                Document.project_id == clean_pid,
-                Document.project_id == numeric_suffix
-            )
-        )
-
-    if category and category != "all":
-        q = q.filter(Document.category == category.lower().strip())
-
-    return q.order_by(Document.id.desc()).all()
-
-
-@router.get(
-    "/documents/{doc_id}",
-    response_model=DocumentResponse
-)
-def get_document(
-    doc_id: str,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
-    """
-    Return a single document's metadata.
-    """
-
-    doc = None
-    if str(doc_id).isdigit():
-        doc = db.query(Document).filter(Document.id == int(doc_id)).first()
-    if not doc:
-        doc = db.query(Document).filter(Document.id == doc_id).first()
-
-    if not doc:
-        raise HTTPException(
-            status_code=404,
-            detail="Document not found"
-        )
-
-    return doc
+        scopes = [resolve(db, user, project_id)]
+    else:
+        scopes = [project_access(db, user, m.project_id) for m in memberships(db, user)]
+    rows = []
+    for a in scopes:
+        q = db.query(Document).filter(_scope(a))
+        if a.role not in COMMERCIAL_ROLES:
+            q = q.filter(Document.category.notin_(COMMERCIAL))
+        if category and category != "all":
+            q = q.filter(Document.category == category.lower().strip())
+        rows += [out(d, a) for d in q.order_by(Document.id.desc()).limit(500)]
+    return sorted(rows, key=lambda d: -d["id"])
 
 
-# ---------------------------------------------------------
-# DOCUMENT UPLOAD
-# ---------------------------------------------------------
-
-@router.post(
-    "/documents/upload",
-    response_model=DocumentResponse
-)
-async def upload_document(
-    file: UploadFile = File(...),
-    project_id: str = Form(...),
-    title: str = Form(...),
-    category: str = Form("plans"),
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
-    """
-    Upload a construction/real-estate document.
-
-    Flow:
-        Browser
-           ↓
-        FastAPI
-           ↓
-        Supabase Storage (buildsmart-documents)
-           ↓
-        PostgreSQL document metadata
-    """
-
-    # -----------------------------------------------------
-    # Validate filename
-    # -----------------------------------------------------
-
-    original_filename = file.filename or "document"
-    safe_filename = os.path.basename(original_filename)
-
-    if not safe_filename:
-        safe_filename = "document"
-
-    # -----------------------------------------------------
-    # Validate title
-    # -----------------------------------------------------
-
-    clean_title = title.strip()
-
-    if not clean_title:
-        raise HTTPException(
-            status_code=400,
-            detail="Document title is required."
-        )
-
-    clean_project_id = str(project_id).strip()
-    if not clean_project_id or clean_project_id in ("undefined", "null"):
-        raise HTTPException(
-            status_code=400,
-            detail="Valid project ID is required."
-        )
-
-    # -----------------------------------------------------
-    # File metadata
-    # -----------------------------------------------------
-
-    file_extension = get_file_extension(safe_filename)
-    unique_filename = f"{uuid.uuid4().hex}_{safe_filename}"
-    storage_path = f"projects/{clean_project_id}/documents/{unique_filename}"
-
-    # -----------------------------------------------------
-    # Read uploaded file
-    # -----------------------------------------------------
-
+@router.post("/documents/upload")
+async def upload_document(file: UploadFile = File(...), project_id: str = Form(...), title: str = Form(...), category: str = Form("plans"),
+                          db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    a = resolve(db, user, project_id)
+    if a.role not in UPLOAD_ROLES:
+        raise HTTPException(403, "Your role on this project does not allow uploading documents.")
+    title, category = title.strip()[:255], category.lower().strip()
+    ext = Path(file.filename or "").suffix.lower().lstrip(".")
+    if not title:
+        raise HTTPException(400, "Document title is required.")
+    if category not in CATEGORIES:
+        raise HTTPException(422, "Unknown document category.")
+    if ext not in ALLOWED:
+        raise HTTPException(415, f"This file type is not allowed. Use one of: {', '.join(sorted(ALLOWED))}.")
+    path = await spool(file, settings.MAX_DOCUMENT_MB)
     try:
-        file_bytes = await file.read()
-    except Exception as exc:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unable to read uploaded file: {str(exc)}"
-        )
-
-    if not file_bytes:
-        raise HTTPException(
-            status_code=400,
-            detail="The uploaded file is empty."
-        )
-
-    file_size_bytes = len(file_bytes)
-    size_str = format_file_size(file_size_bytes)
-
-    # -----------------------------------------------------
-    # Determine MIME type
-    # -----------------------------------------------------
-
-    content_type = file.content_type or "application/octet-stream"
-
-    # -----------------------------------------------------
-    # Upload to Supabase Storage (with fallback to local persistent disk)
-    # -----------------------------------------------------
-
-    file_url = None
-    try:
-        if settings.SUPABASE_URL and not settings.SUPABASE_URL.startswith("http://placeholder"):
-            try:
-                supabase.storage.get_bucket(SUPABASE_BUCKET)
-            except Exception:
-                try:
-                    supabase.storage.create_bucket(SUPABASE_BUCKET, options={"public": True})
-                except Exception:
-                    pass
-
-            supabase.storage.from_(
-                SUPABASE_BUCKET
-            ).upload(
-                path=storage_path,
-                file=file_bytes,
-                file_options={
-                    "content-type": content_type,
-                    "upsert": True,
-                },
-            )
-            file_url = get_public_storage_url(storage_path)
-    except Exception as exc:
-        print(
-            f"[DOCUMENT UPLOAD] Supabase Storage upload failed ({exc}), falling back to local persistent disk..."
-        )
-
-    if not file_url:
-        doc_dir = os.path.join(settings.UPLOAD_PATH, "documents")
-        os.makedirs(doc_dir, exist_ok=True)
-        local_file_path = os.path.join(doc_dir, unique_filename)
-        with open(local_file_path, "wb") as f:
-            f.write(file_bytes)
-        file_url = f"/uploads/documents/{unique_filename}"
-
-    # -----------------------------------------------------
-    # Get uploader name
-    # -----------------------------------------------------
-
-    uploader_name = (
-        getattr(current_user, "full_name", "Site Engineer") or "Site Engineer"
-    )
-
-    # -----------------------------------------------------
-    # Save metadata to PostgreSQL
-    # -----------------------------------------------------
-
-    doc = Document(
-        project_id=clean_project_id,
-        user_id=getattr(current_user, "id", None),
-        title=clean_title,
-        category=category.lower().strip(),
-        file_url=file_url,
-        file_type=file_extension,
-        file_size=size_str,
-        uploaded_by=uploader_name,
-    )
-
-    try:
-        db.add(doc)
-        db.commit()
-        db.refresh(doc)
-    except Exception as exc:
-        db.rollback()
-        try:
-            supabase.storage.from_(SUPABASE_BUCKET).remove([storage_path])
-        except Exception:
-            pass
-
-        print(f"[DOCUMENT DATABASE ERROR] Failed to save document metadata: {exc}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Document was uploaded but its database record could not be saved: {str(exc)}"
-        )
-
-    return doc
-
-
-# ---------------------------------------------------------
-# CREATE DOCUMENT METADATA
-# ---------------------------------------------------------
-
-@router.post(
-    "/documents",
-    response_model=DocumentResponse
-)
-def create_document(
-    doc_in: DocumentCreate,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
-    """
-    Create a document metadata record.
-    """
-
-    doc_data = doc_in.model_dump()
-    doc_data["project_id"] = str(doc_data["project_id"]).strip()
-    doc = Document(**doc_data)
-
-    doc.user_id = getattr(current_user, "id", None)
-    doc.uploaded_by = (
-        getattr(current_user, "full_name", "Site Admin") or "Site Admin"
-    )
-
+        size = path.stat().st_size
+        with path.open("rb") as f:
+            head = f.read(8)
+        if ext == "pdf" and not head.startswith(b"%PDF"):
+            raise HTTPException(415, "This file is not a valid PDF.")
+        key = storage.new_key(a.project.id, "documents", ext)
+        await run_in_threadpool(storage.save_file, key, path)
+    finally:
+        path.unlink(missing_ok=True)
+    doc = Document(project_id=str(a.project.id), user_id=user.id, title=title, category=category, file_url=key, file_type=ext.upper(),
+                   file_size=f"{size / 1048576:.1f} MB" if size >= 1048576 else f"{max(1, size // 1024)} KB", uploaded_by=user.full_name)
     db.add(doc)
+    audit(db, user, "Document uploaded", "Documents", a.project.id, title)
     db.commit()
-    db.refresh(doc)
+    return out(doc, a)
 
-    return doc
-
-
-# ---------------------------------------------------------
-# DELETE DOCUMENT
-# ---------------------------------------------------------
 
 @router.delete("/documents/{doc_id}")
-def delete_document(
-    doc_id: str,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
-    """
-    Delete document metadata from PostgreSQL and Supabase Storage.
-    """
-
-    doc = None
-    if str(doc_id).isdigit():
-        doc = db.query(Document).filter(Document.id == int(doc_id)).first()
-    if not doc:
-        doc = db.query(Document).filter(Document.id == doc_id).first()
-
-    if not doc:
-        raise HTTPException(
-            status_code=404,
-            detail="Document not found"
-        )
-
-    if not doc:
-        raise HTTPException(
-            status_code=404,
-            detail="Document not found"
-        )
-
-    # -----------------------------------------------------
-    # Determine Supabase Storage path
-    # -----------------------------------------------------
-
-    storage_path = extract_storage_path(
-        doc.file_url
-    )
-
-    # -----------------------------------------------------
-    # Delete actual file from Supabase Storage
-    # -----------------------------------------------------
-
-    if storage_path:
-        try:
-            supabase.storage.from_(
-                SUPABASE_BUCKET
-            ).remove([storage_path])
-
-        except Exception as exc:
-            # Log the error but don't prevent the database
-            # record from being deleted.
-            print(
-                f"[DOCUMENT STORAGE DELETE WARNING] "
-                f"Could not delete {storage_path}: {exc}"
-            )
-
-    # -----------------------------------------------------
-    # Delete database record
-    # -----------------------------------------------------
-
-    try:
-        db.delete(doc)
-        db.commit()
-
-    except Exception as exc:
-        db.rollback()
-
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to delete document: {str(exc)}"
-        )
-
-    return {
-        "message": "Document deleted successfully",
-        "id": doc_id
-    }
-
-
-# ---------------------------------------------------------
-# DAILY REPORTS
-# ---------------------------------------------------------
-
-@router.get(
-    "/daily-reports",
-    response_model=List[DailyReportResponse]
-)
-def list_daily_reports(
-    project_id: Optional[str] = None,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
-    """
-    List daily reports.
-    """
-
-    q = db.query(DailyReport)
-
-    if project_id and str(project_id) not in ("undefined", "null", "all"):
-        clean_pid = str(project_id).strip()
-        try:
-            num_pid = int(clean_pid.replace("proj_", ""))
-            q = q.filter((DailyReport.project_id == num_pid) | (DailyReport.project_id == clean_pid))
-        except Exception:
-            q = q.filter(DailyReport.project_id == clean_pid)
-
-    return q.order_by(
-        DailyReport.date.desc()
-    ).all()
-
-
-@router.post(
-    "/daily-reports",
-    response_model=DailyReportResponse
-)
-def create_daily_report(
-    rep_in: DailyReportCreate,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
-    """
-    Create a daily site report.
-    """
-
-    rep = DailyReport(
-        **rep_in.model_dump()
-    )
-
-    rep.created_by_id = getattr(
-        current_user,
-        "id",
-        None
-    )
-
-    db.add(rep)
-    db.commit()
-    db.refresh(rep)
-
-    return rep
+def delete_document(doc_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    for m in memberships(db, user):
+        a = project_access(db, user, m.project_id)
+        doc = db.query(Document).filter(Document.id == doc_id, _scope(a)).first()
+        if doc:
+            if not a.can("project.edit") and doc.user_id != user.id:
+                raise HTTPException(403, "Only a project manager or the person who uploaded it can delete this document.")
+            storage.delete(storage_key(doc.file_url))
+            audit(db, user, "Document deleted", "Documents", a.project.id, doc.title)
+            db.delete(doc)
+            db.commit()
+            return {"message": "Document deleted", "id": doc_id}
+    raise HTTPException(404, "Document not found.")
