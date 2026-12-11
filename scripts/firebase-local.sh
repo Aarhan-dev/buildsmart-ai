@@ -35,6 +35,9 @@ check)
   check;;
 api)
   [ -f $K/account.json ] || { echo "Run setup first."; exit 1; }
+  # This server removes Firebase accounts it does not know. On the live site's project those would be real people.
+  [ "${SEPARATE_TEST_PROJECT:-}" = yes ] || { echo "Stopped: never run this with the Firebase project of the live site, it would delete people's accounts."
+    echo "With keys of a separate test project: SEPARATE_TEST_PROJECT=yes sh scripts/firebase-local.sh api"; exit 1; }
   [ -f $K/secret ] || (umask 077; venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(48))' > $K/secret)
   export AUTH_PROVIDER=firebase FIREBASE_SERVICE_ACCOUNT_JSON="$(cat $K/account.json)" FIREBASE_WEB_API_KEY="$(cat $K/web-key)" \
     DATABASE_URL="sqlite:///$PWD/$K/app.db" UPLOAD_DIR="$PWD/$K/uploads" STORAGE_PROVIDER=local APP_ENV=development SECRET_KEY="$(cat $K/secret)" \

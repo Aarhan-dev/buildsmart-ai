@@ -56,6 +56,28 @@ def link(db: Session, user: User, password: str | None = None) -> UserIdentity:
     return identity
 
 
+def _made_again(db: Session, user: User, lost: str, password: str | None = None) -> UserIdentity:
+    """
+    Someone deleted the Firebase account, for example in Firebase's console. Our account is still here, so it gets a
+    new one. Without a password nobody can use it before a reset: the hash here may be older than the password that was
+    valid at Firebase. A person is kept out by suspending them here, or by disabling them at Firebase.
+    """
+    db.query(User.id).filter(User.id == user.id).with_for_update().first()
+    identity = db.query(UserIdentity).filter(UserIdentity.user_id == user.id).populate_existing().first()
+    if identity and identity.uid != lost:
+        return identity  # another request was faster
+    if identity:
+        db.delete(identity)
+        forget_links(db, user.id)  # they belong to the lost account
+        db.flush()
+    logger.warning("The Firebase account of user %s no longer exists. Making a new one.", user.id)
+    identity = link(db, user, password)
+    if not password and user.is_verified:
+        identity.password_stale = False  # do not hand the old password over at the next sign-in
+        db.commit()
+    return identity
+
+
 # ---------------------------------------------------------------- the way back from Firebase's page
 LINK_LIFE = timedelta(days=3)
 LOOK_EVERY = timedelta(minutes=1)
@@ -67,7 +89,13 @@ def _print(secret: str) -> str:
 
 def way_back(db: Session, user: User, kind: str) -> str:
     """The address for the "Continue" button of one email."""
-    mark = firebase.look(link(db, user).uid)[1]
+    uid = link(db, user).uid
+    try:
+        mark = firebase.look(uid)[1]
+    except firebase.FirebaseError as e:
+        if e.code != "USER_NOT_FOUND":
+            raise
+        mark = firebase.look(_made_again(db, user, uid).uid)[1]
     secret = secrets.token_urlsafe(32)
     db.query(MailLink).filter(MailLink.expires_at < utcnow()).delete()
     db.add(MailLink(fingerprint=_print(secret), user_id=user.id, kind=kind, password_mark=mark, expires_at=utcnow() + LINK_LIFE))
@@ -151,7 +179,12 @@ def sign_in(db: Session, email: str, password: str) -> User | None:
     if known_here and not identity:
         identity = link(db, user, password)  # first sign-in since the change: the old hash has just proven the password
     elif known_here and identity.password_stale:
-        firebase.change(identity.uid, password=password)
+        try:
+            firebase.change(identity.uid, password=password)
+        except firebase.FirebaseError as e:
+            if e.code != "USER_NOT_FOUND":
+                raise
+            identity = _made_again(db, user, identity.uid, password)  # the password here is the newest one
         identity.password_stale = False
         changed_here(db, identity)
         db.commit()

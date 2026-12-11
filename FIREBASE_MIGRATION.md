@@ -1,7 +1,7 @@
 # Moving accounts to Firebase Authentication
 
-Status: written and tested on the branch `feat/firebase-auth`. Nothing here is live, and nothing was pushed.
-The live site keeps using emailed codes until `AUTH_PROVIDER` is changed on Render.
+Status: **live since 11 December 2026, 13:23 UTC**, with version `d721e75`. Going back: section 10.
+To keep someone out, disable them under Authentication > Users in the Firebase console, do not delete them: someone who was deleted there gets their account back with a password reset.
 
 ## 1. How accounts work today
 
@@ -135,6 +135,8 @@ Email and password sign-in costs nothing on the free plan at this size. No card 
 
 ## 10. Going live, and going back
 
+All steps were done on 11 December 2026. In step 4 both addresses were run by Google.
+
 1. You set up Firebase (section 5) and approve.
 2. The branch goes to `main` with `AUTH_PROVIDER` not set. Nothing changes for anyone.
 3. You add the live address to the authorized domains (section 5, step 7), then the two Firebase settings and `AUTH_PROVIDER=firebase` on Render.
@@ -144,7 +146,7 @@ Email and password sign-in costs nothing on the free plan at this size. No card 
 
 ## 11. Trying it on this computer first
 
-With your real Firebase project, a separate database and nothing online changed:
+**Only with a Firebase project that no live site uses.** The API removes Firebase accounts it does not know, so a local copy on the live project would delete the accounts of real people. Since 11 December 2026 the live site uses `safesite360-f64a6`, so a new trial needs a project of its own. The steps below were done before that.
 
 1. Do section 5. The live address in step 7 is not needed yet.
 2. `sh scripts/firebase-local.sh setup`. It ends with a check of your Firebase settings; repeat it with `check`. Then `api` in one window and `web` in another.
@@ -158,8 +160,8 @@ With your real Firebase project, a separate database and nothing online changed:
 
 | What | Result |
 |---|---|
-| All tests of the live version, today's method, plus the Firebase tests | 126 passed |
-| The same suite with every account on Firebase: roles, projects, cameras, violations, inspections, files | 81 passed, 45 about emailed codes skipped |
+| All tests of the live version, today's method, plus the Firebase tests | 131 passed |
+| The same suite with every account on Firebase: roles, projects, cameras, violations, inspections, files | 86 passed, 45 about emailed codes skipped |
 | A copy of the redesigned version, **before** the Continue button was added (organisations, employee, engineer and client roles) | 157 passed with today's method, 110 with Firebase accounts |
 | Browser: project, invitation, sign-out, broken link | passed |
 | Browser, with the Continue button: sign-up, wrong password, confirmation, reset, sign-in with the new password | passed |
@@ -170,9 +172,11 @@ Points from the request: new sign-up, confirmation, confirmed and unconfirmed si
 
 **Real project:** the settings check passes. A real confirmation email reached a Gmail-hosted college address, and its link, the Continue button and the password completed the sign-up. A real reset email to the same address worked as well: the new password signed the person in, and the earlier session was refused. A second sign-up, with a gmail.com address, arrived in the inbox and was completed.
 
+**Live site, 11 December 2026:** the three tables were created on PostgreSQL. An existing account signed in with its old password, moved to Firebase and kept its projects. A new person signed up with the emailed link, pressed Continue and entered the password. The server log shows no errors. A password reset was tested with real emails on the local copy only, not on the live site.
+
 **Not tested, by the owner's decision (11 December 2026):** delivery to a provider other than Google, such as Outlook or Yahoo.
 
-**Not proven yet:** how long real links stay valid; the PostgreSQL database. The expired-link message was tested with Firebase's answer put in by hand, because the test tool's links do not expire.
+**Not proven yet:** how long real links stay valid. The expired-link message was tested with Firebase's answer put in by hand, because the test tool's links do not expire.
 
 To run them: `npx firebase-tools emulators:start --only auth --project demo-safesite`, then `pytest backend/tests`, and once more with `TEST_AUTH=firebase`.
 

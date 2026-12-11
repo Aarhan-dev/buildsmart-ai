@@ -401,6 +401,73 @@ def test_old_mail_links_expire_and_belong_to_active_people(client):
         assert mail not in str([(m.fingerprint, m.kind) for m in db.query(MailLink)])  # only a fingerprint is kept
 
 
+# ------------------------------------------------------------------------------------------ deleted in Firebase's console
+def test_deleted_account_comes_back_with_a_reset(client):
+    email = "deleted@example.com"
+    u = tool.sign_up(client, email, "De Leted")
+    project = u.post("/projects", 201, json=project_payload(name="Deleted Towers"))
+    before = account(email)
+    firebase.delete(before["uid"])
+    assert login(client, email).status_code == 401
+    tool.call("/identitytoolkit.googleapis.com/v1/accounts:signUp?key=x", {"email": email, "password": "Attackers-pass-1"}, admin=False)
+    assert login(client, email, "Attackers-pass-1").status_code == 401  # a stranger who takes the free address gets nothing
+    post(client, "forgot-password", email=email)
+    after = account(email)
+    assert after["uid"] not in (None, before["uid"]) and {**after, "uid": 0} == {**before, "uid": 0}
+    for old in (PASSWORD, "Attackers-pass-1"):  # asking is not enough, the inbox counts
+        assert login(client, email, old).status_code == 401
+    tick()
+    r = finish(client, tool.on_firebases_page(email, "PASSWORD_RESET", NEW), NEW)
+    assert r.status_code == 200 and r.json()["user"]["id"] == before["id"]
+    now = Api(client, r.json()["access_token"], r.json()["user"])
+    assert now.get(f"/projects/{project['id']}")["role"] == "owner"
+    assert login(client, email, NEW).status_code == 200 and login(client, email).status_code == 401
+    u.get("/auth/me", 401)
+
+
+def test_emails_from_before_the_deletion_are_worthless(client):
+    email = "deleted-late@example.com"
+    tool.sign_up(client, email, "De Late")
+    post(client, "forgot-password", email=email)
+    tick()
+    early = tool.on_firebases_page(email, "PASSWORD_RESET", NEW)
+    firebase.delete(account(email)["uid"])
+    assert finish(client, early, NEW).status_code == 400 and login(client, email, NEW).status_code == 401
+    no_waiting(email)
+    post(client, "forgot-password", email=email)
+    assert finish(client, early, NEW).status_code == 400
+    tick()
+    assert finish(client, tool.on_firebases_page(email, "PASSWORD_RESET", "Third-pass-9"), "Third-pass-9").status_code == 200
+
+
+def test_deleted_before_confirming(client):
+    email = "deleted-early@example.com"
+    start(client, email)
+    firebase.delete(account(email)["uid"])
+    no_waiting(email)
+    assert post(client, "resend-link", email=email).status_code == 200
+    assert login(client, email).status_code == 403
+    assert finish(client, tool.on_firebases_page(email, "VERIFY_EMAIL")).status_code == 200 and login(client, email).status_code == 200
+
+
+def test_deleted_while_the_newest_password_is_here(client, monkeypatch):
+    email = "deleted-stale@example.com"
+    made_with_codes(client, monkeypatch, email)
+    post(client, "forgot-password", email=email)  # makes the Firebase account, with a password nobody knows
+    firebase.delete(account(email)["uid"])
+    assert login(client, email, "not-the-password").status_code == 401
+    assert login(client, email).status_code == 200 and login(client, email).status_code == 200
+
+
+def test_disabled_at_firebase_stays_out(client):
+    email = "disabled@example.com"
+    tool.sign_up(client, email, "Dis Abled")
+    uid = account(email)["uid"]
+    firebase.change(uid, disabled=True)
+    post(client, "forgot-password", email=email)
+    assert login(client, email).status_code == 401 and account(email)["uid"] == uid
+
+
 # ------------------------------------------------------------------------------------------ accounts from before
 def test_existing_account_moves_at_the_first_sign_in(client, monkeypatch):
     email = "veteran@example.com"
