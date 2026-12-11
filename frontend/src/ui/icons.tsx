@@ -11,7 +11,7 @@ const GLYPHS: Record<string, React.ReactNode> = {
 
 export const Pictogram: React.FC<{ name: string; size?: number; muted?: boolean; title?: string }> = ({ name, size = 28, muted, title }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} className="shrink-0">
-    <circle cx="16" cy="16" r="16" fill={muted ? '#a9b3c4' : 'var(--color-accent)'} />
+    <circle cx="16" cy="16" r="16" fill={muted ? '#a9b3c4' : 'var(--background-color-accent)'} />
     <g fill="#fff">{GLYPHS[name]}</g>
   </svg>
 );

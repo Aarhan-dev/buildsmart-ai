@@ -80,7 +80,7 @@ export const Figures: React.FC<{ items: (Figure | false | null | undefined)[]; c
     <ul className={cx('panel grid grid-cols-2 gap-px overflow-hidden sm:grid-cols-[repeat(auto-fit,minmax(158px,1fr))]', className)}>
       {list.map(f => {
         const body = <><span className="block text-[13.5px] text-soft">{f.label}</span><span className={cx('figure mt-0.5 block truncate text-[26px] leading-[1.2]', f.tone && FIGURE_TONE[f.tone])}>{f.value}</span>{f.note && <span className="block truncate text-[13px] text-soft">{f.note}</span>}</>;
-        return <li key={f.label} className="min-w-0 shadow-[1px_0_0_var(--color-line),0_1px_0_var(--color-line)]">{f.href ? <a href={f.href} className="block h-full px-4 py-3.5 transition-colors hover:bg-[#f7f9ff] sm:px-5">{body}</a> : <div className="h-full px-4 py-3.5 sm:px-5">{body}</div>}</li>;
+        return <li key={f.label} className="min-w-0 shadow-[1px_0_0_var(--color-line),0_1px_0_var(--color-line)]">{f.href ? <a href={f.href} className="block h-full px-4 py-3.5 transition-colors hover:bg-hover sm:px-5">{body}</a> : <div className="h-full px-4 py-3.5 sm:px-5">{body}</div>}</li>;
       })}
     </ul>
   );
@@ -168,14 +168,14 @@ const TONE: Record<Tone, string> = { neutral: 'bg-low-tint text-soft', accent: '
 export const Tag: React.FC<{ tone?: Tone; children: React.ReactNode }> = ({ tone = 'neutral', children }) => <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-0.5 text-[13px] font-semibold leading-[18px]', TONE[tone])}>{children}</span>;
 
 export const SEVERITY_LABEL: Record<Severity, string> = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
-export const SEVERITY_COLOR: Record<Severity, string> = { critical: '#c0271d', high: '#d9600c', medium: '#d39b00', low: '#8490a3' };
+export const SEVERITY_COLOR: Record<Severity, string> = { critical: 'var(--color-severity-critical)', high: 'var(--color-severity-high)', medium: 'var(--color-amber)', low: 'var(--color-faint)' };
 const SEVERITY_LOOK: Record<Severity, string> = { critical: 'bg-critical text-white', high: 'bg-high-tint text-high', medium: 'bg-medium-tint text-medium', low: 'bg-low-tint text-low' };
 export const SeverityTag: React.FC<{ value: Severity }> = ({ value }) => <span className={cx('inline-block rounded px-2 py-0.5 text-[13px] font-semibold leading-[18px]', SEVERITY_LOOK[value])}>{SEVERITY_LABEL[value]}</span>;
 
 export const STATUS_LABEL: Record<Status, string> = {
   needs_review: 'Needs review', needs_inspection: 'Needs site check', confirmed: 'Confirmed', assigned: 'Assigned', resolved: 'Waiting for verification', closed: 'Closed', false_positive: 'False positive',
 };
-const STATUS_DOT: Record<Status, string> = { needs_review: 'bg-[#d39b00]', needs_inspection: 'bg-[#d39b00]', confirmed: 'bg-critical', assigned: 'bg-accent', resolved: 'bg-ok', closed: 'bg-faint', false_positive: 'bg-line-strong' };
+const STATUS_DOT: Record<Status, string> = { needs_review: 'bg-amber', needs_inspection: 'bg-amber', confirmed: 'bg-critical', assigned: 'bg-accent', resolved: 'bg-ok', closed: 'bg-faint', false_positive: 'bg-line-strong' };
 export const StatusTag: React.FC<{ value: Status; overdue?: boolean }> = ({ value, overdue }) => (
   <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[14px]"><span aria-hidden="true" className={cx('h-2 w-2 rounded-full', STATUS_DOT[value])} />{STATUS_LABEL[value]}{overdue && <strong className="font-semibold text-critical">· overdue</strong>}</span>
 );

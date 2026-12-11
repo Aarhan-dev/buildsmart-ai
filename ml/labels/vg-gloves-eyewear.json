@@ -1,0 +1,2139 @@
+{
+"about": "Gloves and protective eyewear of 480 large people in real photos of vg-ppe that no network was trained on. 'calibration' (240) helps to set thresholds, 'labels' (240) is only for testing. Read by Claude, an AI, on 2026-12-11 from crops without any model answer; not checked by a person. Ordinary glasses, sunglasses and everything too small or blurred is left out.",
+"labels": {
+"ppe_0950_jpg.rf.3c2e255bafb84ac654afbc97237bb3e1.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_1050_jpg.rf.0ad668c1e08fa408f5afcf3afcf2cba4.jpg": {
+"0": {
+"goggles": "unseen"
+}
+},
+"ppe_0807_jpg.rf.122c33c880fa35372ed651c78f62c42a.jpg": {
+"1": {
+"goggles": "missing"
+}
+},
+"ppe_0932_jpg.rf.30ac243ae771e0195b7a8e16d8a6468d.jpg": {
+"0": {
+"goggles": "unseen"
+}
+},
+"ppe_0681_jpg.rf.9deb62f32e29b25b02ffdbdb05e1c060.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0547_jpg.rf.1fc9d4de7aec3cdee9237b2ba49c178c.jpg": {
+"0": {
+"gloves": "unseen"
+}
+},
+"ppe_0449_jpg.rf.ad2ba087fb230c0f742f4523abd9a26f.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0210_jpg.rf.f0c78db65d8e003fc73133f896ba07b3.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0092_jpg.rf.1b136397b069d82430d0714fe18f4975.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1004_jpg.rf.1d2f20970419d54e74ab52a7099dc048.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0557_jpg.rf.43361d81dc3b053b83e984dbe1510237.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"goggles": "missing"
+}
+},
+"standing_8_11_23-25-_jpg.rf.2298ec75ca4f5551dd531ebd379217c9.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0353_jpg.rf.11d2f80bb6705cd7928508d9a6e9a435.jpg": {
+"2": {
+"gloves": "present"
+}
+},
+"ppe_0159_jpg.rf.09e1803db5b9e1be0eeb7de426391c30.jpg": {
+"1": {
+"goggles": "missing"
+}
+},
+"ppe_0446_jpg.rf.08ec1f2741fd0f6b44ec7a513dd457ea.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0682_jpg.rf.3f7b1c9ad6d7c4199325c8b2920b96af.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0207_jpg.rf.79647b769f94455eb78a22fdf3f99396.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0459_jpg.rf.34171d9a78cdeffbf148a4ad8e785a29.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+},
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0046_jpg.rf.4365d646b7d2ee7a634a22cff257ef37.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0545_jpg.rf.0a61f3cc6ff568d60b4a38cf1e15b4b2.jpg": {
+"1": {
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"ppe_0173_jpg.rf.42739d5ca20a6887a4237bc0d496215f.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0475_jpg.rf.44c6c274cad23589edaa81acfbe37713.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0033_jpg.rf.3911934b7842643974250bd3f6e2609b.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+},
+"1": {
+"goggles": "present"
+}
+},
+"ppe_0867_jpg.rf.6c159b10f7304a3845c0bfa2a3fefd99.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_1325_jpg.rf.213c7fff789e9a572538fc7614331c00.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0432_jpg.rf.1e89bcc53a45bb6866895d6d87072ae3.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0891_jpg.rf.0bf44dcd475ca7d61550b203f1b35d40.jpg": {
+"1": {
+"goggles": "missing"
+}
+},
+"ppe_0238_jpg.rf.1fd09003f42267f1430eab9aace1c0e6.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0608_jpg.rf.5746cf8cc0f0c299745c86194127d504.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0268_jpg.rf.17f08a59e306ba4bd9aa70588a77026b.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0828_jpg.rf.03a9e4ef15ac48c05f2ced6d89d3a045.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0640_jpg.rf.0a260e7820eeaf834bfcd17445e994aa.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1298_jpg.rf.bd63984eedefe862b45c3e04a23b4763.jpg": {
+"6": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0739_jpg.rf.ea6e4b86efdd4a198299b9219220fe22.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0239_jpg.rf.825060a91ebd2aeac648077bea50cc94.jpg": {
+"0": {
+"gloves": "missing"
+},
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1040_jpg.rf.5d266ff31a9d2dd5b8f9de97d8d24c12.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0824_jpg.rf.055a966217d52a4ec8f58ebf560b1752.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"standing_8_11_23-62-_jpg.rf.0d1d368f0ac2f8f80144502e488f5f6b.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0080_jpg.rf.31bccebd5c15d657b761f70e177fed8a.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+},
+"1": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"12_Group_Large_Group_12_Group_Large_Group_12_557_jpg.rf.14bdf0547ec583bfa0876b9676ea08a5.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+},
+"3": {
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0385_jpg.rf.20eb3225f1f3f43390f490514a7cc3f5.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0135_jpg.rf.ba4fde3ebc874f6c6800822cba38ea7a.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_1157_jpg.rf.6c4413c66e079cf819802873209dcc67.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_1220_jpg.rf.d78fd06ac934f5f71b3aa57480c4cf47.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1156_jpg.rf.080f78f02b3f3477daeafca31f070488.jpg": {
+"2": {
+"gloves": "missing"
+}
+},
+"ppe_0814_jpg.rf.3f47740b278ff5e132cd15ceda423431.jpg": {
+"1": {
+"gloves": "present"
+},
+"4": {
+"gloves": "present"
+}
+},
+"ppe_0280_jpg.rf.15e75b56506c797a58a39a3e49ad0279.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "present"
+},
+"0": {
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"ppe_1061_jpg.rf.20be957ccde1241975c80e1f64c76129.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0656_jpg.rf.3ce20cf83b361f836343c831a73e8c95.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1226_jpg.rf.9f267f6fa95fdc7339f305eb49ae6fd7.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0570_jpg.rf.04c9d09042e047e36554b97f8c926c40.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"standing_8_11_23-28-_jpg.rf.18314ca598ae8ee9825fbea274abb618.jpg": {
+"0": {
+"gloves": "unseen"
+}
+},
+"ppe_1164_jpg.rf.4778dbf7506f4edbdd1b6cc83084a22c.jpg": {
+"2": {
+"gloves": "present"
+}
+},
+"ppe_1108_jpg.rf.283b13c7f6bd2d6a5cb92ced34d3c2b5.jpg": {
+"1": {
+"gloves": "unseen"
+}
+},
+"ppe_0752_jpg.rf.42a7763229c923ce7b0a7dca63f5e23a.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0331_jpg.rf.11f5f4b06ee70ac95b980f4009043f43.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0774_jpg.rf.39eb6682a26bdeef9abb8ce210a66f7b.jpg": {
+"1": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0002_jpg.rf.2051377acd04c3f833b3ed7b7b778ee8.jpg": {
+"1": {
+"gloves": "present"
+}
+},
+"ppe_0312_jpg.rf.421424d30fef168477bc58ae7579ec0c.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0023_jpg.rf.a634d23929c1be829ff95601608014d9.jpg": {
+"1": {
+"goggles": "present"
+}
+},
+"ppe_0879_jpg.rf.8e13b13c3ab1fdfd7b75aad1e8f6a7a0.jpg": {
+"2": {
+"gloves": "unseen"
+}
+},
+"ppe_0455_jpg.rf.1446d8325e276f3820b0acc1801fd7b9.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0442_jpg.rf.869e9ad52f1186f128c0c70b6390f64d.jpg": {
+"2": {
+"gloves": "present"
+}
+},
+"ppe_1067_jpg.rf.752a87ea89755f4dd4c3d197aeb15752.jpg": {
+"1": {
+"goggles": "missing"
+}
+},
+"ppe_0129_jpg.rf.3032478b943554fd111e0847e1d9e495.jpg": {
+"1": {
+"gloves": "missing"
+},
+"0": {
+"goggles": "unseen"
+}
+},
+"12_Group_Team_Organized_Group_12_Group_Team_Organized_Group_12_789_jpg.rf.19f110e02d585d359191e4009500f5f3.jpg": {
+"0": {
+"gloves": "unseen"
+}
+},
+"ppe_0646_jpg.rf.1dd53a0c4403591da97c2f2173052c72.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"ppe_0887_jpg.rf.1435bccba43cb9c840efc0dcda97c135.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0700_jpg.rf.316fff85a76f38eb12171b937bfd854e.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0096_jpg.rf.44832f829591ead1b684d96fcee276e9.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0020_jpg.rf.1b5d7dbd1c783d9b161bdb840423058f.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0575_jpg.rf.2f8d7c0154409ee9b38bceec2cdd46bb.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_0089_jpg.rf.46528a45f88059ac39ce687dd1f7e6cd.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0414_jpg.rf.74aa09f566cf53f97e9ad619133219aa.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"ppe_0177_jpg.rf.3e769319fa8034eeb86398c5aa74561b.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_1047_jpg.rf.28a0a62bf59f950aafe344e095e20e7f.jpg": {
+"1": {
+"gloves": "unseen"
+}
+},
+"ppe_1077_jpg.rf.9d40711874a4c38bc6f4b31474853b1c.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0657_jpg.rf.2b4af1a47561411813fefb49402fc227.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0708_jpg.rf.2fde2fd74f501a8a28d6044bceae919e.jpg": {
+"1": {
+"gloves": "present"
+}
+},
+"ppe_1173_jpg.rf.50d13f493d4f3c35d4ef89cbb1e199d3.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0084_jpg.rf.7b486cab84e935ed07d67b9649b36e3d.jpg": {
+"2": {
+"goggles": "unseen"
+},
+"1": {
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"ppe_0110_jpg.rf.606dfde6866a1a3e80a89e93367b5ee7.jpg": {
+"0": {
+"gloves": "unseen"
+}
+},
+"ppe_0612_jpg.rf.061293a5bd3c3870038910f0b9aab838.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"12_Group_Large_Group_12_Group_Large_Group_12_650_jpg.rf.ba071e49f9bcea9cd7d91db412bfa11c.jpg": {
+"2": {
+"gloves": "missing"
+}
+},
+"ppe_0219_jpg.rf.b6e992a562d3e1221aefd286880e1b86.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0633_jpg.rf.3fc00fefe67ae2fd445487a59623e0ae.jpg": {
+"1": {
+"goggles": "missing"
+}
+},
+"ppe_0551_jpg.rf.4a6821beb360553d39add35b8eaf3bd5.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "present"
+}
+},
+"ppe_1087_jpg.rf.bee4cca6cce53eb8f2f2a9540bea93cc.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_1021_jpg.rf.e3325f356cdc910fd5226f7e9a966663.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0743_jpg.rf.465f75a296dd3df3fe531ed2e2cfee6d.jpg": {
+"2": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0068_jpg.rf.d396642698b6d5ec40f347f42159bb45.jpg": {
+"0": {
+"gloves": "unseen"
+},
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_0354_jpg.rf.dbfed9d37b936fb93f01413157445158.jpg": {
+"1": {
+"gloves": "unseen"
+},
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0265_jpg.rf.4f838701f2406ede6e0fab5db2726f19.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0913_jpg.rf.469a0136a8d8a9ec05ad17049ad34a64.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0029_jpg.rf.50c414c107838ad4a41b547c0222c275.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0128_jpg.rf.34a64a270224321d1263cd7f31b264e4.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "unseen"
+},
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0095_jpg.rf.1784b074eac050412e3a976921cfb6e8.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0378_jpg.rf.8f1a43ea732abf373d096e7ff04871ea.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0869_jpg.rf.4f071fc24e54abf62e48f716de7c31a9.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0217_jpg.rf.afc9fbc85d78d40bfd495103ee5d1344.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"ppe_0228_jpg.rf.401f972c63d8ab69fd1f266a6eb47c44.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "present"
+}
+},
+"ppe_1181_jpg.rf.e1320a931ffe2d718c6a1b0a9074eb77.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0368_jpg.rf.0bfc0f8e1dba55e943e0c6df27a29bc0.jpg": {
+"1": {
+"gloves": "present",
+"goggles": "present"
+},
+"0": {
+"gloves": "present"
+}
+},
+"ppe_1102_jpg.rf.2b1f00ea11be5b90130f7af9395393b6.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"1": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0959_jpg.rf.3c4aa2c25df1028495b522be47dbd599.jpg": {
+"2": {
+"gloves": "missing"
+},
+"3": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0445_jpg.rf.9a90d631749be86c2e3b320b68b12968.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"ppe_1020_jpg.rf.046c298da68a4ed66348178bd82ad724.jpg": {
+"1": {
+"gloves": "present"
+}
+},
+"ppe_0804_jpg.rf.011786c52a85d6cf144fdfd7dd3ec387.jpg": {
+"7": {
+"gloves": "missing"
+}
+},
+"ppe_0597_jpg.rf.029b2587c6e5e9194c0649ae15eb3e0c.jpg": {
+"1": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0223_jpg.rf.6bc12abc3a1fc9d64dc60dd6fd6b48f2.jpg": {
+"2": {
+"goggles": "unseen"
+}
+},
+"ppe_0598_jpg.rf.252a28386fae2017ae90f96d954de293.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0000_jpg.rf.640453186eee39b1f0d705c557aca79f.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"standing_8_11_23-66-_jpg.rf.09f408a847a50a6a684f7327aea496de.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0553_jpg.rf.218cc6a61348c4f676fadecc0aa6398f.jpg": {
+"2": {
+"gloves": "unseen",
+"goggles": "present"
+},
+"0": {
+"gloves": "unseen",
+"goggles": "present"
+}
+},
+"ppe_0568_jpg.rf.5cd9dfc71fe15cd0212a3dc3621bff0e.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1286_jpg.rf.3f09611eb7651fe3d20a1a1e30e7035f.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0782_jpg.rf.244b60db43fda5af6df0f275a14fe71d.jpg": {
+"2": {
+"goggles": "unseen"
+}
+},
+"ppe_0621_jpg.rf.05dadf7ba029b07d9d2899741a441964.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_1029_jpg.rf.355d96e4bb4efb02388c2594b70d3a6c.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0063_jpg.rf.0891fbdaf6a6ddb471879e4a8b0d530f.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "present"
+},
+"1": {
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"standing_8_11_23-39-_jpg.rf.67f8ff7e2756770dfa25bc9b0aced4c0.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0841_jpg.rf.c8b9c264a95abdd55171e12b4113067b.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0339_jpg.rf.0b485b2da9e20bdb97b006629da9aa38.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0559_jpg.rf.0b791acb97d37f82d34e814a1cdb9045.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0766_jpg.rf.65c0795b77d2a59123207292664bb66f.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0643_jpg.rf.662503ba86313619e49b71a6db0f21b8.jpg": {
+"2": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0727_jpg.rf.4acaa90134d938782e719986906825b9.jpg": {
+"3": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0777_jpg.rf.eb9719be004d118a23e4e8ce08e5abd1.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0990_jpg.rf.39a1cb6c8f8de7a2195ddd1aa2a87f8f.jpg": {
+"2": {
+"goggles": "unseen"
+}
+},
+"ppe_1197_jpg.rf.4159edbdcdc65432fa91416cde7849ee.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0150_jpg.rf.0090ea5a9258cb48b17b7a9c3a194307.jpg": {
+"3": {
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"ppe_0157_jpg.rf.23841ee666ecf7fb8974d6bb07353a84.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0705_jpg.rf.0a1c9dec818b80a2942ba3627f22a195.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0440_jpg.rf.9717ce1f26a96fcccac9854169703009.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0917_jpg.rf.3ffdc3657fb55245f2dd0f34fe356011.jpg": {
+"2": {
+"gloves": "missing"
+}
+},
+"ppe_0635_jpg.rf.1f0918fdb21c05c200c4078d6139298e.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_1222_jpg.rf.6f18f62eb94e4c998bd5fd12ffd7fea6.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "present"
+},
+"1": {
+"gloves": "present"
+}
+},
+"ppe_0716_jpg.rf.50b9bc8c40c5b58495344c15d8fdf2b0.jpg": {
+"0": {
+"goggles": "missing"
+},
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1068_jpg.rf.691f9a149b7fd66490a59ca9137d57b8.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0436_jpg.rf.210884cbb94a2ad59a8fd06ad2b0d958.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "present"
+}
+},
+"ppe_0703_jpg.rf.9ba17a2817aef43b1685ef3068b3191b.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0649_jpg.rf.2a9f2a31eea064cd2acfe438dea04a4a.jpg": {
+"2": {
+"gloves": "missing"
+}
+},
+"ppe_0257_jpg.rf.0d6ce3e4f264c05bd7ac9bcf26d805a7.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "present"
+}
+},
+"ppe_0133_jpg.rf.0d5b7bf8e3c10023fd372caf2873e926.jpg": {
+"2": {
+"goggles": "missing"
+}
+},
+"ppe_0722_jpg.rf.41e0222441ed24caf91f9f2efef78913.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0701_jpg.rf.1b67bb2f827741601b2b29d20c8d4650.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"standing_8_11_23-20-_jpg.rf.75ecd4ff3678ecc5c532db60ca6d1233.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0431_jpg.rf.3f181cf5ab39b9cce4153bec8d9419c7.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_1046_jpg.rf.0a382603a115692bf65549fc8916d4ec.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0051_jpg.rf.265343c5370628afa3c0656b825dfaaa.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0401_jpg.rf.a16a6371d3f27f0ccec109c5830ce830.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0864_jpg.rf.47f59f9a7473633efe64ba0a03d9ff55.jpg": {
+"2": {
+"gloves": "present"
+}
+},
+"ppe_0726_jpg.rf.116da20c19ef3b1054d39ab5481ce6e6.jpg": {
+"3": {
+"gloves": "missing"
+}
+},
+"ppe_1063_jpg.rf.218e1d694eb12eb3f16ecba103db4e94.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "present"
+},
+"1": {
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"ppe_0156_jpg.rf.4df4718032fc84eae82060dd066329b9.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_1135_jpg.rf.190e2df60ee4d6b11a0251f3b0017f83.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0048_jpg.rf.1f42503e133a3dc280c93011438bb5ff.jpg": {
+"6": {
+"gloves": "present"
+}
+},
+"ppe_0083_jpg.rf.45b7e79a8e4064ff21f9c3fb688688e2.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0622_jpg.rf.b17660b54f1dff6de231fa4916ff3369.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0399_jpg.rf.2d488f435466a16547b9b4bf658feeec.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0117_jpg.rf.4acfd90b3d211ed05699d8adecd48b74.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0582_jpg.rf.29913529118838eb2dd2956ebe48b5a7.jpg": {
+"2": {
+"gloves": "present"
+}
+},
+"ppe_0370_jpg.rf.514c8a0cc46af3c01e479f630afd2c07.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0481_jpg.rf.2946ee08fc72fef94dd44698eca083df.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0093_jpg.rf.066e418993b693b4719a0e67dc8051e4.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"12_Group_Group_12_Group_Group_12_10_jpg.rf.5bd4e88fa959ff693f0aeb14e2abee19.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"standing_8_11_23-42-_jpg.rf.64c8b17f3223c4b0c710a286b145c53f.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0164_jpg.rf.91fb0bf46c9f0f6036b2e5b117622b9d.jpg": {
+"4": {
+"gloves": "missing"
+}
+},
+"ppe_1268_jpg.rf.72323cf1185137232af7d9e6129eb0b0.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1106_jpg.rf.256308b81d7cc206d84f789eacd31037.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1101_jpg.rf.7a3f70ac494c33b88e1a13335b62d184.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0170_jpg.rf.275322dabc15ca18faa7cff0893c8cbe.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0896_jpg.rf.5d7d86acfb80332dae5476c802476f52.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"standing_8_11_23-12-_jpg.rf.17db257e84b6f270adf71e9a7e5643f4.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+}
+},
+"calibration": {
+"ppe_0491_jpg.rf.213a176ca20930e4b59755fe5d860ab4.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_1162_jpg.rf.5dd0542485f98c6cbfb3f72052219452.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0599_jpg.rf.0ee7fe0de7401ce485f9545b420d3fa5.jpg": {
+"2": {
+"goggles": "unseen"
+}
+},
+"ppe_0578_jpg.rf.2974267d5d037f89a2b5c0807498f302.jpg": {
+"2": {
+"goggles": "unseen"
+}
+},
+"ppe_0721_jpg.rf.7adaa6935dbf251aba446760dd2ec63c.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0878_jpg.rf.41491ff87799474b96b408a144c2287c.jpg": {
+"1": {
+"goggles": "unseen"
+},
+"0": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0393_jpg.rf.5de38ecd110bf17d42ba87d9cc88d74f.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0839_jpg.rf.6c28d7dfa089e004421a8f45fc305970.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0806_jpg.rf.57b3d78dd657a7852c735df9df85046b.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0882_jpg.rf.4462940ed2fe86f39589dc14b8bed249.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0765_jpg.rf.1c2cfc7a8874b329bd2d5509ed673ba6.jpg": {
+"0": {
+"goggles": "unseen"
+},
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0435_jpg.rf.126ccae03b99196c0fe27a48b83898be.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0065_jpg.rf.3f7e5d62efca557fc269aaf15928a8ea.jpg": {
+"0": {
+"gloves": "unseen"
+}
+},
+"ppe_0423_jpg.rf.1e6a55a72f76cdf1c13d940c12ea20c5.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0910_jpg.rf.000a138bf9c25f548e5356d6d0d585a2.jpg": {
+"2": {
+"gloves": "missing"
+}
+},
+"ppe_0858_jpg.rf.6599301432a6f8ed70234476c9a8f0d7.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0139_jpg.rf.52825a653611ce04c59f77f38eae0ce2.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0214_jpg.rf.1f856c53c56bc3363b766d6dca572771.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1143_jpg.rf.1d1309487392972933e4f6cf3b65f497.jpg": {
+"1": {
+"goggles": "missing"
+}
+},
+"ppe_0013_jpg.rf.213a9f8dd5f8e153e990667885f1cf1e.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0957_jpg.rf.050f63954612c774a0c498ce52ba03bb.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1014_jpg.rf.3a917055310fb5173b257436683f5b46.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0289_jpg.rf.29d61c14c88e86a65a2301de9b30c51d.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0667_jpg.rf.29c02774127072eb1b95d59f6cc5f87b.jpg": {
+"1": {
+"gloves": "missing"
+},
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0154_jpg.rf.4646adbe7cc39c334b5d54ab7c12b8c2.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0041_jpg.rf.6b276bba8e3fc6615600c20f504bb4bf.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0579_jpg.rf.020352e17d33c3b137f48513dba14330.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0707_jpg.rf.b04813936a1a4ef5c6c140e1c7142ff9.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0226_jpg.rf.0f1feeb978e797d5d6ea0ada6443d01d.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0737_jpg.rf.11b0480a0b540653d1d66c69485304f3.jpg": {
+"0": {
+"gloves": "unseen"
+}
+},
+"12_Group_Team_Organized_Group_12_Group_Team_Organized_Group_12_707_jpg.rf.b338b84b77fdf04c5034ff53d87e5865.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0146_jpg.rf.0bcdfb6ac30cf753687f0c5bd535e38f.jpg": {
+"0": {
+"goggles": "unseen"
+}
+},
+"ppe_0467_jpg.rf.7947195a3f5406b09ccd8e67397cf5c5.jpg": {
+"0": {
+"gloves": "unseen"
+}
+},
+"ppe_0078_jpg.rf.656c02721794a100c425907d34f51ab5.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0616_jpg.rf.1be1510abec8f6fdfddb0cbfe351bade.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "unseen"
+},
+"3": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0306_jpg.rf.610f4014201ff4cb8c83a589bf3c37fc.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_1110_jpg.rf.2524061b893a8060deb5a62e439ec191.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0107_jpg.rf.4939d8eb6108e215cddf88d8b30fd869.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1150_jpg.rf.0fea2c53c458e3e32f182e8a8c6a6101.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+},
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0517_jpg.rf.16838f24626e8cb8bae2ec1506341998.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0303_jpg.rf.0e0ac81dcc455a6e8efa8e312093c2e6.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1311_jpg.rf.762f63b05d09027146691edffb02a69c.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0610_jpg.rf.7ad5d7b1cb3caeceec496d57f1a96cc9.jpg": {
+"2": {
+"goggles": "missing"
+}
+},
+"12_Group_Group_12_Group_Group_12_182_jpg.rf.024dfeb143f49d01ef45df105df393c0.jpg": {
+"3": {
+"gloves": "missing"
+}
+},
+"12_Group_Group_12_Group_Group_12_62_jpg.rf.3dbcae9ca9fe763f400ef64029100410.jpg": {
+"2": {
+"gloves": "missing"
+},
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1138_jpg.rf.150caacb31769e50242a404698ca19c9.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0947_jpg.rf.049b4cae57bd2d279df14b42937e296f.jpg": {
+"2": {
+"goggles": "missing"
+}
+},
+"standing_8_11_23-68-_jpg.rf.3b80ea630773f9596adddc2efd34f398.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0706_jpg.rf.722f01e20e590e65d903080bd742bef5.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0590_jpg.rf.926fc639bf04e8c924f8ef9b3785e0c4.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_1084_jpg.rf.2a2e33459a18c255d08b1787168ff400.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0988_jpg.rf.4dde9f2b424c4d1be5e5be5b79d022fd.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0673_jpg.rf.032867bde0a350827096a09558b013aa.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "present"
+},
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_1258_jpg.rf.7d5776736a62acab06b525708f80ee4d.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0941_jpg.rf.1eb727b60711308ce28f9d6bd92c0bc2.jpg": {
+"1": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0827_jpg.rf.0d3862bb36b41797304366765aaad778.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0216_jpg.rf.9ea907d86db6aefd77dd4757535f986f.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_0487_jpg.rf.1ec23086d6efc370274d68c7adc446ec.jpg": {
+"1": {
+"goggles": "missing"
+},
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0283_jpg.rf.68e7a8440d1bb27c346d72df9dc5a266.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "present"
+}
+},
+"ppe_1142_jpg.rf.15ff680a4678f7740809e256a6b48d31.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0825_jpg.rf.2899067054625c634f2c86f9f478cd1f.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0325_jpg.rf.1301fb18eb0048d5f0c06b5db678122a.jpg": {
+"2": {
+"gloves": "missing"
+}
+},
+"standing_8_11_23-3-_jpg.rf.142e9a3a758fc6632c54996a791cf205.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0114_jpg.rf.49406bdf0c4724c61253e226ec12552b.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0158_jpg.rf.85122032298de65955ecb08aa827677f.jpg": {
+"1": {
+"gloves": "present"
+}
+},
+"ppe_0615_jpg.rf.9500eb3b6a055a4fee62e4c84cf45b05.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+},
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_0908_jpg.rf.afca5f2d784f8a71af7c3afaa207020e.jpg": {
+"2": {
+"goggles": "unseen"
+}
+},
+"ppe_0372_jpg.rf.8a2866bc5b93d2c2374e62f4b3c67dca.jpg": {
+"2": {
+"goggles": "missing"
+}
+},
+"ppe_1095_jpg.rf.05d1e6395cb400369e8657e4906825ef.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0304_jpg.rf.88f86ec645bddeab0df131c9c835ebe1.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"standing_8_11_23-51-_jpg.rf.7fc2258609c68641fb6e9e76bc35578a.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0488_jpg.rf.0785d1c2010027773c4b98f54a7a4fc5.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"12_Group_Group_12_Group_Group_12_165_jpg.rf.1463a8cd05221be8b8d0a9a4d5a70a60.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"standing_8_11_23-72-_jpg.rf.27cb1e757ecc365710a24bab41bed6e0.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0346_jpg.rf.96d73ba5dac603329001ea2270dfb09f.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0495_jpg.rf.2ef150fb59347120b4c62e9730a31759.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_1033_jpg.rf.46aca292d7583bcb421ee381f36eb87a.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0206_jpg.rf.4008ff82ae28b4565994277036380929.jpg": {
+"4": {
+"gloves": "missing"
+},
+"2": {
+"goggles": "unseen"
+},
+"3": {
+"goggles": "unseen"
+}
+},
+"ppe_0198_jpg.rf.7cfc2c391ff14f7f98c547fb6382af19.jpg": {
+"2": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_1281_jpg.rf.12a96b3bbaace02d11a8fef8d438dfbe.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"standing_8_11_23-61-_jpg.rf.09dfb0e474942e42258cc75917f146e9.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1179_jpg.rf.455e46f0fab2ffdc1c93b7d873d2b842.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0684_jpg.rf.0194465ea759fde65beea5ddc15b5303.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0699_jpg.rf.142f1e86af7a8e77053ca317a580bf43.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0380_jpg.rf.1d46d3af3d96ccfd657256187e9329d2.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0072_jpg.rf.141b147ca1828391fca256afc7b66d55.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0689_jpg.rf.0aec8bf27e190e7e1ba2851d7ab85602.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1028_jpg.rf.a78ede9fc83d92da6252eceeef8d3662.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0975_jpg.rf.c22979ab9c955392ef2897e8e60b1873.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0631_jpg.rf.363be2e52d996aa746b8b5e2bd400fe7.jpg": {
+"1": {
+"gloves": "present"
+},
+"2": {
+"gloves": "present"
+}
+},
+"ppe_0850_jpg.rf.3f92cc2f1de1a1e93ea001f3d7a36eae.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_1099_jpg.rf.47524a662b81605a2b8ed22ec5684b23.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0248_jpg.rf.020ea4012b737167e8d8da80e3be40ee.jpg": {
+"2": {
+"goggles": "unseen"
+}
+},
+"ppe_0384_jpg.rf.221815922b03b2e17cedf9bae7fcd0c9.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0427_jpg.rf.3a5712891e5540ec5003745a7d01160e.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_1207_jpg.rf.6551da91a13f0a4c72dce361bc78c179.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0209_jpg.rf.949952cb8d876729958aec8a592ea952.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0798_jpg.rf.787406ffbdd305cc3bd98c85e601265e.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0678_jpg.rf.836e15875f00b87c850765be301ab0da.jpg": {
+"2": {
+"gloves": "missing"
+}
+},
+"ppe_0639_jpg.rf.4b82d7b5e547bb82c303ee1d6cc63785.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0070_jpg.rf.5b9de84e53d2e8a5273d9b278ecb9142.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0698_jpg.rf.0ab80e17bca0aca76e8cd5f1f2a053ad.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+},
+"0": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0506_jpg.rf.606ac61a3ac27335cd587c1b45054f7d.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"standing_8_11_23-31-_jpg.rf.0361bdd5e9b14bb08b1866304f475a44.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0470_jpg.rf.0628288bd653b6fdf1adfe4a196f88cd.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_1128_jpg.rf.2e185151775ac2c1d97c74b21e8507c5.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_1201_jpg.rf.7c92c5bab08b7108d8b88715ce100c72.jpg": {
+"1": {
+"goggles": "unseen"
+}
+},
+"ppe_0026_jpg.rf.18b4dff0cd538e440d8f94100e04002c.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0710_jpg.rf.04f3b1a7efe383ac4bb21786448bcf1c.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_0305_jpg.rf.25d2e5971fe49475055cf4a68b887dc7.jpg": {
+"1": {
+"goggles": "unseen"
+},
+"0": {
+"goggles": "unseen"
+}
+},
+"ppe_0258_jpg.rf.6468edd5c12d4c08883e0db848ffbfad.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0652_jpg.rf.0ec297dc78bca62012c21d5c8f26351b.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0946_jpg.rf.5948b6d8b426a071f3a0fba74a24cd56.jpg": {
+"3": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0664_jpg.rf.02a4b5f128eafc6be1c36c24e8ee7b38.jpg": {
+"0": {
+"gloves": "unseen"
+}
+},
+"ppe_0348_jpg.rf.360a8b5989d4e6124b982367c93b7590.jpg": {
+"2": {
+"gloves": "unseen",
+"goggles": "present"
+},
+"0": {
+"gloves": "unseen"
+}
+},
+"ppe_0601_jpg.rf.96ba9a4cfe6babc9898d6b461200a8c9.jpg": {
+"1": {
+"gloves": "present"
+}
+},
+"ppe_0379_jpg.rf.27c1fc58cddfd582294285eeae1ee6cf.jpg": {
+"1": {
+"gloves": "missing"
+},
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_1263_jpg.rf.01e90aeabe187ca5de85b02d2017a6e4.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0665_jpg.rf.3c88b67040a585ee5b23faad01a300de.jpg": {
+"2": {
+"gloves": "missing"
+}
+},
+"ppe_0130_jpg.rf.0542843d639f7e2b922ddf80946f8e7b.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0094_jpg.rf.b3ded71b38176bd76148e11950ec4e92.jpg": {
+"0": {
+"gloves": "unseen"
+}
+},
+"ppe_0444_jpg.rf.265b09a54ed5066bd16e0b674100f5df.jpg": {
+"3": {
+"goggles": "missing"
+}
+},
+"ppe_0815_jpg.rf.c377b1ae529a79695d94cf0ea7058d80.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0647_jpg.rf.315865891987acc8110213a4bd711da0.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "present"
+}
+},
+"ppe_1024_jpg.rf.688bc931c78479acc07d4c97a4654e3a.jpg": {
+"8": {
+"gloves": "missing"
+}
+},
+"ppe_1005_jpg.rf.280845ac01bfb0e91a0fe1900d94218d.jpg": {
+"0": {
+"goggles": "unseen"
+}
+},
+"12_Group_Group_12_Group_Group_12_80_jpg.rf.770a3091806eb4dd2832746521a8dfd5.jpg": {
+"10": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0945_jpg.rf.163b9deb7d25a994df600804bd33e081.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0119_jpg.rf.14ead4cccabc6aaec0e28b3e87489c16.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"ppe_0584_jpg.rf.36c364ee84172dab9c6d14c504971cd0.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_1297_jpg.rf.1dcc4c7ed70aa7bb10fa51e91b139bd2.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"12_Group_Team_Organized_Group_12_Group_Team_Organized_Group_12_330_jpg.rf.1346401f2163848b6d984207f065f6d7.jpg": {
+"2": {
+"goggles": "missing"
+},
+"1": {
+"goggles": "missing"
+}
+},
+"ppe_1168_jpg.rf.0264c2aa8830557a8d84eec0a5492657.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "present"
+},
+"1": {
+"gloves": "unseen",
+"goggles": "present"
+}
+},
+"ppe_0450_jpg.rf.a7e420d3af15f912b6081b7fca4615e9.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_1107_jpg.rf.0d68fb3e0b0ca33257266839b7484886.jpg": {
+"0": {
+"goggles": "unseen"
+}
+},
+"standing_8_11_23-40-_jpg.rf.04cef6a1aa795b480964305627a46854.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0260_jpg.rf.014f23199940f54024152f37c3c3c324.jpg": {
+"9": {
+"goggles": "missing"
+},
+"6": {
+"goggles": "missing"
+}
+},
+"12_Group_Team_Organized_Group_12_Group_Team_Organized_Group_12_211_jpg.rf.2a9e6224a6cdf001e857b161fa960066.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0661_jpg.rf.9e804c18a0e23ef482cc92a4f27d7d07.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0642_jpg.rf.7db1d247e4e790797c4b8f306287a968.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_0202_jpg.rf.07669ea292e8aa71899f05024619542f.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "missing"
+},
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+},
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_1039_jpg.rf.00c5409b9fce3fd789b7e6250c37e0eb.jpg": {
+"0": {
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"ppe_0211_jpg.rf.0f046f240957d0a63bae6f340a8a0af4.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0589_jpg.rf.3feebf6cad3531323d385d1d3664c25e.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0757_jpg.rf.530489d0e552c1b1b86ba65c9f8d0a66.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_0085_jpg.rf.2aa618521bcc74107a5fca4ccde556bf.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0688_jpg.rf.14fc7168ee255c81af41c3314de1b6e5.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0943_jpg.rf.b02ad2370892b6df813c2ce7d7856ac8.jpg": {
+"2": {
+"gloves": "present"
+}
+},
+"ppe_0724_jpg.rf.555aee9d9983b7f84816229588920a5c.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0989_jpg.rf.415f4f24c32ce53840f77450c9a3c584.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0009_jpg.rf.25dd045e520c656b804a717c543d1c7d.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_0499_jpg.rf.0575d50e8cb9e909adb1f5260a1f409a.jpg": {
+"0": {
+"goggles": "unseen"
+}
+},
+"standing_8_11_23-19-_jpg.rf.0d31f5b7fa21dab92db0126bfd4420b7.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_1071_jpg.rf.532adc52a33a8b77f945cc7602e1de68.jpg": {
+"0": {
+"goggles": "unseen"
+}
+},
+"ppe_0231_jpg.rf.00a5928c49e737dcfa5d73a2bdbb7a63.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0992_jpg.rf.0899af40e379c182241981f7864a9f4e.jpg": {
+"1": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0261_jpg.rf.bbcb21a6fbedf26db3ca6e568db50d85.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0321_jpg.rf.94e1ae9dbb953c14e64664b1ff69d612.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"ppe_0832_jpg.rf.632514627f07e22c43c064051cd28cf0.jpg": {
+"0": {
+"goggles": "unseen"
+}
+},
+"ppe_0603_jpg.rf.19d9e4ddae25f4ca6703425d7fd1eb00.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_0425_jpg.rf.5aa1b7d58c4a9943c288d5e73b7e55c1.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"ppe_0161_jpg.rf.7f3ac911beffba4d432ed65c38da93ca.jpg": {
+"2": {
+"goggles": "missing"
+}
+},
+"ppe_0349_jpg.rf.50416028c39763984c67bc21f464197e.jpg": {
+"1": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"ppe_1212_jpg.rf.18b9149ce9b41c645c246b73f45a0734.jpg": {
+"2": {
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"ppe_0929_jpg.rf.1557ba0cd26329f575c176e85d46e538.jpg": {
+"2": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0695_jpg.rf.901c075dc255f7eccb7a7dd355b578d5.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0329_jpg.rf.2d4db8ae89e91567932ea18de1c7d00e.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0685_jpg.rf.0a0935255209ce601674d4c7c54759ea.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"standing_8_11_23-6-_jpg.rf.2d2e7860f7b3577116c1178066672fde.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0383_jpg.rf.2dbf4b264a7332b172ae71b6cfbc10c2.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0334_jpg.rf.92e65cf689d63188676568ddb527f010.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_0382_jpg.rf.1c29ec7e0fed75e6c49fbe38f2a12425.jpg": {
+"1": {
+"gloves": "present"
+}
+},
+"standing_8_11_23-63-_jpg.rf.258260f1ad7813e6146f86ae79c076cb.jpg": {
+"0": {
+"goggles": "missing"
+}
+},
+"ppe_0271_jpg.rf.5e3df843e4f8e5f23696413fc530a6e3.jpg": {
+"1": {
+"gloves": "missing"
+}
+},
+"ppe_0111_jpg.rf.b8f6b34a947b292ce330fecf1e6db563.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"standing_8_11_23-4-_jpg.rf.a2276ff48a1d02b1ad858f32965745d7.jpg": {
+"0": {
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"ppe_0955_jpg.rf.1a4ed43c557ca149d44e3b1624ed4e48.jpg": {
+"0": {
+"gloves": "missing"
+}
+},
+"ppe_0567_jpg.rf.0599e7dacaa9325606e13c6975ce8d23.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_1171_jpg.rf.40c7860954a17c36e41dd0013e9d738f.jpg": {
+"1": {
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"ppe_0583_jpg.rf.9adc6dce27d1bdddc55fd1011f8ddddd.jpg": {
+"1": {
+"gloves": "unseen"
+}
+},
+"ppe_0400_jpg.rf.8377080b6f30e25d4700aeb8ee98eac9.jpg": {
+"0": {
+"gloves": "present"
+}
+},
+"ppe_0883_jpg.rf.17baefd6569fc910d10d181ba4b93d15.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"ppe_1137_jpg.rf.192ac02d273cc5d05902b43b955f1405.jpg": {
+"0": {
+"gloves": "unseen",
+"goggles": "unseen"
+}
+}
+}
+}

@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Before the first paint, so no page flashes in the wrong colours. Same rule as src/lib/theme.ts.
+      (function () {
+        var v = null;
+        try { v = localStorage.getItem('safesite_theme'); } catch (e) { /* storage unavailable */ }
+        if (v !== 'light' && v !== 'dark') v = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = v;
+      })();
+    </script>
     <title>SafeSite 360</title>
   </head>
   <body>

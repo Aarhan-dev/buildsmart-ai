@@ -9,6 +9,7 @@ import { Logo } from '../ui/icons';
 import { Button, Field, Notice, Page, toast } from '../ui/kit';
 import { useOrg } from './OrgContext';
 import { signOut } from './Shell';
+import { ThemeToggle } from '../ui/Theme';
 
 const OrgForm = () => {
   const { org, switchTo } = useOrg(); const user = useUser();
@@ -47,7 +48,7 @@ export const OrgInvites = () => {
 export const NoOrganisation = () => {
   const user = useUser(); const { invites } = useOrg();
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"><main className="flex flex-col px-5 py-6 sm:px-10"><div className="flex items-center justify-between"><Logo /><Button kind="quiet" onClick={signOut}>Sign out</Button></div>
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"><main className="flex flex-col px-5 py-6 sm:px-10"><div className="flex items-center justify-between"><Logo /><span className="flex items-center gap-1"><ThemeToggle /><Button kind="quiet" onClick={signOut}>Sign out</Button></span></div>
       <div className="page-in mx-auto my-auto w-full max-w-[540px] py-10"><h1 className="text-[31px] leading-tight">Hello {user?.full_name.split(' ')[0]}, where do you work?</h1><p className="mb-6 mt-1.5 text-soft">{invites.length ? 'Join the organisation that invited you, or set up your own.' : `Waiting for an invitation? It appears here as soon as someone invites ${user?.email}. You can also set up your own organisation.`}</p>
         <OrgInvites /><div className="panel p-5 sm:p-6"><h2 className="mb-4 text-[19px]">Set up an organisation</h2><OrgForm /></div></div></main>
       <aside className="grid-plate hidden items-center p-12 lg:flex"><Elevation className="w-full" /></aside></div>);

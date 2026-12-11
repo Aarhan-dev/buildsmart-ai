@@ -10,7 +10,7 @@ import { RecordList, useTabs } from '../records/RecordList';
 import { Avatar, Button, cx, Empty, LinkButton, Loading, Notice, Page, Tabs, toast } from '../ui/kit';
 
 interface CrewRow { employee_id: number; name: string; code: string; duty: string; on_leave: boolean; status: string | null; hours: number | null; note: string }
-const STATUS: [string, string, string][] = [['present', 'Present', 'bg-ok text-white'], ['half_day', 'Half day', 'bg-[#d39b00] text-plate'], ['absent', 'Absent', 'bg-critical text-white'], ['leave', 'Leave', 'bg-soft text-white']];
+const STATUS: [string, string, string][] = [['present', 'Present', 'bg-ok text-white'], ['half_day', 'Half day', 'bg-amber text-plate'], ['absent', 'Absent', 'bg-critical text-white'], ['leave', 'Leave', 'bg-soft text-white']];
 
 /** One sheet for the whole crew: tap a status per person and save once. */
 const Crew = () => {

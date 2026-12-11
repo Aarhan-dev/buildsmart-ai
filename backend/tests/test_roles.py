@@ -247,3 +247,73 @@ def test_work_goes_only_to_people_who_can_open_it(co):
     o.post(f"{at}/records/leads", 422, json={"title": "Lead", "assigned_to": ids["site_supervisor"]})
     lead = o.post(f"{at}/records/leads", 201, json={"title": "Lead", "assigned_to": ids["sales_manager"]})
     assert lead["assigned_to"] == ids["sales_manager"]
+
+
+# The four roles of a site. What each may open or change besides business records; everything else must answer 403.
+FOUR = ("owner", "site_engineer", "site_supervisor", "contractor")
+
+
+def test_the_four_site_roles_on_every_area(co):
+    at, p1 = co["at"], co["p1"]
+    owner = co["owner"]
+    cam = owner.post("/cameras", 201, json={"project_id": p1, "name": "Gate", "source_type": "webcam"})["id"]
+    doc = owner.post("/site-data/documents/upload", data={"project_id": str(p1), "title": "Plan"}, files={"file": ("plan.pdf", b"%PDF-1.4 plan", "application/pdf")})["id"]
+    visit = {"project_id": p1, "title": "Scaffold check", "checklist": ["Guard rails"], "scheduled_for": D(1) + "T09:00:00Z"}
+    everyone, staff, none = set(FOUR), {"owner", "site_engineer", "site_supervisor"}, {"owner"}
+    engineer = {"owner", "site_engineer"}
+    checks = [  # (who may, method, path, body)
+        (everyone, "get", "/projects", {}), (everyone, "get", f"/projects/{p1}", {}), (everyone, "get", f"{at}/overview", {}), (everyone, "get", f"/dashboard?project_id={p1}", {}),
+        (everyone, "get", f"/violations?project_id={p1}", {}),
+        # sites
+        (none, "patch", f"/projects/{p1}", {"json": {"name": "Assigned"}}),
+        (none, "post", f"/projects/{p1}/members", {"json": {"user_id": 10 ** 6, "role": "viewer"}}),
+        # users and administration
+        (none, "patch", at, {"json": {"name": "RB Builders"}}),
+        (none, "post", f"{at}/invites", {"json": {"email": "four@example.com", "role": "viewer", "projects": [{"project_id": p1}]}}),
+        (none, "patch", f"{at}/people/{co['viewer'].user['id']}", {"json": {"role": "viewer"}}),
+        (none, "post", f"{at}/roles", {"json": {"name": "Four {role}", "permissions": ["tasks.view"]}}),
+        # cameras and analysis
+        (staff, "get", f"/cameras?project_id={p1}", {}), (staff, "get", f"/uploads?project_id={p1}", {}),
+        (engineer, "patch", f"/cameras/{cam}", {"json": {"name": "Gate"}}), (engineer, "post", "/cameras", {"json": {"project_id": p1, "name": "Cam {role}", "source_type": "webcam"}}),
+        # reports and inspections
+        (engineer, "get", f"/reports/summary?project_id={p1}", {}), (engineer, "get", f"/reports/violations.csv?project_id={p1}", {}),
+        (engineer, "get", f"/reports/safety.pdf?project_id={p1}", {}), (engineer, "post", "/inspections", {"json": visit}),
+        # money
+        (none, "get", f"{at}/finance?project_id={p1}", {}), (none, "get", f"{at}/sales", {}),
+        # documents: everyone here may read and add, only the owner may delete (checked last)
+        (everyone, "get", f"/site-data/documents?project_id={p1}", {}), (none, "delete", f"/site-data/documents/{doc}", {}),
+    ]
+    wrong = []
+    for may, method, path, body in checks:
+        for role in reversed(FOUR):  # the owner last, because some requests change something
+            sent = {"json": {k: v.replace("{role}", role) if isinstance(v, str) else v for k, v in body["json"].items()}} if "json" in body else {}
+            r = getattr(co[role].c, method)(f"/api{path}", headers=co[role].h, **sent)
+            ok = r.status_code != 403 and r.status_code < 500 if role in may else r.status_code in (403, 404)
+            if not ok:
+                wrong.append((role, method, path, r.status_code, r.text[:120]))
+    assert not wrong, "\n".join(map(str, wrong))
+    for role in FOUR[1:]:  # the activity log shows other people's work only to those who may see it
+        assert {e["user"] for e in co[role].get(f"{at}/activity")} <= {co[role].user["full_name"]}, role
+
+
+def test_the_four_site_roles_on_a_violation(co):
+    """Engineer and supervisor see every violation of their site, a contractor only what concerns them, and only the owner closes."""
+    p1 = co["p1"]
+    made = co["owner"].post("/violations", 201, data={"project_id": p1, "category": "housekeeping", "severity": "high", "description": "Loose boards at the hoist"})
+    vid = made["id"]
+    for role, code in {"owner": 200, "site_engineer": 200, "site_supervisor": 200, "contractor": 404}.items():
+        co[role].get(f"/violations/{vid}", code)
+        assert (vid in [v["id"] for v in co[role].get(f"/violations?project_id={p1}")["items"]]) == (code == 200), role
+    act = f"/violations/{vid}/actions"
+    due = {"action": "assign", "assigned_to": co["contractor"].user["id"], "due_date": D(2), "corrective_action": "Clear the boards"}
+    co["site_supervisor"].post(act, 403, json=due)
+    co["contractor"].post(act, 404, json=due)
+    if co["owner"].get(f"/violations/{vid}")["status"] == "needs_review":
+        co["site_supervisor"].post(act, 403, json={"action": "confirm"})
+        co["site_engineer"].post(act, json={"action": "confirm"})
+    co["site_engineer"].post(act, json=due)
+    assert co["contractor"].get(f"/violations/{vid}")["id"] == vid  # now it concerns them
+    co["contractor"].post(act, json={"action": "resolve", "note": "Boards removed"})
+    for role in ("contractor", "site_supervisor", "site_engineer"):
+        co[role].post(act, 403, json={"action": "close", "note": "ok"})
+    co["owner"].post(act, json={"action": "close", "note": "Checked on site"})

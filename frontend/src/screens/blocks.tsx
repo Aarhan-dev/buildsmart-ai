@@ -56,7 +56,7 @@ export const Attention = () => {
   return (
     <section aria-labelledby="needs" className="panel mb-4 overflow-hidden">
       <h2 id="needs" className="px-5 pb-1 pt-4 text-[17.5px]">{rows.length ? 'Needs attention' : 'Nothing is waiting for a decision'}</h2>
-      {rows.length ? <ul className="grid px-2 pb-2 sm:grid-cols-2 xl:grid-cols-3">{rows.map(([n, one, many, to, bad]) => <li key={one}><a href={to} className="group flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-[#f7f9ff]"><span className={cx('figure min-w-9 text-right text-[25px] leading-none', bad ? 'text-critical' : 'text-accent')}>{n}</span><span className="min-w-0 flex-1 leading-snug">{n === 1 ? one : many}</span><ChevronRight size={16} className="text-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true" /></a></li>)}</ul>
+      {rows.length ? <ul className="grid px-2 pb-2 sm:grid-cols-2 xl:grid-cols-3">{rows.map(([n, one, many, to, bad]) => <li key={one}><a href={to} className="group flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-hover"><span className={cx('figure min-w-9 text-right text-[25px] leading-none', bad ? 'text-critical' : 'text-accent')}>{n}</span><span className="min-w-0 flex-1 leading-snug">{n === 1 ? one : many}</span><ChevronRight size={16} className="text-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true" /></a></li>)}</ul>
         : <p className="px-5 pb-4 text-soft">Approvals, overdue work and critical findings appear here.</p>}
     </section>);
 };
@@ -143,7 +143,7 @@ export const Portfolio: React.FC<{ className?: string }> = ({ className }) => {
 };
 
 export const TaskLine: React.FC<{ t: Row; project?: boolean }> = ({ t, project }) => (
-  <a href={href(`tasks/${t.id}`)} className="flex items-center gap-3 border-t border-line px-4 py-2.5 first:border-t-0 hover:bg-[#f7f9ff] sm:px-5"><span className="min-w-0 flex-1"><span className="line-clamp-2 font-medium leading-snug">{t.title}</span><span className="block truncate text-[13.5px] text-soft">{[project && t.project_name, t.work_zone, t.progress ? `${t.progress}%` : ''].filter(Boolean).join(', ')}</span></span><Tag tone={taskTag(t)[0]}>{taskTag(t)[1]}</Tag>{t.due_on && <span className={cx('shrink-0 text-right text-[14px] sm:w-[92px]', t.overdue ? 'font-semibold text-critical' : 'text-soft')}>{due(t.due_on)}</span>}</a>
+  <a href={href(`tasks/${t.id}`)} className="flex items-center gap-3 border-t border-line px-4 py-2.5 first:border-t-0 hover:bg-hover sm:px-5"><span className="min-w-0 flex-1"><span className="line-clamp-2 font-medium leading-snug">{t.title}</span><span className="block truncate text-[13.5px] text-soft">{[project && t.project_name, t.work_zone, t.progress ? `${t.progress}%` : ''].filter(Boolean).join(', ')}</span></span><Tag tone={taskTag(t)[0]}>{taskTag(t)[1]}</Tag>{t.due_on && <span className={cx('shrink-0 text-right text-[14px] sm:w-[92px]', t.overdue ? 'font-semibold text-critical' : 'text-soft')}>{due(t.due_on)}</span>}</a>
 );
 export const MyTasks: React.FC<{ all?: boolean; title?: string }> = ({ all, title = 'My tasks' }) => {
   const url = useOrgUrl(); const { canAny, module } = useOrg(); const scope = useScope();
@@ -183,8 +183,8 @@ export const ClientStrip = () => {
 interface Event { kind: string; id: number; day: string; title: string; project_id: number | null; project_name: string | null; done: boolean }
 export type { Event as CalendarEvent };
 export const EVENT: Record<string, { label: string; to: (id: number) => string; color: string }> = {
-  task: { label: 'Task', to: id => `tasks/${id}`, color: 'var(--color-accent)' }, milestone: { label: 'Milestone', to: id => `tasks/milestones/${id}`, color: 'var(--color-series-2)' }, audit: { label: 'Audit', to: id => `audits/${id}`, color: '#0f766e' }, inspection: { label: 'Inspection', to: id => `inspections/${id}`, color: '#0f766e' },
-  invoice: { label: 'Invoice due', to: id => `finance/invoices/${id}`, color: '#31527a' }, delivery: { label: 'Delivery', to: id => `materials/orders/${id}`, color: '#8b3a9e' }, follow_up: { label: 'Follow-up', to: id => `sales/${id}`, color: '#9d2449' },
+  task: { label: 'Task', to: id => `tasks/${id}`, color: 'var(--color-accent)' }, milestone: { label: 'Milestone', to: id => `tasks/milestones/${id}`, color: 'var(--color-series-2)' }, audit: { label: 'Audit', to: id => `audits/${id}`, color: 'var(--color-teal)' }, inspection: { label: 'Inspection', to: id => `inspections/${id}`, color: 'var(--color-teal)' },
+  invoice: { label: 'Invoice due', to: id => `finance/invoices/${id}`, color: 'var(--color-steel)' }, delivery: { label: 'Delivery', to: id => `materials/orders/${id}`, color: 'var(--color-violet)' }, follow_up: { label: 'Follow-up', to: id => `sales/${id}`, color: '#9d2449' },
 };
 export const Upcoming: React.FC<{ days?: number }> = ({ days = 14 }) => {
   const url = useOrgUrl(); const scope = useScope(); const from = todayIso();
@@ -192,7 +192,7 @@ export const Upcoming: React.FC<{ days?: number }> = ({ days = 14 }) => {
   if (!data) return loading ? <PanelLoading /> : null;
   const rows = data.filter(e => !e.done).slice(0, 8);
   return <Section flush title={`Next ${days} days`} action={<More href={href('calendar')}>Calendar</More>}>{rows.length ? <ul className="pb-2">{rows.map((e, i) => { const first = i === 0 || rows[i - 1].day !== e.day; const d = utc(e.day)!; return (
-    <li key={`${e.kind}${e.id}`}><a href={href(EVENT[e.kind].to(e.id))} className="flex items-center gap-3.5 px-5 py-1.5 hover:bg-[#f7f9ff]"><span className={cx('w-9 shrink-0 text-center leading-none', !first && 'invisible')}><span className="figure block text-[19px]">{d.getDate()}</span><span className="text-[12px] text-soft">{d.toLocaleDateString(undefined, { weekday: 'short' })}</span></span><span aria-hidden="true" className="h-8 w-[3px] shrink-0 rounded-full" style={{ background: EVENT[e.kind].color }} /><span className="min-w-0 flex-1"><span className="block truncate font-medium leading-snug">{e.title}</span><span className="block truncate text-[13.5px] leading-snug text-soft">{[EVENT[e.kind].label, !scope && e.project_name].filter(Boolean).join(', ')}</span></span></a></li>); })}</ul> : <p className="px-5 pb-5 text-soft">Nothing is due in the next {days} days.</p>}</Section>;
+    <li key={`${e.kind}${e.id}`}><a href={href(EVENT[e.kind].to(e.id))} className="flex items-center gap-3.5 px-5 py-1.5 hover:bg-hover"><span className={cx('w-9 shrink-0 text-center leading-none', !first && 'invisible')}><span className="figure block text-[19px]">{d.getDate()}</span><span className="text-[12px] text-soft">{d.toLocaleDateString(undefined, { weekday: 'short' })}</span></span><span aria-hidden="true" className="h-8 w-[3px] shrink-0 rounded-full" style={{ background: EVENT[e.kind].color }} /><span className="min-w-0 flex-1"><span className="block truncate font-medium leading-snug">{e.title}</span><span className="block truncate text-[13.5px] leading-snug text-soft">{[EVENT[e.kind].label, !scope && e.project_name].filter(Boolean).join(', ')}</span></span></a></li>); })}</ul> : <p className="px-5 pb-5 text-soft">Nothing is due in the next {days} days.</p>}</Section>;
 };
 
 /* ------------------------------------------------------------------ safety */
@@ -201,7 +201,7 @@ export const ACTION_TEXT: Record<string, string> = {
   reopen: 'was reopened', comment: 'has a new comment', escalate: 'was escalated', overdue: 'is overdue', severity: 'changed severity', evidence_deleted: 'had its image removed',
 };
 export const ViolationLine: React.FC<{ v: Violation; project?: boolean }> = ({ v, project }) => (
-  <a href={href(`violations/${v.id}`)} className="flex items-center gap-3.5 border-t border-line px-4 py-2.5 first:border-t-0 hover:bg-[#f7f9ff] sm:px-5">
+  <a href={href(`violations/${v.id}`)} className="flex items-center gap-3.5 border-t border-line px-4 py-2.5 first:border-t-0 hover:bg-hover sm:px-5">
     <Evidence thumb src={v.evidence_url} boxes={v.boxes} severity={v.severity} label={v.label} className="h-12 w-16 shrink-0 rounded-md" />
     <span className="min-w-0 flex-1"><span className="block truncate font-medium">{v.label}</span><span className="block truncate text-[13.5px] text-soft">{[project && v.project_name, v.work_zone, ago(v.created_at)].filter(Boolean).join(', ')}</span></span>
     <span className="flex shrink-0 flex-col items-end gap-1"><SeverityTag value={v.severity} /><span className="hidden sm:block"><StatusTag value={v.status} overdue={v.overdue} /></span></span>
@@ -271,5 +271,5 @@ export const ShortList: React.FC<{ kind: string; title: string; at: string; quer
   const url = useOrgUrl(); const { canAny } = useOrg(); const scope = useScope();
   const { data, loading } = useApi<{ items: Row[] }>(canAny(...perms) ? url(`records/${kind}?size=6${query}${scope ? `&project_id=${scope}` : ''}`) : null);
   if (!data) return loading ? <PanelLoading /> : null;
-  return <Section flush title={title} action={<More href={href(at)} />}>{data.items.length ? <ul className="pb-1">{data.items.map(r => <li key={r.id} className="border-t border-line first:border-t-0"><a href={href(`${at}/${r.id}`)} className="flex items-center gap-3 px-5 py-2.5 hover:bg-[#f7f9ff]"><span className="min-w-0 flex-1 truncate font-medium">{name(r)}</span><KindTag kind={kind} r={r} /><span className="tabular shrink-0 text-right">{right(r)}</span></a></li>)}</ul> : <p className="px-5 pb-5 text-soft">{empty}</p>}</Section>;
+  return <Section flush title={title} action={<More href={href(at)} />}>{data.items.length ? <ul className="pb-1">{data.items.map(r => <li key={r.id} className="border-t border-line first:border-t-0"><a href={href(`${at}/${r.id}`)} className="flex items-center gap-3 px-5 py-2.5 hover:bg-hover"><span className="min-w-0 flex-1 truncate font-medium">{name(r)}</span><KindTag kind={kind} r={r} /><span className="tabular shrink-0 text-right">{right(r)}</span></a></li>)}</ul> : <p className="px-5 pb-5 text-soft">{empty}</p>}</Section>;
 };

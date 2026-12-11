@@ -4,6 +4,7 @@ import { href } from '../../lib/router';
 import { Elevation } from '../../ui/Elevation';
 import { Logo } from '../../ui/icons';
 import { cx, Field } from '../../ui/kit';
+import { ThemeToggle } from '../../ui/Theme';
 
 /** Drawing on the left, one task on the right. */
 export const AuthFrame: React.FC<{ title: string; lead?: React.ReactNode; top?: React.ReactNode; wide?: boolean; children: React.ReactNode }> = ({ title, lead, top, wide, children }) => {
@@ -16,7 +17,7 @@ export const AuthFrame: React.FC<{ title: string; lead?: React.ReactNode; top?: 
         <p className="max-w-[46ch] text-[16px] text-plate-soft"><span className="font-head text-[21px] font-semibold text-white">The whole site on one sheet.</span><br />Plan, people, money and safety, with everyone seeing the part that is theirs.</p>
       </aside>
       <main className="flex min-w-0 flex-col px-5 py-6 sm:px-10">
-        <div className="mb-8 flex min-h-[32px] items-center justify-between gap-4"><a href="#/" className="lg:invisible"><Logo /></a>{top}</div>
+        <div className="mb-8 flex min-h-[32px] items-center justify-between gap-4"><a href="#/" className="lg:invisible"><Logo /></a><div className="flex items-center gap-2">{top}<ThemeToggle /></div></div>
         <div className={cx('page-in mx-auto my-auto w-full pb-10', wide ? 'max-w-[560px]' : 'max-w-[400px]')}>
           <h1 className="text-[31px] leading-[1.15]">{title}</h1>
           {lead && <div className="mt-1.5 text-soft">{lead}</div>}

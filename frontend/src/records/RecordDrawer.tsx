@@ -23,7 +23,7 @@ const Related: React.FC<{ kind: string; by: string; title: string; id: number }>
   const name = (r: Row) => kind === 'attendance' ? k.sub!(r) : kind === 'assignments' ? r.project_name : k.title(r);
   const row = (r: Row) => <><span className="min-w-0 flex-1 truncate font-medium">{name(r)}{['payments', 'expenses', 'audits'].includes(kind) && <span className="pl-2 text-[13.5px] font-normal text-soft">{day(r.paid_on ?? r.spent_on ?? r.scheduled_on)}</span>}</span>{k.tag?.(r) && <KindTag kind={kind} r={r} />}<span className="tabular whitespace-nowrap">{amount(r)}</span></>;
   return <section><Head action={data.total > 8 && <span className="text-[13.5px] text-soft">Latest 8 of {data.total}</span>}>{title}</Head>
-    <ul className="overflow-hidden rounded-lg border border-line">{data.items.map(r => <li key={r.id} className="border-t border-line first:border-t-0">{['attendance', 'stock-moves'].includes(kind) ? <span className="flex items-center gap-3 px-3.5 py-2">{row(r)}</span> : <a href={href(`${k.at}/${r.id}`)} className="flex items-center gap-3 px-3.5 py-2 hover:bg-[#f7f9ff]">{row(r)}</a>}</li>)}</ul></section>;
+    <ul className="overflow-hidden rounded-lg border border-line">{data.items.map(r => <li key={r.id} className="border-t border-line first:border-t-0">{['attendance', 'stock-moves'].includes(kind) ? <span className="flex items-center gap-3 px-3.5 py-2">{row(r)}</span> : <a href={href(`${k.at}/${r.id}`)} className="flex items-center gap-3 px-3.5 py-2 hover:bg-hover">{row(r)}</a>}</li>)}</ul></section>;
 };
 
 const Lines: React.FC<{ r: Row; order?: boolean }> = ({ r, order }) => (
@@ -54,7 +54,7 @@ const Findings: React.FC<{ audit: Row }> = ({ audit }) => {
   const url = useOrgUrl(); const [adding, setAdding] = useState(false);
   const { data } = useApi<{ items: Row[]; can_create: boolean }>(url(`records/findings?audit_id=${audit.id}&size=100`));
   return <section><Head action={data?.can_create && audit.can_edit && audit.status !== 'cancelled' && <Button small onClick={() => setAdding(true)}>Add a finding</Button>}>Findings</Head>
-    {data?.items.length ? <ul className="overflow-hidden rounded-lg border border-line">{data.items.map(f => <li key={f.id} className="border-t border-line first:border-t-0"><a href={href(`audits/findings/${f.id}`)} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-[#f7f9ff]"><span className="min-w-0 flex-1"><span className="block font-medium">{f.title}</span><span className="block text-[13.5px] text-soft">{f.assigned_to_name ?? 'Nobody responsible'}</span></span><KindTag kind="findings" r={f} /></a></li>)}</ul> : <p className="text-soft">{data ? 'Nothing recorded yet.' : 'Loading'}</p>}
+    {data?.items.length ? <ul className="overflow-hidden rounded-lg border border-line">{data.items.map(f => <li key={f.id} className="border-t border-line first:border-t-0"><a href={href(`audits/findings/${f.id}`)} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-hover"><span className="min-w-0 flex-1"><span className="block font-medium">{f.title}</span><span className="block text-[13.5px] text-soft">{f.assigned_to_name ?? 'Nobody responsible'}</span></span><KindTag kind="findings" r={f} /></a></li>)}</ul> : <p className="text-soft">{data ? 'Nothing recorded yet.' : 'Loading'}</p>}
     {adding && <RecordForm kind="findings" start={{ audit_id: audit.id, project_id: audit.project_id }} onClose={() => setAdding(false)} />}</section>;
 };
 

@@ -11,7 +11,7 @@ import { ProjectPicker } from './ProjectPicker';
 interface Doc { id: number; title: string; category: string; file_url: string; file_type: string; file_size: string; uploaded_by: string; created_at: string; shared: boolean; shared_with_contractors: boolean; can_delete: boolean; can_share: boolean }
 const CATEGORY: Record<string, string> = { plans: 'Plans and drawings', permits: 'Permits', certificates: 'Certificates', inspection_reports: 'Inspection reports', site_reports: 'Site reports', photos: 'Photos', contracts: 'Contracts', invoices: 'Invoices', bills: 'Bills' };
 const COMMERCIAL = ['contracts', 'invoices', 'bills'];
-const icon = (t: string): [React.ElementType, string] => /PNG|JPE?G|WEBP/.test(t) ? [FileImage, 'bg-[#f3ecf8] text-[#8b3a9e]'] : /XLS|CSV/.test(t) ? [FileSpreadsheet, 'bg-ok-tint text-ok'] : /DWG|DXF/.test(t) ? [Ruler, 'bg-tint text-accent'] : t === 'ZIP' ? [FolderArchive, 'bg-medium-tint text-medium'] : [FileText, t === 'PDF' ? 'bg-critical-tint text-critical' : 'bg-low-tint text-soft'];
+const icon = (t: string): [React.ElementType, string] => /PNG|JPE?G|WEBP/.test(t) ? [FileImage, 'bg-violet-tint text-violet'] : /XLS|CSV/.test(t) ? [FileSpreadsheet, 'bg-ok-tint text-ok'] : /DWG|DXF/.test(t) ? [Ruler, 'bg-tint text-accent'] : t === 'ZIP' ? [FolderArchive, 'bg-medium-tint text-medium'] : [FileText, t === 'PDF' ? 'bg-critical-tint text-critical' : 'bg-low-tint text-soft'];
 
 export default function DocumentsScreen() {
   const { project } = useSafety(); const { org } = useOrg(); const { query } = useRoute(); const category = query.get('category') ?? '';
@@ -32,7 +32,7 @@ export default function DocumentsScreen() {
         <div className="panel min-w-0 self-start">
           <div className="border-b border-line p-3"><div className="relative sm:w-72"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-soft" aria-hidden="true" /><input type="search" aria-label="Find a document" placeholder="Title or person" value={search} onChange={e => setSearch(e.target.value)} className="field !min-h-[36px] !py-1.5 !pl-9" /></div></div>
           {loading ? <div className="px-5"><Loading /></div> : shown.length ? <ul>{shown.map(d => { const [Icon, look] = icon(d.file_type); return (
-            <li key={d.id} className="flex items-center gap-3.5 border-t border-line px-4 py-3 first:border-t-0 hover:bg-[#f7f9ff]"><span className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-lg', look)}><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+            <li key={d.id} className="flex items-center gap-3.5 border-t border-line px-4 py-3 first:border-t-0 hover:bg-hover"><span className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-lg', look)}><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>
               <div className="min-w-0 flex-1"><a href={media(d.file_url)} target="_blank" rel="noreferrer" className="block truncate font-semibold hover:text-accent hover:underline">{d.title}</a><p className="truncate text-[13.5px] text-soft">{[!category && CATEGORY[d.category], `${d.file_type} ${d.file_size}`].filter(Boolean).join(', ')}</p></div>
               <span className="hidden flex-wrap justify-end gap-1 md:flex">{d.can_share && d.shared && <Tag tone="accent">Client</Tag>}{d.can_share && d.shared_with_contractors && <Tag tone="accent">Contractors</Tag>}</span>
               <p className="hidden w-40 text-[13.5px] text-soft sm:block">{d.uploaded_by}<span className="block">{day(d.created_at)}</span></p>

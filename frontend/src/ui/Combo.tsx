@@ -43,7 +43,7 @@ export const Combo: React.FC<Props> = ({ value, shown, items, loading, placehold
   return (
     <div className="relative">
       <button ref={button} type="button" {...aria} role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={list} disabled={disabled} onClick={() => setOpen(true)} onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); } }}
-        className={cx('field flex items-center gap-2 text-left', className)}><span className={cx('min-w-0 flex-1 truncate', !has && 'text-[#76829a]')}>{name || placeholder}</span>{!(has && clearable) && <ChevronDown size={15} className="shrink-0 text-soft" aria-hidden="true" />}</button>
+        className={cx('field flex items-center gap-2 text-left', className)}><span className={cx('min-w-0 flex-1 truncate', !has && 'text-placeholder')}>{name || placeholder}</span>{!(has && clearable) && <ChevronDown size={15} className="shrink-0 text-soft" aria-hidden="true" />}</button>
       {has && clearable && !disabled && <button type="button" aria-label="Clear" onClick={() => onPick(null)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-soft hover:text-ink"><X size={15} /></button>}
       <div ref={pop} popover="auto" className="fixed m-0 overflow-hidden rounded-lg border border-line bg-panel p-0 text-ink shadow-pop">{open && <>
         <div className="border-b border-line p-1.5"><input aria-label="Search" aria-controls={list} aria-activedescendant={rows[at] ? `${list}-${at}` : undefined} value={q} onChange={e => setQ(e.target.value)} onKeyDown={keys} placeholder="Type to search" className="w-full rounded bg-page px-2.5 py-1.5 outline-none" /></div>

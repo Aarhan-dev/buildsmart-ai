@@ -46,7 +46,7 @@ const PersonField: React.FC<{ kind: string; project: number | null; value: numbe
   return <Combo {...rest} value={value} shown={shown} loading={team.loading || all.loading} placeholder="Choose a person" items={(people ?? []).filter(p => !CAN[kind] || CAN[kind].some(c => p.capabilities.includes(c))).map(p => ({ id: p.user_id, label: p.name, sub: p.role_label }))} onPick={c => onChange(c ? Number(c.id) : null)} />;
 };
 
-const cell = 'w-full rounded-md border border-line-strong bg-white px-2.5 py-1.5 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15';
+const cell = 'w-full rounded-md border border-line-strong bg-input px-2.5 py-1.5 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15';
 const Totals: React.FC<{ subtotal: number; rate: number }> = ({ subtotal, rate }) => {
   const tax = Math.round(subtotal * (rate || 0)) / 100;
   return <dl className="ml-auto mt-3 grid w-full max-w-[280px] grid-cols-2 gap-y-0.5 text-right"><dt className="text-soft">Subtotal</dt><dd className="tabular">{money(subtotal)}</dd><dt className="text-soft">Tax {rate || 0}%</dt><dd className="tabular">{money(tax)}</dd><dt className="font-semibold">Total</dt><dd className="figure text-[18px]">{money(subtotal + tax)}</dd></dl>;

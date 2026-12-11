@@ -3,6 +3,11 @@
 The detector suggests possible safety violations. A person confirms or rejects each one. It is not
 100% accurate, and this page shows where it fails.
 
+> **Correction, 11 December 2026.** The Construction-PPE results below look better than the model is on a new site. 88 of the 141 test pictures show
+> the same people in the same session as training pictures. On independent workplace pictures it found 0 of 13 workers without gloves and called
+> goggles "missing" for 4 of 5 people who wore them. The "second reading" was done by Claude (AI), not by a person.
+> See [PPE_AUDIT_AND_DATA_PLAN.md](PPE_AUDIT_AND_DATA_PLAN.md).
+
 In use since 11 December 2026: **`ppe-5`**. Live cameras, photos and videos all go through the same function (`analyse()` in
 `backend/app/services/vision/monitor.py`), so the same picture gets the same answer everywhere.
 
@@ -51,7 +56,7 @@ The public data repeats scenes between its own splits. Near-identical pictures w
 | Set | Used for | Size |
 |---|---|---|
 | Construction-PPE (Ultralytics, AGPL-3.0), training part, labels reviewed | Training | 1,126 pictures |
-| `css-398` and `ppes-kaxsi` (Roboflow, CC BY 4.0), helmet and vest only | Training | 634 pictures |
+| `css-398` and `ppes-kaxsi` (Roboflow, CC BY 4.0), helmet and vest only | Training | 437 pictures |
 | Construction-PPE validation, `vg-eval` validation, half of `vg-ppe` | Calibration | people without any training use |
 | Construction-PPE test, second reading | Test | 141 pictures, 236 people |
 | `vg-eval` test | Second test, other photographers | 98 pictures, 227 people |
@@ -61,7 +66,7 @@ The public data repeats scenes between its own splits. Near-identical pictures w
 `vg-ppe` contains stock photos with watermarks. It is used to measure and to calibrate, not to train a network. The Construction-PPE data and the Ultralytics
 library carry the AGPL-3.0 licence. Get legal advice, or a commercial licence, before selling the product as closed source.
 
-## Results on pictures the model never learned from
+## Results on held-out pictures (many repeat a training scene, see the correction above)
 
 "Precision": of all alerts, how many were right. "Recall": of all real cases, how many were reported. `uncertain` answers count as missed.
 The figures of earlier versions of this page were measured against the original labels with another matching method; both versions below were measured again in the same way.

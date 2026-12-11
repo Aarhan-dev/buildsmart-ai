@@ -4,6 +4,7 @@ present / missing / cannot be seen. Vest and gloves are judged from the whole pe
 enlarged view of the head. It starts from the detector's own backbone.
 
   python ml/train_checker.py --datasets ../datasets --out ../runs-checker --epochs 50
+  python ml/train_checker.py --datasets ../datasets --out runs/checker-6 --start runs/checker-5/best.pt --epochs 24   (fine-tune)
 """
 import argparse
 import io
@@ -17,7 +18,7 @@ import torch
 import torch.nn.functional as F
 from PIL import Image, ImageEnhance, ImageFilter
 from torch import nn
-from workers import CHECKED, construction, training
+from workers import CHECKED, construction, edition_2026, training
 from backend.app.services.vision.checker import head_region
 from backend.app.services.vision.detector import Box
 
@@ -133,6 +134,9 @@ class Workers(torch.utils.data.Dataset):
             if not head:
                 return im, {}
             chin, tall, w = head[3], head[3] - head[1], x2 - x1
+            if random.random() < .07 and y2 - chin > 1.2 * tall:  # the head is outside the picture: the view starts below the chin
+                top = chin + tall * random.uniform(.15, .5)
+                return im.crop((int(max(0, l)), int(top), int(min(im.width, r)), int(min(im.height, top + (b - t))))), {i: "unseen" for i in label}
             if random.random() < .5:
                 b = chin + tall * random.uniform(-.04, .2)
             else:
@@ -211,6 +215,7 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--datasets", type=Path, required=True); a.add_argument("--out", type=Path, required=True)
     a.add_argument("--weights", default="backend/app/models/weights/best.pt")
+    a.add_argument("--start", type=Path, help="continue from an earlier checker"); a.add_argument("--rate", type=float, default=1.0)
     a.add_argument("--epochs", type=int, default=50); a.add_argument("--batch", type=int, default=32); a.add_argument("--seed", type=int, default=0)
     a = a.parse_args()
     random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
@@ -219,6 +224,7 @@ if __name__ == "__main__":
 
     train = Workers(training(a.datasets), True)
     val = Workers((("cp", im, t, w) for _, im, t, w in construction(a.datasets / "construction-ppe", "val")), False)
+    val_new = Workers((("new", im, t, w) for _, im, t, w in edition_2026(a.datasets / "construction-ppe-2026", "val")), False)
     n = np.zeros((len(CHECKED), 3))
     for _, _, st, _, _ in train.items:
         for j, i in enumerate(CHECKED):
@@ -228,13 +234,16 @@ if __name__ == "__main__":
     weight = torch.tensor((n.sum(1, keepdims=True) / np.maximum(n, 25)) ** .5, dtype=torch.float32)
     weight = (weight / weight.mean(1, keepdim=True)).to(device)
 
-    model = Checker(a.weights).to(device)
+    model = Checker(a.weights)
+    if a.start:
+        model.load_state_dict(torch.load(a.start, map_location="cpu"))
+    model = model.to(device)
     slow, fast = [p for p in model.stem.parameters()], [p for k, p in model.named_parameters() if not k.startswith("stem")]
-    opt = torch.optim.AdamW([{"params": slow, "lr": 3e-4}, {"params": fast, "lr": 1.5e-3}], weight_decay=.03)
+    opt = torch.optim.AdamW([{"params": slow, "lr": 3e-4 * a.rate}, {"params": fast, "lr": 1.5e-3 * a.rate}], weight_decay=.03)
     args = dict(batch_size=a.batch, num_workers=3, persistent_workers=True)
     load = torch.utils.data.DataLoader(train, shuffle=True, drop_last=True, **args)
-    check = torch.utils.data.DataLoader(val, batch_size=32)
-    plan = torch.optim.lr_scheduler.OneCycleLR(opt, [3e-4, 1.5e-3], total_steps=a.epochs * len(load), pct_start=.1)
+    checks = {"val": torch.utils.data.DataLoader(val, batch_size=32), "val_2026": torch.utils.data.DataLoader(val_new, batch_size=32)}
+    plan = torch.optim.lr_scheduler.OneCycleLR(opt, [3e-4 * a.rate, 1.5e-3 * a.rate], total_steps=a.epochs * len(load), pct_start=.1)
     ema = torch.optim.swa_utils.AveragedModel(model, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(.998), use_buffers=True)
     best, log, start = -1, [], time.time()
     for epoch in range(a.epochs):
@@ -247,11 +256,13 @@ if __name__ == "__main__":
             opt.zero_grad(); loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 5); opt.step(); plan.step(); ema.update_parameters(model)
             total += loss.item()
-        p, y = scores(ema.module, check, device)
         # How well "missing" is ranked above everything else, unseen included: that is what decides false alarms.
-        ap = {i: round(average_precision(p[y[:, j] >= 0, j, 1], (y[y[:, j] >= 0, j] == 1).astype(int)), 3) for j, i in enumerate(CHECKED)}
-        mean = float(np.mean(list(ap.values())))
-        log.append({"epoch": epoch + 1, "loss": round(total / len(load), 3), "val_ap_missing": ap, "mean": round(mean, 4)})
+        ap = {}
+        for k, part in checks.items():
+            p, y = scores(ema.module, part, device)
+            ap[k] = {i: round(average_precision(p[y[:, j] >= 0, j, 1], (y[y[:, j] >= 0, j] == 1).astype(int)), 3) for j, i in enumerate(CHECKED)}
+        mean = float(np.mean([v for k in ap for v in ap[k].values()]))
+        log.append({"epoch": epoch + 1, "loss": round(total / len(load), 3), "ap_missing": ap, "mean": round(mean, 4)})
         print(json.dumps(log[-1]), round(time.time() - start), "s", flush=True)
         if mean > best:
             best = mean; torch.save(ema.module.state_dict(), a.out / "best.pt")

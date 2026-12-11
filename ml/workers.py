@@ -6,6 +6,8 @@ Used for training
   construction-ppe/train   its labels plus the reviewed answers in labels/construction-ppe-reviewed.json
   css-398                  helmet and vest, only where labelled
   ppes-kaxsi, web photos   helmet, only where labelled
+  construction-ppe-2026    all four items (CC BY 4.0, November 2026). Its pictures look computer-generated, so it is
+                           good for training (every combination of equipment) and no proof of anything on a real site
 Never used for training, so they can serve as independent tests
   vg-ppe                   other photos (many are watermarked stock pictures)
   ppes-kaxsi, "PP-2 PRODUCT PUMP" camera   timestamped CCTV of one room
@@ -22,6 +24,9 @@ from previous_rule import people
 CHECKED = ("helmet", "vest", "gloves", "goggles")
 REVIEWED = json.loads((ROOT / "ml/labels/construction-ppe-reviewed.json").read_text())["labels"]
 MIN_PX = 90
+# One figure on one roof fills 332 of the 1,132 training pictures. This many of them are enough.
+ROOFTOP = json.loads((ROOT / "ml/labels/construction-ppe-rooftop.json").read_text())["pictures"]
+ROOFTOP_KEPT = 80
 
 
 def construction(data: Path, split: str):
@@ -51,12 +56,36 @@ def heads_to_people(det: Detector, image, boxes: list[Box]):
     return out
 
 
+NEW = ["helmet", "gloves", "vest", "boots", "goggles", "Person", "no_helmet", "no_goggle", "no_gloves", "no_boots", "forklift", "none"]
+
+
+def edition_2026(data: Path, split: str):
+    """
+    (name, image, boxes, [(person, {item: state})]). Where people overlap, equipment that could belong to two of them is
+    left out for both. Eyes and hands without a label stay unknown: some can be seen well and were simply not labelled.
+    """
+    for f in sorted((data / "images" / split).iterdir()):
+        image = load_image(f); w, h = image.size; boxes = []
+        for line in (data / "labels" / split / f"{f.stem}.txt").read_text().splitlines():
+            c, x, y, bw, bh = map(float, line.split())
+            boxes.append(Box(NEW[int(c)], 1.0, (x - bw / 2) * w, (y - bh / 2) * h, (x + bw / 2) * w, (y + bh / 2) * h))
+        persons, out = [b for b in boxes if b.label == "Person"], []
+        owners = {id(b): [p for p in persons if p.x1 - .05 * p.w <= b.cx <= p.x2 + .05 * p.w and p.y1 - .12 * p.h <= b.cy <= p.y2 + .05 * p.h] for b in boxes}
+        clear = [b for b in boxes if b.label == "Person" or len(owners[id(b)]) == 1]
+        for p, state in worker_truth(clear):
+            state = {i: s for i, s in state.items() if i in CHECKED}
+            out.append((p, state))
+        yield f.name, image, clear, out
+
+
 def training(root: Path):
     """Training workers, without pictures that also occur in a validation or test set."""
     base = root / "construction-ppe"
     reserved = [dhash(load_image(f)) for s in ("val", "test") for f in sorted((base / "images" / s).iterdir())]
     reserved += [dhash(load_image(f)) for s in ("val", "test") for f in sorted((root / "vg-eval/images" / s).iterdir())]
     for name, image, truth, workers in construction(base, "train"):
+        if name in ROOFTOP[ROOFTOP_KEPT:]:
+            continue
         if not near(dhash(image), reserved, 10):
             yield "cp", image, truth, workers
     det = Detector()
@@ -72,3 +101,7 @@ def training(root: Path):
             image = load_image(f)
             if not near(dhash(image), reserved, 10):
                 yield "kaxsi", image, boxes, heads_to_people(det, image, boxes)
+    if (root / "construction-ppe-2026").exists():
+        for _, image, boxes, workers in edition_2026(root / "construction-ppe-2026", "train"):
+            if not near(dhash(image), reserved, 10):
+                yield "new", image, boxes, workers

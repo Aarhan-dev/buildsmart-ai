@@ -4,6 +4,7 @@ import { href } from '../../lib/router';
 import { Elevation } from '../../ui/Elevation';
 import { Logo, Pictogram } from '../../ui/icons';
 import { cx } from '../../ui/kit';
+import { ThemeToggle } from '../../ui/Theme';
 
 const VIEWS: { who: string; head: string; see: string[] }[] = [
   { who: 'Owner', head: 'Every project, its money and what needs a decision', see: ['Cost against budget per project', 'Invoices that are overdue', 'Expenses and orders to approve', 'Open safety violations'] },
@@ -21,7 +22,7 @@ export const Landing = () => {
   return (
     <div className="min-h-dvh bg-panel">
       <div className="grid-plate text-white">
-        <header className="mx-auto flex max-w-[1240px] items-center justify-between px-5 py-5 sm:px-8"><Logo inverse /><nav className="flex items-center gap-2"><a className="whitespace-nowrap rounded-md px-3 py-2 font-semibold text-white hover:bg-white/10" href={href('login')}>Sign in</a><a className="btn bg-hivis max-[371px]:hidden text-plate hover:bg-[#ffd468]" href={href('signup')}>Create account</a></nav></header>
+        <header className="mx-auto flex max-w-[1240px] items-center justify-between px-5 py-5 sm:px-8"><Logo inverse /><nav className="flex items-center gap-2"><ThemeToggle className="rounded-md p-2 text-plate-soft hover:bg-white/10 hover:text-white" /><a className="whitespace-nowrap rounded-md px-3 py-2 font-semibold text-white hover:bg-white/10" href={href('login')}>Sign in</a><a className="btn bg-hivis max-[371px]:hidden text-plate hover:bg-[#ffd468]" href={href('signup')}>Create account</a></nav></header>
         <section className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 pb-14 pt-8 sm:px-8 lg:grid-cols-[1fr_1.08fr] lg:pb-16">
           <div><h1 className="max-w-[15ch] text-[42px] leading-[1.04] sm:text-[58px]">Build on plan, on budget and without injuries</h1>
             <p className="mt-5 max-w-[50ch] text-[18px] leading-relaxed text-plate-soft">SafeSite 360 keeps tasks, crews, materials, money and site safety in one place, and shows each person the part that is theirs.</p>

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useOrg, useOrgUrl } from '../app/OrgContext';
 import { useApi } from '../lib/data';
 import { day, money, qty } from '../lib/format';
+import { useLightPaper } from '../lib/theme';
 import { href } from '../lib/router';
 import type { Row } from '../records/kinds';
 import { Button, LinkButton, Loading, Notice } from '../ui/kit';
@@ -13,6 +14,7 @@ const SPEC: Record<string, { name: (r: Row) => string; back: string; to: string;
 export default function PrintScreen({ kind, id }: { kind: string; id: number }) {
   const url = useOrgUrl(); const { org, canAny } = useOrg(); const s = SPEC[kind];
   const { data: r, error, reload } = useApi<Row>(s ? url(`records/${kind}/${id}`) : null);
+  useLightPaper();
   const pid = r?.[`${s?.to}_id`];
   const { data: party } = useApi<Row>(s && pid && canAny(s.to === 'customer' ? 'customers.view' : 'procurement.view') ? url(`records/${s.to}s/${pid}`) : null);
   useEffect(() => { if (r) document.title = `${s.name(r)} ${r.number}`; }, [r, s]);

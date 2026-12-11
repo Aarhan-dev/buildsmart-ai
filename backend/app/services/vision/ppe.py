@@ -32,6 +32,25 @@ def region_score(boxes: list[Box], label: str, person: Box, region: tuple[float,
     return best
 
 
+def belongings(boxes: list[Box], persons: list[Box]) -> list[list[Box]]:
+    """
+    For each person the equipment that can be theirs. Where people stand in front of each other one helmet lies in the
+    area of two of them: it goes to the person on whom it sits where such a thing is worn.
+    """
+    out: list[list[Box]] = [[] for _ in persons]
+    for b in boxes:
+        fits = []
+        for positive, negative, (top, bottom) in ITEMS.values():
+            if b.label in (positive, negative):
+                for k, p in enumerate(persons):
+                    across, down = abs(b.cx - p.cx) / p.w, (b.cy - p.y1) / p.h
+                    if across <= .58 and top <= down <= bottom:
+                        fits.append((across + abs(down - (top + bottom) / 2) / (bottom - top), k))
+        if fits:
+            out[min(fits)[1]].append(b)
+    return out
+
+
 def _logit(p: float) -> float:
     p = min(max(p, 1e-4), 1 - 1e-4)
     return math.log(p / (1 - p))
@@ -105,12 +124,12 @@ def judge(check: dict, x: list[float], look: dict[str, float], person: Box, rule
 def assess(boxes: list[Box], persons: list[Box], looks: list[dict], size: tuple[int, int], card: dict, zones: list[dict] | None = None) -> list[Worker]:
     width, height = size
     workers = []
-    for person, look in zip(persons, looks):
+    for person, look, theirs in zip(persons, looks, belongings(boxes, persons)):
         worker = Worker(person)
         for item, check in card["checks"].items():
-            worker.ppe[item] = judge(check, evidence(boxes, person, item, look[item]), look[item], person, card["person"])
+            worker.ppe[item] = judge(check, evidence(theirs, person, item, look[item]), look[item], person, card["person"])
         # Too few pictures of missing boots to learn them: boots are shown when seen and never reported.
-        seen = region_score(boxes, "boots", person, ITEMS["boots"][2])
+        seen = region_score(theirs, "boots", person, ITEMS["boots"][2])
         worker.ppe["boots"] = {"state": "present", "score": None, "reason": None} if seen >= card["boots_threshold"] and person.score >= card["person"]["judge"] \
             else {"state": "uncertain", "score": None, "reason": "not_judged"}
         # Feet position decides whether someone stands inside a marked zone.

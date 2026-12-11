@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Building2, Check, ChevronsUpDown, CloudOff, HardHat, LogOut, Menu as MenuIcon, Plus, Search, User as UserIcon, X } from 'lucide-react';
+import { Bell, Building2, Check, ChevronsUpDown, CloudOff, HardHat, LogOut, Menu as MenuIcon, Moon, Plus, Search, Sun, User as UserIcon, X } from 'lucide-react';
 import { clearCache, invalidate, send, useApi } from '../lib/data';
 import { ago } from '../lib/format';
 import { href, navigate, useRoute } from '../lib/router';
@@ -10,6 +10,8 @@ import { subscribeConnectionState } from '../services/api';
 import type { ConnectionState } from '../services/api';
 import { Mark } from '../ui/icons';
 import { Avatar, Caret, cx, Menu, menuItem, Skeleton, Spinner } from '../ui/kit';
+import { ThemeToggle } from '../ui/Theme';
+import { setTheme, useDark } from '../lib/theme';
 import { CreateMenu } from './create';
 import { useNav } from './nav';
 import { useOrg } from './OrgContext';
@@ -82,6 +84,11 @@ const Notifications = () => {
     </Menu>);
 };
 
+const ThemeItem: React.FC<{ close: () => void }> = ({ close }) => {
+  const dark = useDark(); const Icon = dark ? Sun : Moon;
+  return <button type="button" onClick={() => { setTheme(dark ? 'light' : 'dark'); close(); }} className={menuItem}><Icon size={17} aria-hidden="true" className="text-soft" />{dark ? 'Light mode' : 'Dark mode'}</button>;
+};
+
 export const signOut = () => { clearCache(); leave(); window.location.hash = '#/login'; };
 
 export const Shell: React.FC<{ children: React.ReactNode; onSearch: () => void }> = ({ children, onSearch }) => {
@@ -128,10 +135,12 @@ export const Shell: React.FC<{ children: React.ReactNode; onSearch: () => void }
               <button type="button" onClick={onSearch} className="hidden min-w-[220px] items-center gap-2 rounded-md border border-line bg-page px-3 py-[6px] text-left text-[14px] text-soft transition-colors hover:border-line-strong xl:flex"><Search size={16} aria-hidden="true" /><span className="flex-1">Search</span><kbd className="rounded border border-line bg-panel px-1.5 font-sans text-[12px]">{mac ? '⌘' : 'Ctrl'} K</kbd></button>
               <button type="button" onClick={onSearch} aria-label="Search" className="iconbtn xl:hidden"><Search size={19} /></button>
               <CreateMenu />
+              <ThemeToggle className="iconbtn max-[379px]:hidden" />
               <Notifications />
               <Menu label="Account menu" className="ml-0.5 rounded-full p-0.5 hover:ring-2 hover:ring-line" trigger={<Avatar name={user?.full_name} size={32} />}>
                 {close => <><div className="border-b border-line px-3.5 pb-2.5 pt-1"><p className="truncate font-semibold">{user?.full_name}</p><p className="truncate text-[13.5px] text-soft">{user?.email}</p></div>
                   <a href={href('profile')} onClick={close} className={cx(menuItem, 'mt-1')}><UserIcon size={17} aria-hidden="true" className="text-soft" />Profile and security</a>
+                  <ThemeItem close={close} />
                   <button type="button" onClick={signOut} className={menuItem}><LogOut size={17} aria-hidden="true" className="text-soft" />Sign out</button></>}
               </Menu>
             </div>

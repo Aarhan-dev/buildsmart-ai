@@ -18,12 +18,12 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
-from common import match
+from common import ROOT, match
 from mixed_cases import pictures
 from second_look import export, second_reading, seen
 from backend.app.services.vision.checker import ITEMS as CHECKED, Checker
 from backend.app.services.vision.detector import CARD_PATH, Detector
-from backend.app.services.vision.ppe import evidence, people
+from backend.app.services.vision.ppe import belongings, evidence, people
 
 PERSON = {"show": .35, "judge": .50, "overlap": .6, "contain": .85}
 MIN_PX = {"helmet": 60, "vest": 60, "gloves": 110, "goggles": 110}
@@ -36,7 +36,7 @@ def rows_for(sets):
     out = {i: ([], [], [], []) for i in CHECKED}
     for rows in sets:
         for r in rows:
-            kept = people(r["boxes"], PERSON)
+            kept = people(r["boxes"], PERSON); theirs = belongings(r["boxes"], kept)
             for person, state in r["people"]:
                 m = match(kept, person)
                 if m is None or m.score < PERSON["judge"]:
@@ -45,7 +45,7 @@ def rows_for(sets):
                 for i in CHECKED:
                     if state.get(i) and m.h >= MIN_PX[i]:
                         kind = (state["helmet"], state["vest"]) if i in ("helmet", "vest") and state.get("helmet") and state.get("vest") else (state[i],)
-                        for column, value in zip(out[i], (evidence(r["boxes"], m, i, look[i]), state[i], r["name"], kind)):
+                        for column, value in zip(out[i], (evidence(theirs[next(k for k, b in enumerate(kept) if b is m)], m, i, look[i]), state[i], r["name"], kind)):
                             column.append(value)
     return out
 
@@ -58,7 +58,8 @@ def half_of_vg(det, ck, root: Path, cache: Path):
             boxes = det.detect(image); persons = [k for k, b in enumerate(boxes) if b.label == "Person" and b.score >= .25 and b.h >= 24]
             rows.append({"name": name, "boxes": boxes, "looks": dict(zip(persons, ck.look(image, [boxes[k] for k in persons]))), "people": who})
         cache.mkdir(parents=True, exist_ok=True); f.write_bytes(pickle.dumps(rows))
-    return pickle.loads(f.read_bytes())
+    extra = json.loads((ROOT / "ml/labels/vg-gloves-eyewear.json").read_text())["calibration"]  # gloves and eyewear, read from crops
+    return [r | {"people": [(p, s | extra.get(r["name"], {}).get(str(k), {})) for k, (p, s) in enumerate(r["people"])]} for r in pickle.loads(f.read_bytes())]
 
 
 def even(truth, kinds, most=12.):

@@ -54,7 +54,7 @@ const Generate = ({ onClose }: { onClose: () => void }) => {
     {error && <Notice tone="error">{error}</Notice>}<div className="flex justify-end gap-2"><Button onClick={onClose}>Cancel</Button><Button type="submit" kind="primary" busy={busy} disabled={!(count > 0)}>Add {count > 0 ? count : ''} units</Button></div></form></Dialog>;
 };
 
-const UNIT_LOOK: Record<string, string> = { available: 'border-ok/50 bg-ok-tint text-ok', held: 'border-medium/40 bg-medium-tint text-medium', booked: 'border-accent/40 bg-tint text-accent-strong', sold: 'border-transparent bg-plate text-white' };
+const UNIT_LOOK: Record<string, string> = { available: 'border-ok/50 bg-ok-tint text-ok', held: 'border-medium/40 bg-medium-tint text-medium', booked: 'border-accent/40 bg-tint text-accent-strong', sold: 'border-plate-line bg-plate text-white' };
 /** The building as it stands: top floor first, each unit in its place. */
 const Stack = () => {
   const url = useOrgUrl(); const { project } = useSafety();
@@ -68,7 +68,7 @@ const Figures = () => {
   const { data: s } = useSales(); if (!s) return <Loading />;
   const u = (k: string) => s.units[k] ?? { count: 0, value: 0 };
   return <><SalesStrip /><div className="grid gap-4 lg:grid-cols-2"><Pipeline /><Section title="Where leads come from" note="Last 12 months"><Bars empty="Record the source of each lead to compare them." rows={s.sources.map(x => ({ id: x.source, name: x.source, value: x.leads, note: `(${x.won} won)` }))} /></Section>
-    <Section title="Units by status" className="lg:col-span-2"><Share empty="No units recorded." parts={[['available', 'Available', 'var(--color-ok)'], ['held', 'On hold', '#d39b00'], ['booked', 'Booked', 'var(--color-accent)'], ['sold', 'Sold', 'var(--color-plate)']].map(([k, label, color]) => ({ id: k, label, color, value: u(k).count, text: `${u(k).count}, ${moneyShort(u(k).value)}`, href: href('sales/units', { status: k }) }))} /></Section></div></>;
+    <Section title="Units by status" className="lg:col-span-2"><Share empty="No units recorded." parts={[['available', 'Available', 'var(--color-ok)'], ['held', 'On hold', 'var(--color-amber)'], ['booked', 'Booked', 'var(--color-accent)'], ['sold', 'Sold', 'var(--color-ink)']].map(([k, label, color]) => ({ id: k, label, color, value: u(k).count, text: `${u(k).count}, ${moneyShort(u(k).value)}`, href: href('sales/units', { status: k }) }))} /></Section></div></>;
 };
 
 export default function SalesScreen() {
