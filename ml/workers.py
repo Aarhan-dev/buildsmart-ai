@@ -17,7 +17,7 @@ from pathlib import Path
 from common import ITEMS, ROOT, samples, worker_truth
 from prepare_data import CSS, KAXSI, coco, dhash, near
 from backend.app.services.vision.detector import Box, Detector, iou, load_image
-from backend.app.services.vision.ppe import people
+from previous_rule import people
 
 CHECKED = ("helmet", "vest", "gloves", "goggles")
 REVIEWED = json.loads((ROOT / "ml/labels/construction-ppe-reviewed.json").read_text())["labels"]
@@ -72,9 +72,3 @@ def training(root: Path):
             image = load_image(f)
             if not near(dhash(image), reserved, 10):
                 yield "kaxsi", image, boxes, heads_to_people(det, image, boxes)
-
-
-def crop_box(p: Box, size, pad=.08):
-    """The person with a small margin, the same at training and in the app (backend/app/services/vision/checker.py)."""
-    w, h = size
-    return max(0, p.x1 - pad * p.w), max(0, p.y1 - pad * p.h), min(w, p.x2 + pad * p.w), min(h, p.y2 + pad * p.h)

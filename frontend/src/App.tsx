@@ -5,7 +5,7 @@ import { OrgProvider, useOrg } from './app/OrgContext';
 import { SafetyProvider } from './app/SafetyContext';
 import { ConnectionBanner, Shell } from './app/Shell';
 import { clearCache } from './lib/data';
-import { useRoute } from './lib/router';
+import { navigate, useRoute } from './lib/router';
 import { useUser } from './lib/session';
 import { warmUpBackend } from './services/api';
 import { Mark } from './ui/icons';
@@ -25,9 +25,7 @@ const S: Record<string, React.ComponentType> = Object.fromEntries(Object.entries
 const Projects = lazy(() => import('./screens/Projects'));
 const Project = lazy(() => import('./screens/Project'));
 const Register = lazy(() => import('./screens/Register'));
-const Cameras = lazy(() => import('./screens/Cameras'));
-const Monitor = lazy(() => import('./screens/Monitor'));
-const Media = lazy(() => import('./screens/Media'));
+const Monitoring = lazy(() => import('./screens/monitoring'));
 const Violations = lazy(() => import('./screens/Violations'));
 const Violation = lazy(() => import('./screens/Violation'));
 const Inspections = lazy(() => import('./screens/Inspections'));
@@ -46,6 +44,8 @@ class Boundary extends Component<{ children: ReactNode; resetKey: string }, { fa
   }
 }
 
+const Moved = ({ to }: { to: string }) => { useEffect(() => navigate(to, undefined, true), [to]); return <Loading />; };
+
 const Screens = () => {
   const { path, key } = useRoute();
   const [a = 'dashboard', b, c] = path;
@@ -54,8 +54,10 @@ const Screens = () => {
       case 'login': case 'signup': case 'forgot': return <S.dashboard />;
       case 'projects': return b === 'new' ? <Register /> : b ? <Project key={b} id={Number(b)} tab={c} /> : <Projects />;
       case 'organisations': return <NewOrganisation />;
-      case 'cameras': return b ? <Monitor id={Number(b)} /> : <Cameras />;
-      case 'media': return <Media id={b} />;
+      case 'monitoring': return <Monitoring tab={b} id={c} />;
+      // Addresses from before live cameras, photos and videos became one section. They still stand in emails and bookmarks.
+      case 'cameras': return <Moved to={`monitoring/live${b ? `/${b}` : ''}`} />;
+      case 'media': return <Moved to={`monitoring/photos${b ? `/${b}` : ''}`} />;
       case 'violations': return b ? <Violation id={Number(b)} /> : <Violations />;
       case 'inspections': return <Inspections id={b ? Number(b) : undefined} />;
       case 'team': return <S.people />;

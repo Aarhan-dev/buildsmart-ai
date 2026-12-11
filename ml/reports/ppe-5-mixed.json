@@ -1,0 +1,53 @@
+{
+ "vest, no helmet": {
+  "old": {
+   "missing": 14,
+   "present": 6,
+   "not found": 2,
+   "people": 22,
+   "found": 0.636,
+   "found_95": [
+    0.43,
+    0.803
+   ]
+  },
+  "new": {
+   "missing": 11,
+   "uncertain": 8,
+   "not found": 2,
+   "present": 1,
+   "people": 22,
+   "found": 0.5,
+   "found_95": [
+    0.307,
+    0.693
+   ]
+  }
+ },
+ "helmet, no vest": {
+  "old": {
+   "missing": 198,
+   "present": 122,
+   "not found": 21,
+   "uncertain": 17,
+   "people": 358,
+   "found": 0.553,
+   "found_95": [
+    0.501,
+    0.604
+   ]
+  },
+  "new": {
+   "missing": 272,
+   "not found": 22,
+   "present": 30,
+   "uncertain": 34,
+   "people": 358,
+   "found": 0.76,
+   "found_95": [
+    0.713,
+    0.801
+   ]
+  }
+ }
+}

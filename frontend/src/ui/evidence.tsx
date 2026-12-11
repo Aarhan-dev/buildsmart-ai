@@ -1,6 +1,6 @@
 import React from 'react';
 import { ImageOff, ShieldAlert } from 'lucide-react';
-import type { Severity, WorkerBox } from '../lib/types';
+import type { Severity } from '../lib/types';
 import { media } from '../lib/format';
 import { SEVERITY_COLOR, cx } from './kit';
 
@@ -28,22 +28,3 @@ export const Evidence: React.FC<{ src: string | null; boxes: { bbox: Rect }[]; s
     </div>
   );
 };
-
-const PPE: Record<string, string> = { helmet: 'helmet', vest: 'vest', gloves: 'gloves', goggles: 'goggles', boots: 'boots' };
-/** People found in a frame with what the model concluded about each. */
-export const WorkerOverlay: React.FC<{ workers: WorkerBox[]; confirming?: boolean }> = ({ workers }) => (
-  <>
-    {workers.map((w, i) => {
-      const missing = Object.entries(w.ppe).filter(([, p]) => p.state === 'missing');
-      const bad = missing.length > 0 || !!w.zone;
-      const clear = !bad && Object.values(w.ppe).length > 0 && Object.values(w.ppe).every(p => p.state === 'present');
-      const color = bad ? '#ff6b5e' : clear ? '#4ecb85' : '#e8edf1';
-      const text = [...missing.map(([k, p]) => `No ${PPE[k]} ${Math.round(p.score * 100)}%`), ...(w.zone ? [`In zone: ${w.zone}`] : [])].join(', ') || (clear ? 'Equipment visible' : 'Unclear');
-      return (
-        <span key={i} className="absolute border-2" style={{ ...box(w.bbox), borderColor: color }}>
-          <span className={cx('absolute left-[-2px] max-w-[260px] whitespace-nowrap px-1.5 py-px text-[12.5px] font-semibold text-viewport', w.bbox[1] > 0.06 ? 'bottom-full' : 'top-0')} style={{ background: color }}>{text}</span>
-        </span>
-      );
-    })}
-  </>
-);

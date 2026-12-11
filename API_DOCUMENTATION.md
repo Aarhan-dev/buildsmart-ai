@@ -72,7 +72,7 @@ Base address: `/api`. Requests and answers are JSON unless noted. Interactive do
 | Method | Path | What it does |
 |---|---|---|
 | POST | `/api/uploads` | Photo or video; returns a job to follow. |
-| GET | `/api/uploads` | Jobs. |
+| GET | `/api/uploads` | Jobs. `kind=image` or `kind=video` for one of the two. |
 | GET | `/api/uploads/{job_id}` | Progress and result. |
 | DELETE | `/api/uploads/{job_id}` | Removes the original file. Violations found in it keep their own evidence image. |
 | GET | `/api/media/{token}` | The signed token is the authorisation: it names one file and expires. |

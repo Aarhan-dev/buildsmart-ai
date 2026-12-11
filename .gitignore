@@ -42,3 +42,6 @@ fix_*.py
 
 # Trained candidates: the one in use is in backend/app/models/weights
 ml/candidates/**/*.onnx
+
+# Cached model answers of evaluations
+ml/candidates/**/seen/

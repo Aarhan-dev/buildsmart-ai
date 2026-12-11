@@ -40,7 +40,7 @@ export default function ProjectScreen({ id, tab }: { id: number; tab?: string })
 }
 
 const AREAS: [string, string, React.ElementType, string[], string][] = [
-  ['tasks', 'Tasks', ListChecks, ['tasks.view', 'tasks.own'], 'tasks'], ['site', 'Site diary', NotebookPen, ['site.view', 'site.own'], 'site'], ['violations', 'Violations', ShieldAlert, ['violations.view'], 'safety'], ['cameras', 'Cameras', Camera, ['cameras.view'], 'safety'],
+  ['tasks', 'Tasks', ListChecks, ['tasks.view', 'tasks.own'], 'tasks'], ['site', 'Site diary', NotebookPen, ['site.view', 'site.own'], 'site'], ['violations', 'Violations', ShieldAlert, ['violations.view'], 'safety'], ['monitoring', 'Safety Monitoring', Camera, ['cameras.view'], 'safety'],
   ['finance', 'Finance', Banknote, ['finance.view', 'finance.own', 'portal.view'], 'finance'], ['materials', 'Materials', Package, ['procurement.view'], 'materials'], ['workforce/crew', 'Attendance', HardHat, ['workforce.view'], 'workforce'], ['audits', 'Audits', ClipboardCheck, ['audits.view'], 'audits'], ['documents', 'Documents', FileText, ['documents.view', 'portal.view'], 'documents'],
 ];
 const Overview: React.FC<{ p: ProjectFull }> = ({ p }) => {
@@ -56,7 +56,7 @@ const Overview: React.FC<{ p: ProjectFull }> = ({ p }) => {
 
 const Details: React.FC<{ p: ProjectFull }> = ({ p }) => {
   const a = p.address; const c = p.construction; const s = p.safety; const { projects } = useSafety(); const counts = projects.find(x => x.id === p.id);
-  return <div className="space-y-4"><Figures items={[{ label: 'Open violations', value: counts?.open_violations ?? 0, href: href('violations', { status: 'open' }), tone: counts?.open_by_severity.critical ? 'critical' : undefined }, { label: 'Cameras', value: counts?.cameras ?? 0, href: href('cameras') }, { label: 'People on the project', value: counts?.members ?? 0, href: href(`projects/${p.id}/team`) }]} />
+  return <div className="space-y-4"><Figures items={[{ label: 'Open violations', value: counts?.open_violations ?? 0, href: href('violations', { status: 'open' }), tone: counts?.open_by_severity.critical ? 'critical' : undefined }, { label: 'Cameras', value: counts?.cameras ?? 0, href: href('monitoring/live') }, { label: 'People on the project', value: counts?.members ?? 0, href: href(`projects/${p.id}/team`) }]} />
     <div className="grid gap-4 lg:grid-cols-2">
       <Section title="Project">{facts([['Type', p.project_type], ['Status', PROJECT_STATUS[p.status] ?? p.status], ['Start', day(p.start_date)], ['Completion', day(p.expected_end_date)], ['Client', p.organisation.client_name || p.client], ['Contractor', p.organisation.contractor], ['Project manager', p.organisation.project_manager], ['Site engineer', p.organisation.site_engineer], ['Site contact', [p.organisation.contact_name, p.organisation.contact_phone, p.organisation.contact_email].filter(Boolean).join(', ')]])}</Section>
       <Section title="Safety rules"><div className="mb-3 flex flex-wrap gap-2.5">{s.required_ppe.map(i => <Pictogram key={i} name={i} size={40} title={`${i} required`} />)}{!s.required_ppe.length && <span className="text-soft">No protective equipment is required.</span>}</div>{facts([['Hazards', s.hazards.join(', ')], ['Restricted areas', s.restricted_zones.join(', ')], ['First aid point', s.first_aid_location], ['Assembly point', s.assembly_point], ['Inspections', s.inspection_frequency_days && `Every ${plural(s.inspection_frequency_days, 'day')}`]])}

@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 from common import CLASSES, match, samples, worker_truth
 from backend.app.services.vision.detector import Detector
-from backend.app.services.vision.ppe import FEATURES, ITEMS, features, people
+from backend.app.services.vision.ppe import ITEMS
+from previous_rule import FEATURES, features, people
 
 MIN_PRECISION = {"helmet": 0.85, "vest": 0.85, "gloves": 0.80, "goggles": 0.80, "boots": 0.85}
 MIN_BRIGHTNESS = 38  # chosen on val with low_light.py: darker frames give too many false alarms

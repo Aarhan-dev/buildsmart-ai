@@ -1,4 +1,4 @@
-import { Banknote, Boxes, BriefcaseBusiness, Building2, CalendarDays, Camera, ClipboardCheck, ClipboardList, FileBarChart, FileText, FileVideo, FolderKanban, Handshake, History, LayoutDashboard, ListTodo, NotebookPen, Settings, ShieldAlert, UserCog, Users } from 'lucide-react';
+import { Banknote, Boxes, BriefcaseBusiness, Building2, CalendarDays, Cctv, ClipboardCheck, ClipboardList, FileBarChart, FileText, FolderKanban, Handshake, History, LayoutDashboard, ListTodo, NotebookPen, Settings, ShieldAlert, UserCog, Users } from 'lucide-react';
 import { useOrg } from './OrgContext';
 import { useSafety } from './SafetyContext';
 
@@ -26,8 +26,7 @@ export const useNav = (): NavGroup[] => {
       module('documents') && (any && canAny('documents.view', 'portal.view')) && { to: 'documents', label: 'Documents', icon: FileText, words: 'drawings permits files' }),
     group('Safety',
       safety && has('violations.view') && { to: 'violations', label: 'Violations', icon: ShieldAlert, words: 'alerts findings ppe' },
-      safety && has('cameras.view') && { to: 'cameras', label: 'Cameras', icon: Camera, words: 'cctv webcam live monitoring' },
-      safety && has('monitoring.run') && { to: 'media', label: 'Photo and video', icon: FileVideo, words: 'upload analyse' },
+      safety && has('cameras.view') && { to: 'monitoring', label: 'Safety Monitoring', icon: Cctv, words: 'live cameras cctv webcam photo video analysis upload ai detection ppe' },
       safety && has('violations.view') && { to: 'inspections', label: 'Inspections', icon: ClipboardCheck, words: 'checklist walk' },
       module('audits') && canAny('audits.view') && { to: 'audits', label: 'Audits', icon: ClipboardList, words: 'findings corrective quality' },
       safety && has('reports.view') && { to: 'reports', label: 'Safety reports', icon: FileBarChart, words: 'export statistics' }),

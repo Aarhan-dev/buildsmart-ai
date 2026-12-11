@@ -1,14 +1,11 @@
 # PROJECT_CONTEXT: SafeSite 360
 
-For whoever works on this next. Updated 2026-12-10. Variable **names only**, never values.
+For whoever works on this next. Updated 2026-12-11. Variable **names only**, never values.
 Detail lives in the files listed in [README.md](README.md); this one holds architecture, decisions and status.
 
-## Two versions exist right now
+## State
 
-| | Branch | State |
-|---|---|---|
-| **Live** (Vercel + Render) | `main` | Safety platform with per-user construction records |
-| **New platform** | `feat/construction-platform` | Local only. Not pushed, not deployed. The owner gives the instruction for that |
+One version, on `main`: the complete platform with Firebase sign-in, released on 11 December 2026 to Vercel (web) and Render (API). Both deploy on every push to `main`.
 
 ## Architecture
 
@@ -36,7 +33,8 @@ Browser (React, Vercel) --Bearer token--> FastAPI (Render, one process) --> Post
 - **The last owner** cannot be removed, suspended or demoted, and nobody can hand out a sensitive permission they lack.
 - **Schema changes** are additive only: new tables by `create_all`, new columns by `core/migrate.py` at start. Nothing is dropped.
 - **Earlier records** of a user (the old `/api/workspace`) are not deleted. The owner can bring them into the organisation once, from the dashboard.
-- **Detection runs on ONNX Runtime, not PyTorch:** 215 MB peak memory instead of a server that cannot start on 512 MB.
+- **Detection runs on ONNX Runtime, not PyTorch:** about 340 MB peak memory with both networks; the server has 512 MB.
+- **One section, Safety Monitoring**, holds live cameras, photo analysis and video analysis. All three use `analyse()` in `services/vision/monitor.py`: the detector, then a second look at each person (`checker.py`), then present, missing or uncertain (`ppe.py`).
 - **A frame never raises a violation alone** from video or a camera: people are tracked and an item must be missing in several judged frames. Photos are judged once and say so.
 - **AI findings start as "Needs review".** False positives are excluded from every figure.
 - **Days follow the user's time zone** (`X-Time-Zone` header, `core/clock.py`). Stored times are UTC.
@@ -54,7 +52,7 @@ Browser (React, Vercel) --Bearer token--> FastAPI (Render, one process) --> Post
 | `frontend/src/ui/`, `index.css` | Components, charts, icons; design tokens at the top of `index.css` |
 | `frontend/src/app/` | Shell, navigation, search, organisation switcher, sign-in and sign-up |
 | `backend/app/api/`, `services/`, `core/`, `models/` | Routes, logic, permissions and settings, tables |
-| `backend/app/models/weights/ppe.onnx`, `ppe.json` | Model in use and its card. `best.pt` is the original checkpoint, kept for training |
+| `backend/app/models/weights/` | `ppe.onnx` (detector), `checker.onnx` (second look at each person), `ppe.json` (limits and weights). `best.pt` is the original checkpoint, kept for training |
 | `ml/` | Data preparation, training, calibration, evaluation, reports |
 | `backend/tests/` | `venv/bin/python -m pytest` |
 | `scripts/sample_data.py` | Fills the local database with an invented company, one account per role |

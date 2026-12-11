@@ -2,9 +2,9 @@
 Temporal verification and de-duplication.
 
 A single frame never raises a violation from a video source. Workers are tracked between
-frames; an item must be judged missing in `confirm_frames` of the recent window, and in most
-of the frames where it could be judged at all. Once raised, the same worker does not raise
-the same violation again: later sightings extend the existing record.
+frames; an item must be judged missing in the last `confirm_frames` frames in which it could be
+judged, and in most of the recent ones. Frames in which it cannot be judged count for neither side.
+Once raised, the same worker does not raise the same violation again: later sightings extend the record.
 """
 from collections import deque
 from dataclasses import dataclass, field
@@ -12,8 +12,9 @@ from dataclasses import dataclass, field
 import numpy as np
 from PIL import Image
 
+from backend.app.services.vision.checker import get_checker
 from backend.app.services.vision.detector import Box, get_detector, iou
-from backend.app.services.vision.ppe import Worker, assess
+from backend.app.services.vision.ppe import Worker, assess, people
 
 WINDOW = 12
 
@@ -32,20 +33,25 @@ def brighten(image: Image.Image, below: float = 60, target: float = 95) -> Image
 
 
 def analyse(image: Image.Image, zones: list[dict] | None = None, required_ppe: list[str] | None = None) -> dict:
-    """Run the model on one image. Coordinates in the result are fractions of the image size."""
+    """The one way pictures are judged: live cameras, photos and videos all come through here."""
     detector = get_detector()
-    boxes = detector.detect(brighten(image))
-    workers = assess(boxes, image.size, detector.card, zones)
+    lit = brighten(image)
+    boxes = detector.detect(lit)
+    persons = people(boxes, detector.card["person"])
+    workers = assess(boxes, persons, get_checker().look(lit, persons) if persons else [], image.size, detector.card, zones)
     level = brightness(image)
     too_dark = level < detector.card.get("min_brightness", 0)
     if too_dark:
         for w in workers:
             for p in w.ppe.values():
                 if p["state"] == "missing":
-                    p["state"] = "uncertain"
-    if required_ppe is not None:
-        for w in workers:
-            w.ppe = {k: v for k, v in w.ppe.items() if k in required_ppe}
+                    p.update(state="uncertain", reason="dark")
+    for w in workers:
+        # Everything is shown, but only what the project requires can become a violation.
+        for item, p in w.ppe.items():
+            p["required"] = required_ppe is None or item in required_ppe
+        if not w.ppe["boots"]["required"] and w.ppe["boots"]["state"] != "present":
+            del w.ppe["boots"]
     return {"workers": workers, "too_dark": too_dark, "brightness": round(level, 1), "size": image.size,
             "model_version": detector.card["version"]}
 
@@ -57,15 +63,39 @@ def rel(box: Box, size) -> list[float]:
 
 def findings(worker: Worker) -> dict[str, float]:
     """category -> score for everything this worker would be flagged for in this frame."""
-    out = {f"missing_{item}": p["score"] for item, p in worker.ppe.items() if p["state"] == "missing"}
+    out = {f"missing_{item}": p["score"] for item, p in worker.ppe.items() if p["required"] and p["state"] == "missing"}
     if worker.zone:
         out["restricted_zone"] = round(worker.box.score, 3)
     return out
 
 
+def assessment(w: Worker) -> str:
+    """
+    confirmed  missing in several frames of a video source
+    possible   missing in this picture; a person or further frames have to confirm it
+    uncertain  nothing missing, but not everything could be judged
+    compliant  every required item was seen
+    """
+    if w.confirmed:
+        return "confirmed"
+    if findings(w):
+        return "possible"
+    return "compliant" if all(p["state"] == "present" for p in w.ppe.values() if p["required"] and p["reason"] != "not_judged") else "uncertain"
+
+
 def public_workers(result: dict) -> list[dict]:
-    return [{"bbox": rel(w.box, result["size"]), "score": round(w.box.score, 3), "ppe": w.ppe,
-             "zone": w.zone["name"] if w.zone else None, "findings": sorted(findings(w))} for w in result["workers"]]
+    return [{"bbox": rel(w.box, result["size"]), "score": round(w.box.score, 3), "ppe": w.ppe, "id": w.track, "assessment": assessment(w),
+             "zone": w.zone["name"] if w.zone else None, "findings": sorted(findings(w)), "confirmed": sorted(w.confirmed)} for w in result["workers"]]
+
+
+def short(result: dict) -> list[list]:
+    """The people of one video frame in little space (read by unpack() in frontend/src/ui/people.tsx)."""
+    def item(p):  # m97 = missing, 97%; uh = uncertain because hidden; a minus at the end = not required
+        detail = p["reason"][0] if p["state"] == "uncertain" else "" if p["score"] is None else str(round(p["score"] * 100))
+        return p["state"][0] + detail + ("" if p["required"] else "-")
+    verdict = {"confirmed": "c", "possible": "p", "uncertain": "u", "compliant": "o"}
+    return [[*rel(w.box, result["size"]), round(w.box.score, 2), w.track, verdict[assessment(w)], w.zone["name"] if w.zone else None,
+             {i: item(p) for i, p in w.ppe.items()}] for w in result["workers"]]
 
 
 def nearby(a: list[float], b: list[float]) -> bool:
@@ -84,7 +114,7 @@ class Track:
     misses: int = 0
     history: dict[str, deque] = field(default_factory=dict)  # category -> recent True / False / None
     raised: set[str] = field(default_factory=set)
-    peak: dict[str, float] = field(default_factory=dict)
+    scores: dict[str, deque] = field(default_factory=dict)  # category -> scores of the recent frames that show it
 
 
 @dataclass
@@ -131,9 +161,9 @@ class Tracker:
         events = []
         self.tracks = [k for k in self.tracks if t - k.last_t <= self.max_gap or k.last_t == 0.0]
         for worker, track in self._associate(result["workers"]):
-            track.box, track.last_t = worker.box, t
+            track.box, track.last_t, worker.track = worker.box, t, track.id
             flagged = findings(worker)
-            judged = {f"missing_{i}": p["state"] != "uncertain" for i, p in worker.ppe.items()}
+            judged = {f"missing_{i}": p["state"] != "uncertain" for i, p in worker.ppe.items() if p["required"]}
             judged["restricted_zone"] = True
             for category, could_judge in judged.items():
                 history = track.history.setdefault(category, deque(maxlen=WINDOW))
@@ -142,15 +172,18 @@ class Tracker:
                 history.append(category in flagged)
                 if category not in flagged:
                     continue
-                track.peak[category] = max(track.peak.get(category, 0), flagged[category])
-                hits = sum(history)
+                scores = track.scores.setdefault(category, deque(maxlen=WINDOW))
+                scores.append(flagged[category])
+                hits, latest = sum(history), list(history)[-self.confirm:]
                 if category in track.raised:
                     kind = "seen"
-                elif hits >= self.confirm and hits / len(history) >= 0.7:
+                elif len(latest) == self.confirm and all(latest) and hits / len(history) >= 0.7:
                     track.raised.add(category)
                     kind = "new"
                 else:
                     continue
-                events.append(Event(kind, category, track.id, track.peak[category], hits,
+                events.append(Event(kind, category, track.id, round(sum(scores) / len(scores), 3), hits,
                                     rel(worker.box, result["size"]), worker.zone))
+            # Stays confirmed through frames in which it cannot be judged, until it is judged to be in order.
+            worker.confirmed = {c for c in track.raised if c in judged and track.history[c] and track.history[c][-1]}
         return events

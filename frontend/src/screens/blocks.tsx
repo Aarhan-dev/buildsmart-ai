@@ -223,7 +223,7 @@ export const SafetyStrip = () => {
   return <Figures className="mb-4" items={[
     { label: 'Open violations', value: d.open, note: d.open_by_severity.critical ? `${d.open_by_severity.critical} critical` : 'None critical', tone: d.open_by_severity.critical ? 'critical' : undefined, href: href('violations', { status: 'open' }) },
     { label: 'Waiting for review', value: d.needs_review, href: href('violations', { status: 'needs_review' }) }, { label: 'Overdue fixes', value: d.overdue, tone: d.overdue ? 'critical' : undefined, href: href('violations', { overdue: 1 }) },
-    { label: 'Fixes to verify', value: d.awaiting_verification, href: href('violations', { status: 'resolved' }) }, { label: 'Cameras sending video', value: `${d.cameras.online} of ${d.cameras.total}`, note: d.cameras.offline ? `${d.cameras.offline} offline` : undefined, tone: d.cameras.offline ? 'high' : undefined, href: href('cameras') }]} />;
+    { label: 'Fixes to verify', value: d.awaiting_verification, href: href('violations', { status: 'resolved' }) }, { label: 'Cameras sending video', value: `${d.cameras.online} of ${d.cameras.total}`, note: d.cameras.offline ? `${d.cameras.offline} offline` : undefined, tone: d.cameras.offline ? 'high' : undefined, href: href('monitoring/live') }]} />;
 };
 export const SafetyActivity = () => {
   const { data: d } = useSafetyFigures();

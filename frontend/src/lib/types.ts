@@ -37,9 +37,12 @@ export interface Camera {
   stream_host: string | null; zones: Zone[]; status: 'untested' | 'online' | 'offline' | 'error'; live: boolean; status_detail: string | null;
   monitoring: boolean; last_seen_at: string | null; last_tested_at: string | null; detections_7d?: number;
 }
+export type Assessment = 'confirmed' | 'possible' | 'uncertain' | 'compliant';
+/** The score belongs to the state. For uncertain it is the chance that the item is missing. */
+export interface PpeResult { state: 'present' | 'missing' | 'uncertain'; score: number | null; reason: 'hidden' | 'unclear' | 'small' | 'dark' | 'person' | 'not_judged' | null; required: boolean }
 export interface WorkerBox {
-  bbox: [number, number, number, number]; score: number; zone: string | null; findings: string[];
-  ppe: Record<string, { state: 'present' | 'missing' | 'uncertain'; score: number }>;
+  bbox: [number, number, number, number]; score: number; id: number | null; zone: string | null; findings: string[]; confirmed: string[];
+  assessment: Assessment; ppe: Record<string, PpeResult>;
 }
 export interface Violation {
   id: number; project_id: number; camera_id: number | null; job_id: string | null; source: 'live' | 'cctv' | 'video' | 'photo' | 'manual';
@@ -59,7 +62,7 @@ export interface Upload {
   progress: number; error: string | null; work_zone: string | null; created_at: string; finished_at: string | null; media_url?: string | null; violations?: Violation[];
   result: null | {
     people: number; findings: Record<string, number>; too_dark?: boolean; workers?: WorkerBox[]; width?: number; height?: number;
-    duration_s?: number; frames_analysed?: number; sample_interval_s?: number; confirm_frames?: number; dark_share?: number;
+    duration_s?: number; frames_analysed?: number; sample_interval_s?: number; confirm_frames?: number; dark_share?: number; model_version?: string; frames?: [number, unknown[]][];
   };
 }
 export interface Inspection {

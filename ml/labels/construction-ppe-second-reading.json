@@ -1,0 +1,3391 @@
+{
+"about": "Second reading of every labelled person at least 60 px tall, from crops without the labels or any model answer. undecided = left out of the measurements (life jackets, hi-vis coats, ordinary glasses, too small or blurred).",
+"labels": {
+"val": {
+"image1010.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1046.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image1049.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1055.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1057.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1072.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1083.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1085.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1091.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1096.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image11.jpeg": {
+"0": {
+"helmet": "undecided",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "undecided",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image1107.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1109.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1121.jpg": {
+"0": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"4": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"5": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"6": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"7": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"8": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1129.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"2": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1130.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1137.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"image1146.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image115.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1151.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"image117.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"4": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"5": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"6": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"7": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"8": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"9": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+}
+},
+"image1183.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1190.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image1193.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image12.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image1203.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image1211.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image1215.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+}
+},
+"image1217.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "missing"
+},
+"3": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image1223.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image1234.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"2": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"image1248.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1273.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1290.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "undecided"
+}
+},
+"image130.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "present",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "undecided"
+}
+},
+"image1301.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image132.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image1333.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image1341.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "missing"
+},
+"1": {
+"helmet": "unseen",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"image1342.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1346.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "missing"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "missing"
+}
+},
+"image1369.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"2": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"3": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image137.jpg": {
+"0": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "present",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image1375.jpg": {
+"0": {
+"helmet": "unseen",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"image1377.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1392.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1397.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image1402.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "missing"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"2": {
+"helmet": "unseen",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"image141.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image144.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "unseen",
+"gloves": "missing",
+"goggles": "missing"
+},
+"2": {
+"helmet": "present",
+"vest": "unseen",
+"gloves": "unseen",
+"goggles": "missing"
+},
+"3": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "missing"
+},
+"4": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image151.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+}
+},
+"image164.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"image171.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image176.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image199.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image202.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "present"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"4": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"5": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "present"
+}
+},
+"image212.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"image230.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image238.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "present"
+}
+},
+"image253.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image259.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image27.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image270.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image278.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image31.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image318.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image329.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"image330.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image337.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"image347.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image35.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image355.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image360.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image391.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image392.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image395.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image396.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image407.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image411.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image419.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image430.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image439.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "missing"
+}
+},
+"image446.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image46.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image464.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "unseen",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image487.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image505.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "present"
+}
+},
+"image508.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image524.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"4": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"image532.jpeg": {
+"0": {
+"helmet": "unseen",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image547.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image573.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image576.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image607.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"image608.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "missing"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"4": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+}
+},
+"image615.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image627.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image628.jpg": {
+"0": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "present"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "present"
+}
+},
+"image640.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"image644.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "missing"
+},
+"2": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"4": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"5": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"6": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image65.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "missing"
+}
+},
+"image654.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image656.jpg": {
+"0": {
+"helmet": "undecided",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"image660.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image666.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image669.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image670.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image674.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image680.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image686.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image698.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"image705.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "undecided"
+}
+},
+"image709.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image719.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "undecided",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image74.jpeg": {
+"0": {
+"helmet": "missing",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "present"
+}
+},
+"image742.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image749.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image759.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image762.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image763.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image767.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image771.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image798.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"image804.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+},
+"4": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image852.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image867.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image868.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image876.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image885.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image896.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image897.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image9.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image933.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image942.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image955.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image961.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image981.jpeg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "present"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"image989.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image997.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+}
+},
+"test": {
+"image1.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"image10.jpeg": {
+"0": {
+"helmet": "missing",
+"vest": "present",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "missing",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "missing",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"image1003.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1007.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1009.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image1014.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1019.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1023.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1037.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "unseen",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"4": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"5": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+}
+},
+"image1065.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1074.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1076.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1088.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1089.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image110.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "present"
+},
+"2": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"image1111.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1114.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image1120.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+}
+},
+"image1125.jpg": {
+"0": {
+"helmet": "unseen",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "unseen",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "unseen",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"image1132.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1133.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1139.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1145.jpg": {
+"1": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"4": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"5": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"6": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"7": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1152.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image116.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"image1178.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1205.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"image122.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"image1229.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1231.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image1235.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1239.jpg": {
+"0": {
+"helmet": "unseen",
+"vest": "missing",
+"gloves": "present",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"2": {
+"helmet": "unseen",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"image1252.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image1256.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"2": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "missing"
+}
+},
+"image1264.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"4": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"image1270.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"2": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"image1276.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1292.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1293.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1306.jpg": {
+"0": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+}
+},
+"image1330.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1331.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image1332.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image1344.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "missing"
+}
+},
+"image1354.jpg": {
+"0": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "missing"
+},
+"1": {
+"helmet": "undecided",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "undecided",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image140.jpg": {
+"0": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image1406.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image149.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"image150.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "missing"
+}
+},
+"image160.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image161.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"image167.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image168.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image169.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"image180.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image182.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"4": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "unseen"
+},
+"5": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"6": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"7": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"8": {
+"helmet": "unseen",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"9": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"10": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"11": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"12": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "unseen",
+"goggles": "unseen"
+}
+},
+"image190.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image207.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image225.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image231.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"image241.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "present"
+}
+},
+"image257.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image271.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image287.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image296.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image324.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"4": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"5": {
+"helmet": "undecided",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image345.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image350.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image361.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "present"
+}
+},
+"image381.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image389.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "present"
+}
+},
+"image393.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image40.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image401.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image423.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image431.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image441.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image444.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image450.jpg": {
+"0": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "present",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "undecided",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"image459.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image460.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+}
+},
+"image462.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "present"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+}
+},
+"image470.jpeg": {
+"0": {
+"helmet": "unseen",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image481.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image484.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image517.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image533.jpg": {
+"0": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"image535.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image536.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"4": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"5": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"6": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+}
+},
+"image537.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "unseen",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "unseen",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image541.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "missing"
+}
+},
+"image548.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+}
+},
+"image550.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "present"
+}
+},
+"image58.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image585.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image6.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "undecided"
+}
+},
+"image611.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"4": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image612.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+},
+"1": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "undecided",
+"goggles": "unseen"
+}
+},
+"image616.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "present"
+},
+"1": {
+"helmet": "undecided",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image619.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image63.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image633.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image694.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"image696.jpg": {
+"0": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+}
+},
+"image70.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "missing"
+}
+},
+"image700.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "missing",
+"goggles": "unseen"
+}
+},
+"image708.jpg": {
+"0": {
+"helmet": "missing",
+"vest": "undecided",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image718.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "missing"
+}
+},
+"image722.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image739.jpeg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image758.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "unseen"
+}
+},
+"image772.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image779.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image787.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "undecided"
+}
+},
+"image796.jpg": {
+"0": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "undecided"
+},
+"1": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "missing",
+"goggles": "unseen"
+},
+"2": {
+"helmet": "present",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"3": {
+"helmet": "present",
+"vest": "present",
+"gloves": "unseen",
+"goggles": "unseen"
+},
+"4": {
+"helmet": "missing",
+"vest": "missing",
+"gloves": "unseen",
+"goggles": "undecided"
+},
+"5": {
+"helmet": "present",
+"vest": "undecided",
+"gloves": "undecided",
+"goggles": "undecided"
+}
+},
+"image860.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image884.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image905.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image910.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image913.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image921.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image922.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image923.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image927.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image934.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image935.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image943.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image956.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image965.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image979.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image98.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image987.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+},
+"image999.jpg": {
+"0": {
+"helmet": "present",
+"vest": "present",
+"gloves": "present",
+"goggles": "present"
+}
+}
+}
+}
+}

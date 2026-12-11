@@ -14,7 +14,7 @@ from PIL import Image, ImageEnhance
 from common import match, prf, samples, worker_truth
 from backend.app.services.vision.detector import Detector
 from backend.app.services.vision.monitor import brighten, brightness
-from backend.app.services.vision.ppe import assess
+from previous_rule import assess
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()

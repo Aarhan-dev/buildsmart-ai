@@ -22,11 +22,12 @@ from backend.app.services import storage
 from backend.app.core.permissions import project_user_ids
 from backend.app.services.otp_service import utcnow
 from backend.app.services.safety import flag_overdue, notify, purge_expired_evidence, raise_violation
-from backend.app.services.vision.detector import load_image
-from backend.app.services.vision.monitor import Tracker, analyse, findings, nearby, public_workers, rel
-from backend.app.services.vision.recorder import monitoring_config, required_ppe, store_evidence
+from backend.app.services.vision.detector import get_detector, load_image
+from backend.app.services.vision.monitor import Tracker, analyse, findings, nearby, public_workers, rel, short
+from backend.app.services.vision.recorder import average, monitoring_config, required_ppe, store_evidence
 
 logger = logging.getLogger("safesite.jobs")
+KEEP_FRAMES = 450  # moments of a video whose people can be looked at again
 _wake = threading.Event()
 _stop = threading.Event()
 _thread: threading.Thread | None = None
@@ -85,7 +86,7 @@ def process_video(db: Session, job: MediaJob) -> None:
             tracker = Tracker(config["confirm_frames"], max_gap_s=4.0)
             index, analysed, dark, peak_people = 0, 0, 0, 0
             open_findings: dict[tuple[int, str], object] = {}
-            timeline = []
+            timeline, frames, every = [], [], 1
             last_saved = time.monotonic()
             while cap.grab():
                 if index % step == 0:
@@ -98,7 +99,12 @@ def process_video(db: Session, job: MediaJob) -> None:
                     analysed += 1
                     dark += result["too_dark"]
                     peak_people = max(peak_people, len(result["workers"]))
-                    for e in tracker.update(result, t + 0.001):
+                    events = tracker.update(result, t + 0.001)
+                    if (analysed - 1) % every == 0:
+                        frames.append([round(t, 2), short(result)])
+                        if len(frames) > 2 * KEEP_FRAMES:  # a long video: keep every second one from here on
+                            frames, every = frames[::2], every * 2
+                    for e in events:
                         v = open_findings.get((e.track_id, e.category))
                         if v is None:
                             # A worker who left the frame and came back close by is the same finding.
@@ -112,8 +118,8 @@ def process_video(db: Session, job: MediaJob) -> None:
                                        evidence_key=store_evidence(job.project_id, image))
                             timeline.append(v)
                         else:
+                            v.confidence = average(v, e.score)
                             v.occurrences += 1
-                            v.confidence = max(v.confidence or 0, e.score)
                             v.boxes = [{**v.boxes[0], "last": e.box, "t": t}]
                         open_findings[(e.track_id, e.category)] = v
                     if time.monotonic() - last_saved > 1.5:
@@ -130,7 +136,7 @@ def process_video(db: Session, job: MediaJob) -> None:
                 counts[v.category] = counts.get(v.category, 0) + 1
             job.result = {"duration_s": round(index / fps, 1), "frames_analysed": analysed, "sample_interval_s": round(step / fps, 2),
                           "confirm_frames": config["confirm_frames"], "people": peak_people, "findings": counts,
-                          "too_dark": dark > analysed / 2, "dark_share": round(dark / analysed, 2)}
+                          "model_version": get_detector().card["version"], "frames": frames, "too_dark": dark > analysed / 2, "dark_share": round(dark / analysed, 2)}
         finally:
             cap.release()
 

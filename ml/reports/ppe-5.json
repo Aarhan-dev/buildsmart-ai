@@ -1,0 +1,4021 @@
+{
+ "old": "ppe-1",
+ "new": "ppe-5",
+ "split": "test",
+ "sets": {
+  "construction-ppe, second reading": {
+   "pictures": 141,
+   "people": 236,
+   "old": {
+    "not labelled": {
+     "people": 33,
+     "alerts": 57
+    },
+    "helmet": {
+     "missing": {
+      "precision": 0.87,
+      "recall": 0.851,
+      "f1": 0.86,
+      "tp": 40,
+      "fp": 6,
+      "fn": 7,
+      "precision_95": [
+       0.743,
+       0.939
+      ],
+      "recall_95": [
+       0.723,
+       0.926
+      ]
+     },
+     "present": {
+      "precision": 0.987,
+      "recall": 0.875,
+      "f1": 0.927
+     },
+     "confusion": {
+      "present": {
+       "present": 147,
+       "missing": 3,
+       "uncertain": 0,
+       "not found": 18
+      },
+      "missing": {
+       "present": 2,
+       "missing": 40,
+       "uncertain": 1,
+       "not found": 4
+      },
+      "unseen": {
+       "present": 0,
+       "missing": 3,
+       "uncertain": 0,
+       "not found": 7
+      }
+     },
+     "uncertain_share": 0.004
+    },
+    "vest": {
+     "missing": {
+      "precision": 1.0,
+      "recall": 0.698,
+      "f1": 0.822,
+      "tp": 44,
+      "fp": 0,
+      "fn": 19,
+      "precision_95": [
+       0.92,
+       1.0
+      ],
+      "recall_95": [
+       0.576,
+       0.798
+      ]
+     },
+     "present": {
+      "precision": 0.937,
+      "recall": 0.95,
+      "f1": 0.943
+     },
+     "confusion": {
+      "present": {
+       "present": 133,
+       "missing": 0,
+       "uncertain": 0,
+       "not found": 7
+      },
+      "missing": {
+       "present": 9,
+       "missing": 44,
+       "uncertain": 0,
+       "not found": 10
+      },
+      "unseen": {
+       "present": 0,
+       "missing": 0,
+       "uncertain": 0,
+       "not found": 0
+      }
+     },
+     "uncertain_share": 0.0
+    },
+    "gloves": {
+     "missing": {
+      "precision": 0.615,
+      "recall": 0.762,
+      "f1": 0.681,
+      "tp": 48,
+      "fp": 30,
+      "fn": 15,
+      "precision_95": [
+       0.504,
+       0.716
+      ],
+      "recall_95": [
+       0.644,
+       0.85
+      ]
+     },
+     "present": {
+      "precision": 0.895,
+      "recall": 0.819,
+      "f1": 0.855
+     },
+     "confusion": {
+      "present": {
+       "present": 68,
+       "missing": 10,
+       "uncertain": 2,
+       "not found": 3
+      },
+      "missing": {
+       "present": 5,
+       "missing": 48,
+       "uncertain": 4,
+       "not found": 6
+      },
+      "unseen": {
+       "present": 3,
+       "missing": 20,
+       "uncertain": 7,
+       "not found": 16
+      }
+     },
+     "uncertain_share": 0.068
+    },
+    "goggles": {
+     "missing": {
+      "precision": 0.443,
+      "recall": 0.951,
+      "f1": 0.605,
+      "tp": 39,
+      "fp": 49,
+      "fn": 2,
+      "precision_95": [
+       0.344,
+       0.547
+      ],
+      "recall_95": [
+       0.839,
+       0.987
+      ]
+     },
+     "present": {
+      "precision": 0.978,
+      "recall": 0.849,
+      "f1": 0.909
+     },
+     "confusion": {
+      "present": {
+       "present": 45,
+       "missing": 6,
+       "uncertain": 2,
+       "not found": 0
+      },
+      "missing": {
+       "present": 0,
+       "missing": 39,
+       "uncertain": 1,
+       "not found": 1
+      },
+      "unseen": {
+       "present": 1,
+       "missing": 43,
+       "uncertain": 2,
+       "not found": 24
+      }
+     },
+     "uncertain_share": 0.03
+    }
+   },
+   "new": {
+    "not labelled": {
+     "people": 31,
+     "alerts": 10
+    },
+    "helmet": {
+     "missing": {
+      "precision": 0.946,
+      "recall": 0.745,
+      "f1": 0.833,
+      "tp": 35,
+      "fp": 2,
+      "fn": 12,
+      "precision_95": [
+       0.823,
+       0.985
+      ],
+      "recall_95": [
+       0.605,
+       0.847
+      ]
+     },
+     "present": {
+      "precision": 0.993,
+      "recall": 0.851,
+      "f1": 0.917
+     },
+     "confusion": {
+      "present": {
+       "present": 143,
+       "missing": 0,
+       "uncertain": 6,
+       "not found": 19
+      },
+      "missing": {
+       "present": 1,
+       "missing": 35,
+       "uncertain": 7,
+       "not found": 4
+      },
+      "unseen": {
+       "present": 0,
+       "missing": 2,
+       "uncertain": 1,
+       "not found": 7
+      }
+     },
+     "uncertain_share": 0.062
+    },
+    "vest": {
+     "missing": {
+      "precision": 1.0,
+      "recall": 0.714,
+      "f1": 0.833,
+      "tp": 45,
+      "fp": 0,
+      "fn": 18,
+      "precision_95": [
+       0.921,
+       1.0
+      ],
+      "recall_95": [
+       0.593,
+       0.811
+      ]
+     },
+     "present": {
+      "precision": 0.992,
+      "recall": 0.921,
+      "f1": 0.956
+     },
+     "confusion": {
+      "present": {
+       "present": 129,
+       "missing": 0,
+       "uncertain": 3,
+       "not found": 8
+      },
+      "missing": {
+       "present": 1,
+       "missing": 45,
+       "uncertain": 7,
+       "not found": 10
+      },
+      "unseen": {
+       "present": 0,
+       "missing": 0,
+       "uncertain": 0,
+       "not found": 0
+      }
+     },
+     "uncertain_share": 0.049
+    },
+    "gloves": {
+     "missing": {
+      "precision": 0.963,
+      "recall": 0.413,
+      "f1": 0.578,
+      "tp": 26,
+      "fp": 1,
+      "fn": 37,
+      "precision_95": [
+       0.817,
+       0.993
+      ],
+      "recall_95": [
+       0.3,
+       0.536
+      ]
+     },
+     "present": {
+      "precision": 0.914,
+      "recall": 0.771,
+      "f1": 0.837
+     },
+     "confusion": {
+      "present": {
+       "present": 64,
+       "missing": 0,
+       "uncertain": 16,
+       "not found": 3
+      },
+      "missing": {
+       "present": 3,
+       "missing": 26,
+       "uncertain": 28,
+       "not found": 6
+      },
+      "unseen": {
+       "present": 3,
+       "missing": 1,
+       "uncertain": 25,
+       "not found": 17
+      }
+     },
+     "uncertain_share": 0.359
+    },
+    "goggles": {
+     "missing": {
+      "precision": 0.789,
+      "recall": 0.732,
+      "f1": 0.759,
+      "tp": 30,
+      "fp": 8,
+      "fn": 11,
+      "precision_95": [
+       0.637,
+       0.889
+      ],
+      "recall_95": [
+       0.581,
+       0.843
+      ]
+     },
+     "present": {
+      "precision": 0.979,
+      "recall": 0.887,
+      "f1": 0.931
+     },
+     "confusion": {
+      "present": {
+       "present": 47,
+       "missing": 4,
+       "uncertain": 2,
+       "not found": 0
+      },
+      "missing": {
+       "present": 0,
+       "missing": 30,
+       "uncertain": 10,
+       "not found": 1
+      },
+      "unseen": {
+       "present": 1,
+       "missing": 4,
+       "uncertain": 41,
+       "not found": 24
+      }
+     },
+     "uncertain_share": 0.323
+    }
+   },
+   "errors": [
+    {
+     "picture": "image1.jpeg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.251,
+     "box": [
+      320,
+      195,
+      637,
+      531
+     ]
+    },
+    {
+     "picture": "image1.jpeg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.251,
+     "box": [
+      430,
+      261,
+      635,
+      533
+     ]
+    },
+    {
+     "picture": "image10.jpeg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.028,
+     "box": [
+      280,
+      248,
+      353,
+      445
+     ]
+    },
+    {
+     "picture": "image10.jpeg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.72,
+     "box": [
+      280,
+      248,
+      353,
+      445
+     ]
+    },
+    {
+     "picture": "image10.jpeg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.103,
+     "box": [
+      338,
+      244,
+      410,
+      404
+     ]
+    },
+    {
+     "picture": "image10.jpeg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.846,
+     "box": [
+      152,
+      234,
+      252,
+      565
+     ]
+    },
+    {
+     "picture": "image1037.jpeg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.905,
+     "box": [
+      222,
+      173,
+      452,
+      507
+     ]
+    },
+    {
+     "picture": "image1120.jpg",
+     "item": "gloves",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.855,
+     "box": [
+      117,
+      36,
+      777,
+      995
+     ]
+    },
+    {
+     "picture": "image1125.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      405,
+      225,
+      567,
+      637
+     ]
+    },
+    {
+     "picture": "image1125.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      678,
+      168,
+      901,
+      626
+     ]
+    },
+    {
+     "picture": "image1125.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      549,
+      243,
+      739,
+      645
+     ]
+    },
+    {
+     "picture": "image1125.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      549,
+      243,
+      739,
+      645
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      444,
+      400,
+      479,
+      460
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.567,
+     "box": [
+      844,
+      366,
+      1024,
+      562
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.642,
+     "box": [
+      428,
+      215,
+      681,
+      535
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.527,
+     "box": [
+      428,
+      215,
+      681,
+      535
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.406,
+     "box": [
+      258,
+      203,
+      449,
+      541
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.573,
+     "box": [
+      258,
+      203,
+      449,
+      541
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.249,
+     "box": [
+      258,
+      203,
+      449,
+      541
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      198,
+      400,
+      293,
+      506
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      198,
+      400,
+      293,
+      506
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.517,
+     "box": [
+      15,
+      338,
+      193,
+      572
+     ]
+    },
+    {
+     "picture": "image1205.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.948,
+     "box": [
+      479,
+      187,
+      660,
+      396
+     ]
+    },
+    {
+     "picture": "image1205.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 1.0,
+     "box": [
+      479,
+      187,
+      660,
+      396
+     ]
+    },
+    {
+     "picture": "image1205.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.724,
+     "box": [
+      479,
+      187,
+      660,
+      396
+     ]
+    },
+    {
+     "picture": "image122.jpeg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.429,
+     "box": [
+      137,
+      129,
+      468,
+      632
+     ]
+    },
+    {
+     "picture": "image122.jpeg",
+     "item": "goggles",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.85,
+     "box": [
+      137,
+      129,
+      468,
+      632
+     ]
+    },
+    {
+     "picture": "image1239.jpg",
+     "item": "helmet",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.962,
+     "box": [
+      155,
+      143,
+      308,
+      311
+     ]
+    },
+    {
+     "picture": "image1239.jpg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.877,
+     "box": [
+      155,
+      143,
+      308,
+      311
+     ]
+    },
+    {
+     "picture": "image1239.jpg",
+     "item": "helmet",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.955,
+     "box": [
+      696,
+      130,
+      849,
+      377
+     ]
+    },
+    {
+     "picture": "image1239.jpg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.924,
+     "box": [
+      696,
+      130,
+      849,
+      377
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      762,
+      144,
+      951,
+      594
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      762,
+      144,
+      951,
+      594
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      762,
+      144,
+      951,
+      594
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.652,
+     "box": [
+      654,
+      150,
+      900,
+      693
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.933,
+     "box": [
+      654,
+      150,
+      900,
+      693
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      466,
+      129,
+      809,
+      762
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      466,
+      129,
+      809,
+      762
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      466,
+      129,
+      809,
+      762
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.967,
+     "box": [
+      248,
+      125,
+      583,
+      785
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.997,
+     "box": [
+      248,
+      125,
+      583,
+      785
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.746,
+     "box": [
+      248,
+      125,
+      583,
+      785
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.376,
+     "box": [
+      62,
+      96,
+      439,
+      900
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.893,
+     "box": [
+      328,
+      789,
+      542,
+      1022
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.997,
+     "box": [
+      328,
+      789,
+      542,
+      1022
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.421,
+     "box": [
+      328,
+      789,
+      542,
+      1022
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.944,
+     "box": [
+      328,
+      789,
+      542,
+      1022
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      249,
+      227,
+      364,
+      543
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      249,
+      227,
+      364,
+      543
+     ]
+    },
+    {
+     "picture": "image140.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.116,
+     "box": [
+      227,
+      244,
+      313,
+      402
+     ]
+    },
+    {
+     "picture": "image140.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.423,
+     "box": [
+      323,
+      245,
+      400,
+      394
+     ]
+    },
+    {
+     "picture": "image149.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.2,
+     "box": [
+      93,
+      215,
+      180,
+      416
+     ]
+    },
+    {
+     "picture": "image168.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      131,
+      4,
+      546,
+      611
+     ]
+    },
+    {
+     "picture": "image168.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      131,
+      4,
+      546,
+      611
+     ]
+    },
+    {
+     "picture": "image180.jpg",
+     "item": "goggles",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.835,
+     "box": [
+      81,
+      12,
+      579,
+      636
+     ]
+    },
+    {
+     "picture": "image180.jpg",
+     "item": "goggles",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.835,
+     "box": [
+      72,
+      0,
+      581,
+      640
+     ]
+    },
+    {
+     "picture": "image190.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.28,
+     "box": [
+      136,
+      68,
+      501,
+      603
+     ]
+    },
+    {
+     "picture": "image190.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.28,
+     "box": [
+      126,
+      73,
+      525,
+      603
+     ]
+    },
+    {
+     "picture": "image225.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.376,
+     "box": [
+      16,
+      35,
+      403,
+      640
+     ]
+    },
+    {
+     "picture": "image225.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.286,
+     "box": [
+      16,
+      35,
+      403,
+      640
+     ]
+    },
+    {
+     "picture": "image231.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.578,
+     "box": [
+      51,
+      87,
+      498,
+      634
+     ]
+    },
+    {
+     "picture": "image287.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.66,
+     "box": [
+      202,
+      15,
+      399,
+      616
+     ]
+    },
+    {
+     "picture": "image345.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.366,
+     "box": [
+      238,
+      61,
+      625,
+      637
+     ]
+    },
+    {
+     "picture": "image345.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.362,
+     "box": [
+      238,
+      61,
+      625,
+      637
+     ]
+    },
+    {
+     "picture": "image450.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      260,
+      278,
+      500,
+      492
+     ]
+    },
+    {
+     "picture": "image450.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.949,
+     "box": [
+      74,
+      245,
+      315,
+      482
+     ]
+    },
+    {
+     "picture": "image450.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.207,
+     "box": [
+      74,
+      245,
+      315,
+      482
+     ]
+    },
+    {
+     "picture": "image481.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.126,
+     "box": [
+      0,
+      273,
+      95,
+      586
+     ]
+    },
+    {
+     "picture": "image481.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.146,
+     "box": [
+      366,
+      253,
+      487,
+      588
+     ]
+    },
+    {
+     "picture": "image481.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.141,
+     "box": [
+      256,
+      256,
+      359,
+      568
+     ]
+    },
+    {
+     "picture": "image484.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.371,
+     "box": [
+      317,
+      43,
+      640,
+      640
+     ]
+    },
+    {
+     "picture": "image484.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.401,
+     "box": [
+      317,
+      43,
+      640,
+      640
+     ]
+    },
+    {
+     "picture": "image533.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      0,
+      170,
+      88,
+      479
+     ]
+    },
+    {
+     "picture": "image533.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      0,
+      170,
+      88,
+      479
+     ]
+    },
+    {
+     "picture": "image541.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.323,
+     "box": [
+      191,
+      96,
+      421,
+      631
+     ]
+    },
+    {
+     "picture": "image541.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.319,
+     "box": [
+      403,
+      125,
+      620,
+      640
+     ]
+    },
+    {
+     "picture": "image541.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.586,
+     "box": [
+      403,
+      125,
+      620,
+      640
+     ]
+    },
+    {
+     "picture": "image550.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.424,
+     "box": [
+      95,
+      1,
+      621,
+      640
+     ]
+    },
+    {
+     "picture": "image550.jpg",
+     "item": "goggles",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.788,
+     "box": [
+      95,
+      1,
+      621,
+      640
+     ]
+    },
+    {
+     "picture": "image6.jpeg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.177,
+     "box": [
+      275,
+      352,
+      387,
+      640
+     ]
+    },
+    {
+     "picture": "image633.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      227,
+      57,
+      423,
+      634
+     ]
+    },
+    {
+     "picture": "image696.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.61,
+     "box": [
+      267,
+      4,
+      436,
+      640
+     ]
+    },
+    {
+     "picture": "image70.jpeg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.365,
+     "box": [
+      281,
+      167,
+      565,
+      481
+     ]
+    },
+    {
+     "picture": "image700.jpeg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.271,
+     "box": [
+      3,
+      67,
+      638,
+      577
+     ]
+    },
+    {
+     "picture": "image796.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.641,
+     "box": [
+      0,
+      265,
+      72,
+      574
+     ]
+    },
+    {
+     "picture": "image796.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.238,
+     "box": [
+      0,
+      265,
+      72,
+      574
+     ]
+    },
+    {
+     "picture": "image796.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.399,
+     "box": [
+      112,
+      233,
+      220,
+      556
+     ]
+    },
+    {
+     "picture": "image796.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.637,
+     "box": [
+      225,
+      263,
+      324,
+      561
+     ]
+    },
+    {
+     "picture": "image796.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.895,
+     "box": [
+      449,
+      287,
+      531,
+      561
+     ]
+    }
+   ]
+  },
+  "construction-ppe, first labels": {
+   "pictures": 141,
+   "people": 236,
+   "old": {
+    "not labelled": {
+     "people": 33,
+     "alerts": 57
+    },
+    "helmet": {
+     "missing": {
+      "precision": 0.82,
+      "recall": 0.872,
+      "f1": 0.845,
+      "tp": 41,
+      "fp": 9,
+      "fn": 6,
+      "precision_95": [
+       0.692,
+       0.902
+      ],
+      "recall_95": [
+       0.748,
+       0.94
+      ]
+     },
+     "present": {
+      "precision": 0.98,
+      "recall": 0.871,
+      "f1": 0.922
+     },
+     "confusion": {
+      "present": {
+       "present": 148,
+       "missing": 5,
+       "uncertain": 0,
+       "not found": 17
+      },
+      "missing": {
+       "present": 1,
+       "missing": 41,
+       "uncertain": 1,
+       "not found": 4
+      },
+      "unseen": {
+       "present": 2,
+       "missing": 4,
+       "uncertain": 0,
+       "not found": 9
+      }
+     },
+     "uncertain_share": 0.004
+    },
+    "vest": {
+     "missing": {
+      "precision": 0.891,
+      "recall": 0.719,
+      "f1": 0.796,
+      "tp": 41,
+      "fp": 5,
+      "fn": 16,
+      "precision_95": [
+       0.77,
+       0.953
+      ],
+      "recall_95": [
+       0.592,
+       0.819
+      ]
+     },
+     "present": {
+      "precision": 0.962,
+      "recall": 0.862,
+      "f1": 0.909
+     },
+     "confusion": {
+      "present": {
+       "present": 150,
+       "missing": 3,
+       "uncertain": 0,
+       "not found": 21
+      },
+      "missing": {
+       "present": 6,
+       "missing": 41,
+       "uncertain": 0,
+       "not found": 10
+      },
+      "unseen": {
+       "present": 0,
+       "missing": 2,
+       "uncertain": 0,
+       "not found": 2
+      }
+     },
+     "uncertain_share": 0.0
+    },
+    "gloves": {
+     "missing": {
+      "precision": 0.364,
+      "recall": 0.818,
+      "f1": 0.503,
+      "tp": 36,
+      "fp": 63,
+      "fn": 8,
+      "precision_95": [
+       0.276,
+       0.462
+      ],
+      "recall_95": [
+       0.68,
+       0.905
+      ]
+     },
+     "present": {
+      "precision": 0.845,
+      "recall": 0.816,
+      "f1": 0.83
+     },
+     "confusion": {
+      "present": {
+       "present": 71,
+       "missing": 11,
+       "uncertain": 3,
+       "not found": 2
+      },
+      "missing": {
+       "present": 1,
+       "missing": 36,
+       "uncertain": 2,
+       "not found": 5
+      },
+      "unseen": {
+       "present": 12,
+       "missing": 52,
+       "uncertain": 14,
+       "not found": 23
+      }
+     },
+     "uncertain_share": 0.082
+    },
+    "goggles": {
+     "missing": {
+      "precision": 0.351,
+      "recall": 0.912,
+      "f1": 0.507,
+      "tp": 52,
+      "fp": 96,
+      "fn": 5,
+      "precision_95": [
+       0.279,
+       0.431
+      ],
+      "recall_95": [
+       0.811,
+       0.962
+      ]
+     },
+     "present": {
+      "precision": 0.87,
+      "recall": 0.769,
+      "f1": 0.816
+     },
+     "confusion": {
+      "present": {
+       "present": 40,
+       "missing": 10,
+       "uncertain": 2,
+       "not found": 0
+      },
+      "missing": {
+       "present": 0,
+       "missing": 52,
+       "uncertain": 1,
+       "not found": 4
+      },
+      "unseen": {
+       "present": 6,
+       "missing": 86,
+       "uncertain": 5,
+       "not found": 26
+      }
+     },
+     "uncertain_share": 0.034
+    }
+   },
+   "new": {
+    "not labelled": {
+     "people": 31,
+     "alerts": 10
+    },
+    "helmet": {
+     "missing": {
+      "precision": 0.902,
+      "recall": 0.787,
+      "f1": 0.841,
+      "tp": 37,
+      "fp": 4,
+      "fn": 10,
+      "precision_95": [
+       0.775,
+       0.961
+      ],
+      "recall_95": [
+       0.651,
+       0.88
+      ]
+     },
+     "present": {
+      "precision": 0.993,
+      "recall": 0.841,
+      "f1": 0.911
+     },
+     "confusion": {
+      "present": {
+       "present": 143,
+       "missing": 3,
+       "uncertain": 6,
+       "not found": 18
+      },
+      "missing": {
+       "present": 0,
+       "missing": 37,
+       "uncertain": 6,
+       "not found": 4
+      },
+      "unseen": {
+       "present": 1,
+       "missing": 1,
+       "uncertain": 4,
+       "not found": 9
+      }
+     },
+     "uncertain_share": 0.069
+    },
+    "vest": {
+     "missing": {
+      "precision": 0.86,
+      "recall": 0.754,
+      "f1": 0.804,
+      "tp": 43,
+      "fp": 7,
+      "fn": 14,
+      "precision_95": [
+       0.738,
+       0.93
+      ],
+      "recall_95": [
+       0.629,
+       0.848
+      ]
+     },
+     "present": {
+      "precision": 1.0,
+      "recall": 0.793,
+      "f1": 0.885
+     },
+     "confusion": {
+      "present": {
+       "present": 138,
+       "missing": 7,
+       "uncertain": 7,
+       "not found": 22
+      },
+      "missing": {
+       "present": 0,
+       "missing": 43,
+       "uncertain": 4,
+       "not found": 10
+      },
+      "unseen": {
+       "present": 0,
+       "missing": 0,
+       "uncertain": 2,
+       "not found": 2
+      }
+     },
+     "uncertain_share": 0.055
+    },
+    "gloves": {
+     "missing": {
+      "precision": 0.862,
+      "recall": 0.568,
+      "f1": 0.685,
+      "tp": 25,
+      "fp": 4,
+      "fn": 19,
+      "precision_95": [
+       0.694,
+       0.945
+      ],
+      "recall_95": [
+       0.422,
+       0.703
+      ]
+     },
+     "present": {
+      "precision": 0.87,
+      "recall": 0.77,
+      "f1": 0.817
+     },
+     "confusion": {
+      "present": {
+       "present": 67,
+       "missing": 1,
+       "uncertain": 17,
+       "not found": 2
+      },
+      "missing": {
+       "present": 0,
+       "missing": 25,
+       "uncertain": 14,
+       "not found": 5
+      },
+      "unseen": {
+       "present": 10,
+       "missing": 3,
+       "uncertain": 64,
+       "not found": 24
+      }
+     },
+     "uncertain_share": 0.409
+    },
+    "goggles": {
+     "missing": {
+      "precision": 0.764,
+      "recall": 0.737,
+      "f1": 0.75,
+      "tp": 42,
+      "fp": 13,
+      "fn": 15,
+      "precision_95": [
+       0.637,
+       0.856
+      ],
+      "recall_95": [
+       0.61,
+       0.834
+      ]
+     },
+     "present": {
+      "precision": 0.857,
+      "recall": 0.808,
+      "f1": 0.832
+     },
+     "confusion": {
+      "present": {
+       "present": 42,
+       "missing": 5,
+       "uncertain": 5,
+       "not found": 0
+      },
+      "missing": {
+       "present": 0,
+       "missing": 42,
+       "uncertain": 11,
+       "not found": 4
+      },
+      "unseen": {
+       "present": 7,
+       "missing": 8,
+       "uncertain": 81,
+       "not found": 27
+      }
+     },
+     "uncertain_share": 0.418
+    }
+   },
+   "errors": [
+    {
+     "picture": "image1.jpeg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.251,
+     "box": [
+      320,
+      195,
+      637,
+      531
+     ]
+    },
+    {
+     "picture": "image10.jpeg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.028,
+     "box": [
+      280,
+      248,
+      353,
+      445
+     ]
+    },
+    {
+     "picture": "image10.jpeg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.103,
+     "box": [
+      338,
+      244,
+      410,
+      404
+     ]
+    },
+    {
+     "picture": "image10.jpeg",
+     "item": "helmet",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.903,
+     "box": [
+      152,
+      234,
+      252,
+      565
+     ]
+    },
+    {
+     "picture": "image10.jpeg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.846,
+     "box": [
+      152,
+      234,
+      252,
+      565
+     ]
+    },
+    {
+     "picture": "image110.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.885,
+     "box": [
+      151,
+      287,
+      244,
+      421
+     ]
+    },
+    {
+     "picture": "image110.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.984,
+     "box": [
+      292,
+      208,
+      359,
+      431
+     ]
+    },
+    {
+     "picture": "image1120.jpg",
+     "item": "gloves",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.855,
+     "box": [
+      117,
+      36,
+      777,
+      995
+     ]
+    },
+    {
+     "picture": "image1125.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      405,
+      225,
+      567,
+      637
+     ]
+    },
+    {
+     "picture": "image1125.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      678,
+      168,
+      901,
+      626
+     ]
+    },
+    {
+     "picture": "image1125.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      549,
+      243,
+      739,
+      645
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      444,
+      400,
+      479,
+      460
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      781,
+      393,
+      818,
+      458
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      672,
+      388,
+      725,
+      455
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.567,
+     "box": [
+      844,
+      366,
+      1024,
+      562
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.642,
+     "box": [
+      428,
+      215,
+      681,
+      535
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.527,
+     "box": [
+      428,
+      215,
+      681,
+      535
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.573,
+     "box": [
+      258,
+      203,
+      449,
+      541
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.249,
+     "box": [
+      258,
+      203,
+      449,
+      541
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      198,
+      400,
+      293,
+      506
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      198,
+      400,
+      293,
+      506
+     ]
+    },
+    {
+     "picture": "image1145.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.517,
+     "box": [
+      15,
+      338,
+      193,
+      572
+     ]
+    },
+    {
+     "picture": "image1205.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.405,
+     "box": [
+      118,
+      155,
+      536,
+      411
+     ]
+    },
+    {
+     "picture": "image1205.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.948,
+     "box": [
+      479,
+      187,
+      660,
+      396
+     ]
+    },
+    {
+     "picture": "image1205.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.724,
+     "box": [
+      479,
+      187,
+      660,
+      396
+     ]
+    },
+    {
+     "picture": "image1205.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.902,
+     "box": [
+      479,
+      187,
+      660,
+      396
+     ]
+    },
+    {
+     "picture": "image1205.jpg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.916,
+     "box": [
+      565,
+      170,
+      836,
+      423
+     ]
+    },
+    {
+     "picture": "image122.jpeg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.429,
+     "box": [
+      137,
+      129,
+      468,
+      632
+     ]
+    },
+    {
+     "picture": "image122.jpeg",
+     "item": "goggles",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.85,
+     "box": [
+      137,
+      129,
+      468,
+      632
+     ]
+    },
+    {
+     "picture": "image1239.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.713,
+     "box": [
+      155,
+      143,
+      308,
+      311
+     ]
+    },
+    {
+     "picture": "image1239.jpg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.877,
+     "box": [
+      155,
+      143,
+      308,
+      311
+     ]
+    },
+    {
+     "picture": "image1239.jpg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.891,
+     "box": [
+      488,
+      205,
+      753,
+      469
+     ]
+    },
+    {
+     "picture": "image1239.jpg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.924,
+     "box": [
+      696,
+      130,
+      849,
+      377
+     ]
+    },
+    {
+     "picture": "image1256.jpg",
+     "item": "goggles",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.966,
+     "box": [
+      299,
+      75,
+      490,
+      1011
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      762,
+      144,
+      951,
+      594
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      762,
+      144,
+      951,
+      594
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      762,
+      144,
+      951,
+      594
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      762,
+      144,
+      951,
+      594
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.652,
+     "box": [
+      654,
+      150,
+      900,
+      693
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      466,
+      129,
+      809,
+      762
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      466,
+      129,
+      809,
+      762
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      466,
+      129,
+      809,
+      762
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.967,
+     "box": [
+      248,
+      125,
+      583,
+      785
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.997,
+     "box": [
+      248,
+      125,
+      583,
+      785
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.746,
+     "box": [
+      248,
+      125,
+      583,
+      785
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.376,
+     "box": [
+      62,
+      96,
+      439,
+      900
+     ]
+    },
+    {
+     "picture": "image1264.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.636,
+     "box": [
+      62,
+      96,
+      439,
+      900
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "goggles",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.965,
+     "box": [
+      337,
+      1,
+      768,
+      1009
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.893,
+     "box": [
+      328,
+      789,
+      542,
+      1022
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.421,
+     "box": [
+      328,
+      789,
+      542,
+      1022
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      249,
+      227,
+      364,
+      543
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      249,
+      227,
+      364,
+      543
+     ]
+    },
+    {
+     "picture": "image1270.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      249,
+      227,
+      364,
+      543
+     ]
+    },
+    {
+     "picture": "image1344.jpg",
+     "item": "gloves",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.951,
+     "box": [
+      126,
+      13,
+      607,
+      1019
+     ]
+    },
+    {
+     "picture": "image1354.jpg",
+     "item": "helmet",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.947,
+     "box": [
+      616,
+      147,
+      1021,
+      577
+     ]
+    },
+    {
+     "picture": "image1354.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.998,
+     "box": [
+      616,
+      147,
+      1021,
+      577
+     ]
+    },
+    {
+     "picture": "image1354.jpg",
+     "item": "helmet",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.947,
+     "box": [
+      424,
+      150,
+      618,
+      570
+     ]
+    },
+    {
+     "picture": "image1354.jpg",
+     "item": "gloves",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.823,
+     "box": [
+      424,
+      150,
+      618,
+      570
+     ]
+    },
+    {
+     "picture": "image1354.jpg",
+     "item": "helmet",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.954,
+     "box": [
+      58,
+      107,
+      414,
+      566
+     ]
+    },
+    {
+     "picture": "image1354.jpg",
+     "item": "gloves",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.86,
+     "box": [
+      58,
+      107,
+      414,
+      566
+     ]
+    },
+    {
+     "picture": "image140.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.717,
+     "box": [
+      227,
+      244,
+      313,
+      402
+     ]
+    },
+    {
+     "picture": "image149.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.955,
+     "box": [
+      184,
+      229,
+      292,
+      578
+     ]
+    },
+    {
+     "picture": "image149.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.995,
+     "box": [
+      93,
+      215,
+      180,
+      416
+     ]
+    },
+    {
+     "picture": "image150.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.211,
+     "box": [
+      379,
+      204,
+      551,
+      531
+     ]
+    },
+    {
+     "picture": "image161.jpg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.958,
+     "box": [
+      81,
+      4,
+      625,
+      606
+     ]
+    },
+    {
+     "picture": "image168.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      131,
+      4,
+      546,
+      611
+     ]
+    },
+    {
+     "picture": "image168.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      131,
+      4,
+      546,
+      611
+     ]
+    },
+    {
+     "picture": "image180.jpg",
+     "item": "goggles",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.835,
+     "box": [
+      81,
+      12,
+      579,
+      636
+     ]
+    },
+    {
+     "picture": "image180.jpg",
+     "item": "goggles",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.835,
+     "box": [
+      72,
+      0,
+      581,
+      640
+     ]
+    },
+    {
+     "picture": "image231.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.578,
+     "box": [
+      51,
+      87,
+      498,
+      634
+     ]
+    },
+    {
+     "picture": "image450.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      260,
+      278,
+      500,
+      492
+     ]
+    },
+    {
+     "picture": "image450.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.949,
+     "box": [
+      74,
+      245,
+      315,
+      482
+     ]
+    },
+    {
+     "picture": "image460.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.521,
+     "box": [
+      171,
+      50,
+      479,
+      639
+     ]
+    },
+    {
+     "picture": "image541.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.319,
+     "box": [
+      403,
+      125,
+      620,
+      640
+     ]
+    },
+    {
+     "picture": "image541.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.586,
+     "box": [
+      403,
+      125,
+      620,
+      640
+     ]
+    },
+    {
+     "picture": "image550.jpg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.788,
+     "box": [
+      95,
+      1,
+      621,
+      640
+     ]
+    },
+    {
+     "picture": "image6.jpeg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.684,
+     "box": [
+      275,
+      352,
+      387,
+      640
+     ]
+    },
+    {
+     "picture": "image616.jpg",
+     "item": "goggles",
+     "truth": "unseen",
+     "said": "missing",
+     "score": 0.765,
+     "box": [
+      68,
+      221,
+      205,
+      640
+     ]
+    },
+    {
+     "picture": "image633.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      227,
+      57,
+      423,
+      634
+     ]
+    },
+    {
+     "picture": "image633.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      227,
+      57,
+      423,
+      634
+     ]
+    },
+    {
+     "picture": "image696.jpg",
+     "item": "gloves",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.61,
+     "box": [
+      267,
+      4,
+      436,
+      640
+     ]
+    },
+    {
+     "picture": "image708.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.616,
+     "box": [
+      177,
+      124,
+      357,
+      633
+     ]
+    },
+    {
+     "picture": "image772.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.271,
+     "box": [
+      224,
+      113,
+      469,
+      599
+     ]
+    },
+    {
+     "picture": "image796.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.641,
+     "box": [
+      0,
+      265,
+      72,
+      574
+     ]
+    },
+    {
+     "picture": "image796.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.982,
+     "box": [
+      523,
+      261,
+      586,
+      496
+     ]
+    },
+    {
+     "picture": "image796.jpg",
+     "item": "goggles",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.286,
+     "box": [
+      523,
+      261,
+      586,
+      496
+     ]
+    }
+   ]
+  },
+  "vg-eval": {
+   "pictures": 98,
+   "people": 227,
+   "old": {
+    "not labelled": {
+     "people": 40,
+     "alerts": 13
+    },
+    "helmet": {
+     "missing": {
+      "precision": 0.909,
+      "recall": 0.909,
+      "f1": 0.909,
+      "tp": 30,
+      "fp": 3,
+      "fn": 3,
+      "precision_95": [
+       0.764,
+       0.969
+      ],
+      "recall_95": [
+       0.764,
+       0.969
+      ]
+     },
+     "present": {
+      "precision": 1.0,
+      "recall": 0.88,
+      "f1": 0.936
+     },
+     "confusion": {
+      "present": {
+       "present": 154,
+       "missing": 3,
+       "uncertain": 2,
+       "not found": 16
+      },
+      "missing": {
+       "present": 0,
+       "missing": 30,
+       "uncertain": 1,
+       "not found": 2
+      },
+      "unseen": {
+       "present": 0,
+       "missing": 0,
+       "uncertain": 0,
+       "not found": 0
+      }
+     },
+     "uncertain_share": 0.014
+    },
+    "vest": {
+     "missing": {
+      "precision": 0.96,
+      "recall": 0.667,
+      "f1": 0.787,
+      "tp": 48,
+      "fp": 2,
+      "fn": 24,
+      "precision_95": [
+       0.865,
+       0.989
+      ],
+      "recall_95": [
+       0.552,
+       0.765
+      ]
+     },
+     "present": {
+      "precision": 0.837,
+      "recall": 0.953,
+      "f1": 0.891
+     },
+     "confusion": {
+      "present": {
+       "present": 82,
+       "missing": 2,
+       "uncertain": 1,
+       "not found": 1
+      },
+      "missing": {
+       "present": 16,
+       "missing": 48,
+       "uncertain": 1,
+       "not found": 7
+      },
+      "unseen": {
+       "present": 0,
+       "missing": 0,
+       "uncertain": 0,
+       "not found": 0
+      }
+     },
+     "uncertain_share": 0.013
+    }
+   },
+   "new": {
+    "not labelled": {
+     "people": 35,
+     "alerts": 20
+    },
+    "helmet": {
+     "missing": {
+      "precision": 1.0,
+      "recall": 0.879,
+      "f1": 0.935,
+      "tp": 29,
+      "fp": 0,
+      "fn": 4,
+      "precision_95": [
+       0.883,
+       1.0
+      ],
+      "recall_95": [
+       0.727,
+       0.952
+      ]
+     },
+     "present": {
+      "precision": 1.0,
+      "recall": 0.806,
+      "f1": 0.892
+     },
+     "confusion": {
+      "present": {
+       "present": 141,
+       "missing": 0,
+       "uncertain": 18,
+       "not found": 16
+      },
+      "missing": {
+       "present": 0,
+       "missing": 29,
+       "uncertain": 2,
+       "not found": 2
+      },
+      "unseen": {
+       "present": 0,
+       "missing": 0,
+       "uncertain": 0,
+       "not found": 0
+      }
+     },
+     "uncertain_share": 0.096
+    },
+    "vest": {
+     "missing": {
+      "precision": 0.885,
+      "recall": 0.75,
+      "f1": 0.812,
+      "tp": 54,
+      "fp": 7,
+      "fn": 18,
+      "precision_95": [
+       0.782,
+       0.943
+      ],
+      "recall_95": [
+       0.639,
+       0.836
+      ]
+     },
+     "present": {
+      "precision": 0.915,
+      "recall": 0.872,
+      "f1": 0.893
+     },
+     "confusion": {
+      "present": {
+       "present": 75,
+       "missing": 7,
+       "uncertain": 3,
+       "not found": 1
+      },
+      "missing": {
+       "present": 7,
+       "missing": 54,
+       "uncertain": 4,
+       "not found": 7
+      },
+      "unseen": {
+       "present": 0,
+       "missing": 0,
+       "uncertain": 0,
+       "not found": 0
+      }
+     },
+     "uncertain_share": 0.044
+    }
+   },
+   "errors": [
+    {
+     "picture": "ppe_0105_jpg_rf_bc428f191054fada6aa11d113b8fa011.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 1.0,
+     "box": [
+      497,
+      381,
+      549,
+      522
+     ]
+    },
+    {
+     "picture": "ppe_0105_jpg_rf_bc428f191054fada6aa11d113b8fa011.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      445,
+      396,
+      471,
+      508
+     ]
+    },
+    {
+     "picture": "ppe_0105_jpg_rf_bc428f191054fada6aa11d113b8fa011.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      422,
+      395,
+      441,
+      500
+     ]
+    },
+    {
+     "picture": "ppe_0105_jpg_rf_bc428f191054fada6aa11d113b8fa011.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      422,
+      395,
+      441,
+      500
+     ]
+    },
+    {
+     "picture": "ppe_0124_jpg_rf_ad53c10eba172626352be0396e606511.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      374,
+      169,
+      548,
+      533
+     ]
+    },
+    {
+     "picture": "ppe_0395_jpg_rf_48ef38f8d6896b1d43f61144ff7413e1.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.863,
+     "box": [
+      294,
+      192,
+      450,
+      407
+     ]
+    },
+    {
+     "picture": "ppe_0395_jpg_rf_48ef38f8d6896b1d43f61144ff7413e1.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.993,
+     "box": [
+      449,
+      186,
+      632,
+      452
+     ]
+    },
+    {
+     "picture": "ppe_0480_jpg_rf_28b59eb4d53f459facca3e1320716324.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.969,
+     "box": [
+      81,
+      107,
+      313,
+      533
+     ]
+    },
+    {
+     "picture": "ppe_0582_jpg_rf_29913529118838eb2dd2956ebe48b5a7.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      180,
+      256,
+      238,
+      426
+     ]
+    },
+    {
+     "picture": "ppe_0582_jpg_rf_29913529118838eb2dd2956ebe48b5a7.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      44,
+      230,
+      99,
+      454
+     ]
+    },
+    {
+     "picture": "ppe_0720_jpg_rf_b85154db454c779a207e8626f34d8fe8.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.838,
+     "box": [
+      361,
+      239,
+      426,
+      471
+     ]
+    },
+    {
+     "picture": "ppe_0720_jpg_rf_b85154db454c779a207e8626f34d8fe8.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.89,
+     "box": [
+      54,
+      253,
+      106,
+      471
+     ]
+    },
+    {
+     "picture": "ppe_0735_jpg_rf_b9b8fe4e34b5739a31566825be1ac6d8.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.988,
+     "box": [
+      38,
+      215,
+      210,
+      576
+     ]
+    },
+    {
+     "picture": "ppe_0761_jpg_rf_a7b02c1028d8a1fa9bd6e598edb2a400.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.404,
+     "box": [
+      182,
+      299,
+      234,
+      414
+     ]
+    },
+    {
+     "picture": "ppe_0761_jpg_rf_a7b02c1028d8a1fa9bd6e598edb2a400.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.828,
+     "box": [
+      182,
+      299,
+      234,
+      414
+     ]
+    },
+    {
+     "picture": "ppe_0790_jpg_rf_674a5c3220b1ef784306b44cd199363f.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      316,
+      199,
+      566,
+      548
+     ]
+    },
+    {
+     "picture": "ppe_0828_jpg_rf_03a9e4ef15ac48c05f2ced6d89d3a045.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.132,
+     "box": [
+      294,
+      114,
+      390,
+      398
+     ]
+    },
+    {
+     "picture": "ppe_0828_jpg_rf_03a9e4ef15ac48c05f2ced6d89d3a045.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.974,
+     "box": [
+      294,
+      114,
+      390,
+      398
+     ]
+    },
+    {
+     "picture": "ppe_0879_jpg_rf_8e13b13c3ab1fdfd7b75aad1e8f6a7a0.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.735,
+     "box": [
+      423,
+      210,
+      533,
+      500
+     ]
+    },
+    {
+     "picture": "ppe_0879_jpg_rf_8e13b13c3ab1fdfd7b75aad1e8f6a7a0.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.494,
+     "box": [
+      353,
+      236,
+      440,
+      500
+     ]
+    },
+    {
+     "picture": "ppe_0959_jpg_rf_3c4aa2c25df1028495b522be47dbd599.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.641,
+     "box": [
+      436,
+      228,
+      526,
+      560
+     ]
+    },
+    {
+     "picture": "ppe_0959_jpg_rf_3c4aa2c25df1028495b522be47dbd599.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.762,
+     "box": [
+      175,
+      246,
+      264,
+      559
+     ]
+    },
+    {
+     "picture": "ppe_1021_jpg_rf_e3325f356cdc910fd5226f7e9a966663.jpg",
+     "item": "vest",
+     "truth": "present",
+     "said": "missing",
+     "score": 0.727,
+     "box": [
+      77,
+      142,
+      335,
+      556
+     ]
+    },
+    {
+     "picture": "ppe_1245_jpg_rf_534fab34d0c1f72f414e27de1e666338.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.871,
+     "box": [
+      2,
+      377,
+      94,
+      481
+     ]
+    },
+    {
+     "picture": "ppe_1285_jpg_rf_eba1f41eeda155d690f9f6499b467c75.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.984,
+     "box": [
+      330,
+      279,
+      352,
+      337
+     ]
+    },
+    {
+     "picture": "ppe_1285_jpg_rf_eba1f41eeda155d690f9f6499b467c75.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "present",
+     "score": 0.766,
+     "box": [
+      391,
+      280,
+      418,
+      344
+     ]
+    },
+    {
+     "picture": "ppe_1285_jpg_rf_eba1f41eeda155d690f9f6499b467c75.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "uncertain",
+     "score": 0.971,
+     "box": [
+      364,
+      312,
+      388,
+      380
+     ]
+    },
+    {
+     "picture": "ppe_1305_jpg_rf_b764045896ef7db5f6519745b1cf3816.jpg",
+     "item": "vest",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      166,
+      238,
+      200,
+      303
+     ]
+    },
+    {
+     "picture": "standing_8_11_23-22-_jpg_rf_5c673c404aebd7dcf6bd2fbfb3a1a228.jpg",
+     "item": "helmet",
+     "truth": "missing",
+     "said": "not found",
+     "score": null,
+     "box": [
+      240,
+      58,
+      435,
+      602
+     ]
+    }
+   ]
+  }
+ },
+ "conditions": {
+  "night (dark + sensor noise)": {
+   "old": {
+    "helmet": {
+     "precision": 0.261,
+     "recall": 0.766,
+     "f1": 0.389,
+     "tp": 36,
+     "fp": 102,
+     "fn": 11
+    },
+    "vest": {
+     "precision": 0.5,
+     "recall": 0.667,
+     "f1": 0.571,
+     "tp": 42,
+     "fp": 42,
+     "fn": 21
+    },
+    "gloves": {
+     "precision": 0.463,
+     "recall": 0.603,
+     "f1": 0.524,
+     "tp": 38,
+     "fp": 44,
+     "fn": 25
+    },
+    "goggles": {
+     "precision": 0.301,
+     "recall": 0.756,
+     "f1": 0.431,
+     "tp": 31,
+     "fp": 72,
+     "fn": 10
+    }
+   },
+   "new": {
+    "helmet": {
+     "precision": 0.714,
+     "recall": 0.638,
+     "f1": 0.674,
+     "tp": 30,
+     "fp": 12,
+     "fn": 17
+    },
+    "vest": {
+     "precision": 0.824,
+     "recall": 0.667,
+     "f1": 0.737,
+     "tp": 42,
+     "fp": 9,
+     "fn": 21
+    },
+    "gloves": {
+     "precision": 0.917,
+     "recall": 0.349,
+     "f1": 0.506,
+     "tp": 22,
+     "fp": 2,
+     "fn": 41
+    },
+    "goggles": {
+     "precision": 0.828,
+     "recall": 0.585,
+     "f1": 0.686,
+     "tp": 24,
+     "fp": 5,
+     "fn": 17
+    }
+   }
+  },
+  "dust / haze": {
+   "old": {
+    "helmet": {
+     "precision": 0.854,
+     "recall": 0.872,
+     "f1": 0.863,
+     "tp": 41,
+     "fp": 7,
+     "fn": 6
+    },
+    "vest": {
+     "precision": 1.0,
+     "recall": 0.698,
+     "f1": 0.822,
+     "tp": 44,
+     "fp": 0,
+     "fn": 19
+    },
+    "gloves": {
+     "precision": 0.658,
+     "recall": 0.762,
+     "f1": 0.706,
+     "tp": 48,
+     "fp": 25,
+     "fn": 15
+    },
+    "goggles": {
+     "precision": 0.406,
+     "recall": 0.951,
+     "f1": 0.569,
+     "tp": 39,
+     "fp": 57,
+     "fn": 2
+    }
+   },
+   "new": {
+    "helmet": {
+     "precision": 0.944,
+     "recall": 0.723,
+     "f1": 0.819,
+     "tp": 34,
+     "fp": 2,
+     "fn": 13
+    },
+    "vest": {
+     "precision": 0.959,
+     "recall": 0.746,
+     "f1": 0.839,
+     "tp": 47,
+     "fp": 2,
+     "fn": 16
+    },
+    "gloves": {
+     "precision": 0.931,
+     "recall": 0.429,
+     "f1": 0.587,
+     "tp": 27,
+     "fp": 2,
+     "fn": 36
+    },
+    "goggles": {
+     "precision": 0.811,
+     "recall": 0.732,
+     "f1": 0.769,
+     "tp": 30,
+     "fp": 7,
+     "fn": 11
+    }
+   }
+  },
+  "rain": {
+   "old": {
+    "helmet": {
+     "precision": 0.78,
+     "recall": 0.83,
+     "f1": 0.804,
+     "tp": 39,
+     "fp": 11,
+     "fn": 8
+    },
+    "vest": {
+     "precision": 0.976,
+     "recall": 0.635,
+     "f1": 0.769,
+     "tp": 40,
+     "fp": 1,
+     "fn": 23
+    },
+    "gloves": {
+     "precision": 0.531,
+     "recall": 0.683,
+     "f1": 0.597,
+     "tp": 43,
+     "fp": 38,
+     "fn": 20
+    },
+    "goggles": {
+     "precision": 0.384,
+     "recall": 0.805,
+     "f1": 0.52,
+     "tp": 33,
+     "fp": 53,
+     "fn": 8
+    }
+   },
+   "new": {
+    "helmet": {
+     "precision": 0.935,
+     "recall": 0.617,
+     "f1": 0.744,
+     "tp": 29,
+     "fp": 2,
+     "fn": 18
+    },
+    "vest": {
+     "precision": 1.0,
+     "recall": 0.619,
+     "f1": 0.765,
+     "tp": 39,
+     "fp": 0,
+     "fn": 24
+    },
+    "gloves": {
+     "precision": 0.88,
+     "recall": 0.349,
+     "f1": 0.5,
+     "tp": 22,
+     "fp": 3,
+     "fn": 41
+    },
+    "goggles": {
+     "precision": 0.833,
+     "recall": 0.61,
+     "f1": 0.704,
+     "tp": 25,
+     "fp": 5,
+     "fn": 16
+    }
+   }
+  },
+  "motion blur": {
+   "old": {
+    "helmet": {
+     "precision": 0.731,
+     "recall": 0.809,
+     "f1": 0.768,
+     "tp": 38,
+     "fp": 14,
+     "fn": 9
+    },
+    "vest": {
+     "precision": 0.976,
+     "recall": 0.635,
+     "f1": 0.769,
+     "tp": 40,
+     "fp": 1,
+     "fn": 23
+    },
+    "gloves": {
+     "precision": 0.58,
+     "recall": 0.746,
+     "f1": 0.653,
+     "tp": 47,
+     "fp": 34,
+     "fn": 16
+    },
+    "goggles": {
+     "precision": 0.476,
+     "recall": 0.951,
+     "f1": 0.634,
+     "tp": 39,
+     "fp": 43,
+     "fn": 2
+    }
+   },
+   "new": {
+    "helmet": {
+     "precision": 0.943,
+     "recall": 0.702,
+     "f1": 0.805,
+     "tp": 33,
+     "fp": 2,
+     "fn": 14
+    },
+    "vest": {
+     "precision": 1.0,
+     "recall": 0.667,
+     "f1": 0.8,
+     "tp": 42,
+     "fp": 0,
+     "fn": 21
+    },
+    "gloves": {
+     "precision": 0.96,
+     "recall": 0.381,
+     "f1": 0.545,
+     "tp": 24,
+     "fp": 1,
+     "fn": 39
+    },
+    "goggles": {
+     "precision": 0.806,
+     "recall": 0.707,
+     "f1": 0.753,
+     "tp": 29,
+     "fp": 7,
+     "fn": 12
+    }
+   }
+  },
+  "low-resolution CCTV (240p, JPEG 35)": {
+   "old": {
+    "helmet": {
+     "precision": 0.708,
+     "recall": 0.723,
+     "f1": 0.716,
+     "tp": 34,
+     "fp": 14,
+     "fn": 13
+    },
+    "vest": {
+     "precision": 0.914,
+     "recall": 0.508,
+     "f1": 0.653,
+     "tp": 32,
+     "fp": 3,
+     "fn": 31
+    },
+    "gloves": {
+     "precision": 0.512,
+     "recall": 0.667,
+     "f1": 0.579,
+     "tp": 42,
+     "fp": 40,
+     "fn": 21
+    },
+    "goggles": {
+     "precision": 0.446,
+     "recall": 0.902,
+     "f1": 0.597,
+     "tp": 37,
+     "fp": 46,
+     "fn": 4
+    }
+   },
+   "new": {
+    "helmet": {
+     "precision": 1.0,
+     "recall": 0.532,
+     "f1": 0.694,
+     "tp": 25,
+     "fp": 0,
+     "fn": 22
+    },
+    "vest": {
+     "precision": 1.0,
+     "recall": 0.429,
+     "f1": 0.6,
+     "tp": 27,
+     "fp": 0,
+     "fn": 36
+    },
+    "gloves": {
+     "precision": 0.875,
+     "recall": 0.222,
+     "f1": 0.354,
+     "tp": 14,
+     "fp": 2,
+     "fn": 49
+    },
+    "goggles": {
+     "precision": 0.889,
+     "recall": 0.585,
+     "f1": 0.706,
+     "tp": 24,
+     "fp": 3,
+     "fn": 17
+    }
+   }
+  },
+  "over-exposed": {
+   "old": {
+    "helmet": {
+     "precision": 0.759,
+     "recall": 0.872,
+     "f1": 0.812,
+     "tp": 41,
+     "fp": 13,
+     "fn": 6
+    },
+    "vest": {
+     "precision": 0.811,
+     "recall": 0.683,
+     "f1": 0.741,
+     "tp": 43,
+     "fp": 10,
+     "fn": 20
+    },
+    "gloves": {
+     "precision": 0.577,
+     "recall": 0.714,
+     "f1": 0.638,
+     "tp": 45,
+     "fp": 33,
+     "fn": 18
+    },
+    "goggles": {
+     "precision": 0.426,
+     "recall": 0.976,
+     "f1": 0.593,
+     "tp": 40,
+     "fp": 54,
+     "fn": 1
+    }
+   },
+   "new": {
+    "helmet": {
+     "precision": 0.943,
+     "recall": 0.702,
+     "f1": 0.805,
+     "tp": 33,
+     "fp": 2,
+     "fn": 14
+    },
+    "vest": {
+     "precision": 0.86,
+     "recall": 0.683,
+     "f1": 0.761,
+     "tp": 43,
+     "fp": 7,
+     "fn": 20
+    },
+    "gloves": {
+     "precision": 0.947,
+     "recall": 0.286,
+     "f1": 0.439,
+     "tp": 18,
+     "fp": 1,
+     "fn": 45
+    },
+    "goggles": {
+     "precision": 0.853,
+     "recall": 0.707,
+     "f1": 0.773,
+     "tp": 29,
+     "fp": 5,
+     "fn": 12
+    }
+   }
+  }
+ },
+ "latency_ms_cpu": {
+  "0 people": 67.5,
+  "1 people": 102.6,
+  "4 people": 119.3,
+  "8 people": 171.7
+ }
+}

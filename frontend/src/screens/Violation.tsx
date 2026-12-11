@@ -28,7 +28,7 @@ export default function ViolationScreen({ id }: { id: number }) {
 
   const facts: [string, React.ReactNode][] = [
     ['Project', v.project_name], ['Work zone', v.work_zone || 'Not specified'], ['Source', `${SOURCE[v.source]}${v.camera_name ? `: ${v.camera_name}` : ''}`],
-    ...(v.job_id ? [['File', <a href={href(`media/${v.job_id}`)} className="text-accent underline">{v.upload_name}</a>] as [string, React.ReactNode]] : []),
+    ...(v.job_id ? [['File', <a href={href(`monitoring/${v.source === 'video' ? 'videos' : 'photos'}/${v.job_id}`)} className="text-accent underline">{v.upload_name}</a>] as [string, React.ReactNode]] : []),
     ...(v.video_offset_s !== null ? [['Time in video', clock(v.video_offset_s)] as [string, React.ReactNode]] : []),
     ['First seen', dayTime(v.first_seen_at)], ...(dayTime(v.last_seen_at) !== dayTime(v.first_seen_at) && ['live', 'cctv'].includes(v.source) ? [['Last seen', dayTime(v.last_seen_at)] as [string, React.ReactNode]] : []),
     ...(v.reporter ? [['Reported by', v.reporter] as [string, React.ReactNode]] : []), ...(v.reviewer ? [['Reviewed by', `${v.reviewer}, ${dayTime(v.reviewed_at)}`] as [string, React.ReactNode]] : []), ...(v.verifier ? [['Verified by', `${v.verifier}, ${dayTime(v.closed_at)}`] as [string, React.ReactNode]] : []),

@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -134,6 +135,10 @@ if Settings.APP_ENV == "production" and len(os.getenv("SECRET_KEY", "")) < 24:
     raise RuntimeError(
         "SECRET_KEY must be set to a long random value in production (sign-ins and codes depend on it)."
     )
+
+# The example key stands in the public source code. Signed with it, anybody could write a valid sign-in.
+if Settings.APP_ENV == "production" and Settings.SECRET_KEY in "buildsmart-ai-local-secret-change-me":
+    logging.getLogger("safesite.config").critical("SECRET_KEY is the example from the public source code. Replace it with a long random value now: sign-ins can be forged.")
 
 settings = Settings()
 settings.check_accounts()

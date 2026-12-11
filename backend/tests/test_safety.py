@@ -111,6 +111,27 @@ def test_photo_upload(team, client):
     team["outsider"].get(f"/uploads/{job['id']}", 404)
 
 
+def test_everybody_gets_an_answer_for_every_item(team):
+    """What the photo and video pages show: each person, each item with its state, and an overall assessment."""
+    e, pid = team["site_engineer"], team["id"]
+    done = wait(e, e.post("/uploads", 202, files={"file": ("site3.jpg", SITE.with_name("site3.jpg").read_bytes())}, data={"project_id": pid})["id"])
+    people = done["result"]["workers"]
+    assert len(people) >= 3 and done["result"]["model_version"]
+    for w in people:
+        assert {"helmet", "vest", "gloves", "goggles"} <= set(w["ppe"]) and w["assessment"] in ("possible", "uncertain", "compliant"), "one photo never confirms"
+        for p in w["ppe"].values():
+            assert p["state"] in ("present", "missing", "uncertain") and (p["state"] != "uncertain" or p["reason"])
+            assert not (p["state"] == "missing" and p["score"] < .7), "nothing is called missing on a weak score"
+    assert not done["violations"], "all four wear a helmet and a vest"
+    photos, videos = e.get(f"/uploads?kind=image&project_id={pid}"), e.get(f"/uploads?kind=video&project_id={pid}")
+    assert job_ids(photos) >= {done["id"]} and done["id"] not in job_ids(videos)
+    assert all("workers" not in (u["result"] or {}) and "frames" not in (u["result"] or {}) for u in photos + videos), "lists stay small"
+
+
+def job_ids(rows):
+    return {u["id"] for u in rows}
+
+
 def make_video(path, frames):
     import cv2
     import numpy as np
@@ -124,14 +145,16 @@ def make_video(path, frames):
 def test_video_upload_does_not_duplicate(team, tmp_path):
     """Twelve seconds of the same still scene: each finding appears once, not once per frame."""
     e, pid = team["site_engineer"], team["id"]
-    im = Image.open(SITE).convert("RGB")
+    im = Image.open(SITE.with_name("site2.jpg")).convert("RGB")  # two people in a vest, one clearly without a helmet
     im.thumbnail((960, 960))
     im = im.crop((0, 0, im.width // 2 * 2, im.height // 2 * 2))
     make_video(tmp_path / "v.mp4", [im] * 120)
     job = wait(e, e.post("/uploads", 202, files={"file": ("v.mp4", (tmp_path / "v.mp4").read_bytes())}, data={"project_id": pid})["id"])
     assert job["status"] == "done", job["error"]
     assert job["result"]["frames_analysed"] >= 12
-    assert len(job["violations"]) <= job["result"]["people"] * 2
+    frames = job["result"]["frames"]
+    assert len(frames) >= 10 and frames[0][0] < frames[-1][0] and len(frames[0][1][0]) == 9, "the people of each moment, to show over the video"
+    assert 1 <= len(job["violations"]) <= job["result"]["people"]
     assert all(v["video_offset_s"] is not None and v["occurrences"] > 3 for v in job["violations"])
 
 

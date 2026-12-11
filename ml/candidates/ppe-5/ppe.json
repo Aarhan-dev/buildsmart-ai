@@ -1,0 +1,272 @@
+{
+ "version": "ppe-5",
+ "created": "2026-12-11",
+ "architecture": "YOLO11n detector + person checker",
+ "input_size": 640,
+ "classes": [
+  "helmet",
+  "gloves",
+  "vest",
+  "boots",
+  "goggles",
+  "none",
+  "Person",
+  "no_helmet",
+  "no_goggle",
+  "no_gloves",
+  "no_boots"
+ ],
+ "features": [
+  "bias",
+  "negative",
+  "positive",
+  "person",
+  "size",
+  "head_cut"
+ ],
+ "person_threshold": 0.35,
+ "min_brightness": 38,
+ "ppe": {
+  "helmet": {
+   "weights": [
+    -1.2976,
+    3.3121,
+    -6.7838,
+    0.4455,
+    1.6058,
+    -0.7306
+   ],
+   "alert": true,
+   "missing_threshold": 0.3,
+   "present_threshold": 0.18,
+   "min_person_px": 60,
+   "calibration": {
+    "workers": 198,
+    "missing": 44,
+    "cv_precision": 0.957,
+    "cv_recall": 1.0
+   }
+  },
+  "vest": {
+   "weights": [
+    -2.8843,
+    4.5778,
+    -5.2295,
+    0.4718,
+    1.427,
+    -1.2564
+   ],
+   "alert": true,
+   "missing_threshold": 0.3,
+   "present_threshold": 0.18,
+   "min_person_px": 60,
+   "calibration": {
+    "workers": 193,
+    "missing": 55,
+    "cv_precision": 0.915,
+    "cv_recall": 0.982
+   }
+  },
+  "gloves": {
+   "weights": [
+    -0.8114,
+    4.2015,
+    -5.3975,
+    -0.5718,
+    1.03,
+    -0.7577
+   ],
+   "alert": true,
+   "missing_threshold": 0.45,
+   "present_threshold": 0.1,
+   "min_person_px": 120,
+   "calibration": {
+    "workers": 107,
+    "missing": 32,
+    "cv_precision": 0.816,
+    "cv_recall": 0.969
+   }
+  },
+  "goggles": {
+   "weights": [
+    1.0727,
+    2.9991,
+    -5.6029,
+    -1.3081,
+    0.4198,
+    -1.4171
+   ],
+   "alert": true,
+   "missing_threshold": 0.37,
+   "present_threshold": 0.1,
+   "min_person_px": 120,
+   "calibration": {
+    "workers": 88,
+    "missing": 40,
+    "cv_precision": 0.83,
+    "cv_recall": 0.975
+   }
+  },
+  "boots": {
+   "weights": [
+    -4.8003,
+    0.4885,
+    -2.2046,
+    0.0591,
+    1.4489,
+    -0.8413
+   ],
+   "alert": false,
+   "missing_threshold": 0.95,
+   "present_threshold": 0.1,
+   "min_person_px": 120,
+   "calibration": {
+    "workers": 76,
+    "missing": 2,
+    "cv_precision": null,
+    "cv_recall": null
+   }
+  }
+ },
+ "person": {
+  "show": 0.35,
+  "judge": 0.5,
+  "overlap": 0.6,
+  "contain": 0.85
+ },
+ "checks": {
+  "helmet": {
+   "missing": [
+    1.079,
+    2.2775,
+    -0.2102,
+    -1.6664,
+    -4.8553,
+    1.0891
+   ],
+   "present": [
+    -3.3889,
+    -1.9418,
+    0.5011,
+    1.2272,
+    4.5637,
+    -1.0705
+   ],
+   "missing_threshold": 0.7,
+   "present_threshold": 0.84,
+   "min_person_px": 60,
+   "alert": true,
+   "calibration": {
+    "workers": 1487,
+    "missing": 198,
+    "present": 1287,
+    "unseen": 2,
+    "cv_precision": 0.958,
+    "cv_recall": 0.919,
+    "cv_present_precision": 0.997,
+    "cv_present_recall": 0.901,
+    "cv_uncertain": 0.09
+   }
+  },
+  "vest": {
+   "missing": [
+    5.7701,
+    3.6908,
+    0.0553,
+    0.56,
+    -2.2048,
+    -0.3221
+   ],
+   "present": [
+    -5.5047,
+    -3.592,
+    -0.0538,
+    -0.545,
+    2.1458,
+    0.3135
+   ],
+   "missing_threshold": 0.7,
+   "present_threshold": 0.63,
+   "min_person_px": 60,
+   "alert": true,
+   "calibration": {
+    "workers": 1335,
+    "missing": 547,
+    "present": 788,
+    "unseen": 0,
+    "cv_precision": 0.965,
+    "cv_recall": 0.867,
+    "cv_present_precision": 0.951,
+    "cv_present_recall": 0.956,
+    "cv_uncertain": 0.039
+   }
+  },
+  "gloves": {
+   "missing": [
+    0.2347,
+    1.1674,
+    0.0465,
+    0.2124,
+    -1.7388,
+    1.2426
+   ],
+   "present": [
+    -1.0756,
+    -0.8992,
+    1.2816,
+    -0.1588,
+    2.4652,
+    -0.7751
+   ],
+   "missing_threshold": 0.75,
+   "present_threshold": 0.6,
+   "min_person_px": 110,
+   "alert": true,
+   "calibration": {
+    "workers": 183,
+    "missing": 66,
+    "present": 82,
+    "unseen": 35,
+    "cv_precision": 0.914,
+    "cv_recall": 0.485,
+    "cv_present_precision": 0.934,
+    "cv_present_recall": 0.695,
+    "cv_uncertain": 0.475
+   }
+  },
+  "goggles": {
+   "missing": [
+    -0.4104,
+    1.6847,
+    -0.9305,
+    -0.1811,
+    -0.7713,
+    0.4099
+   ],
+   "present": [
+    0.274,
+    -0.0426,
+    2.1565,
+    0.0177,
+    2.0331,
+    1.0044
+   ],
+   "missing_threshold": 0.72,
+   "present_threshold": 0.6,
+   "min_person_px": 110,
+   "alert": true,
+   "calibration": {
+    "workers": 145,
+    "missing": 62,
+    "present": 52,
+    "unseen": 31,
+    "cv_precision": 0.896,
+    "cv_recall": 0.694,
+    "cv_present_precision": 0.913,
+    "cv_present_recall": 0.808,
+    "cv_uncertain": 0.352
+   }
+  }
+ },
+ "boots_threshold": 0.3
+}

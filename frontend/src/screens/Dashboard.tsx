@@ -59,7 +59,7 @@ export default function DashboardScreen() {
   return (
     <Page title={project?.name ?? org.name} lead={<>{today}{project?.location && `, ${project.location}`}</>}
       actions={<>{allowed.length > 1 && <Menu label="Choose what the dashboard shows first" className="btn btn-plain" trigger={<>{FOCUS.find(f => f.id === focus)?.label} view<Caret /></>}>{close => allowed.map(f => <button key={f.id} type="button" onClick={() => { close(); void pick(f.id); }} className={menuItem}><span className="flex-1"><span className="block font-medium leading-snug">{f.label}</span><span className="block text-[13px] leading-snug text-soft">{f.note}</span></span>{f.id === focus && <Check size={16} className="text-accent" aria-hidden="true" />}</button>)}</Menu>}
-        {project ? <LinkButton href={href(`projects/${project.id}`)}>Open project</LinkButton> : canAny('cameras.view') ? <LinkButton href={href('cameras')}>Cameras</LinkButton> : null}</>}>
+        {project ? <LinkButton href={href(`projects/${project.id}`)}>Open project</LinkButton> : canAny('cameras.view') ? <LinkButton href={href('monitoring')}>Safety Monitoring</LinkButton> : null}</>}>
       {invites}<Onboarding />
       {view.top.map((T, i) => <T key={i} />)}
       <Columns main={view.main} side={view.side} />

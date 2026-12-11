@@ -3,9 +3,11 @@ import mimetypes
 import tempfile
 import uuid
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response
+from sqlalchemy import true
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -51,6 +53,8 @@ def job_out(job: MediaJob, violations: list[Violation] | None = None) -> dict:
     out = {"id": job.id, "project_id": job.project_id, "kind": job.kind, "filename": job.filename, "size_bytes": job.size_bytes,
            "status": job.status, "progress": job.progress, "error": job.error, "result": job.result, "work_zone": job.work_zone,
            "camera_id": job.camera_id, "created_at": job.created_at, "finished_at": job.finished_at}
+    if violations is None and job.result:
+        out["result"] = {k: v for k, v in job.result.items() if k not in ("frames", "workers")}  # lists need only the totals
     if violations is not None:
         from backend.app.api.violations import summary
         out["media_url"] = storage.signed_url(job.media_key)
@@ -108,13 +112,13 @@ async def upload(file: UploadFile = File(...), project_id: int = Form(...), work
 
 
 @router.get("/uploads")
-def list_uploads(project_id: int | None = None, limit: int = 30, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def list_uploads(project_id: int | None = None, kind: Literal["image", "video"] | None = None, limit: int = 30, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if project_id is not None:
         project_access(db, user, project_id, "cameras.view")
         ids = [project_id]
     else:
         ids = accessible_project_ids(db, user, "cameras.view")
-    rows = db.query(MediaJob).filter(MediaJob.project_id.in_(ids)).order_by(MediaJob.created_at.desc()).limit(min(limit, 100)).all()
+    rows = db.query(MediaJob).filter(MediaJob.project_id.in_(ids), MediaJob.kind == kind if kind else true()).order_by(MediaJob.created_at.desc()).limit(min(limit, 100)).all()
     return [job_out(j) for j in rows]
 
 

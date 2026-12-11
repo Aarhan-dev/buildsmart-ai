@@ -1,0 +1,93 @@
+{
+ "frames": 1363,
+ "raised": [
+  {
+   "frame": "MX_img_102_jpg.rf.45e60dc5ce20fba42b9fc6b6529fe639.jpg",
+   "category": "missing_helmet",
+   "score": 0.894
+  },
+  {
+   "frame": "MX_img_3_jpg.rf.62b42c67707d4a954a0fb0f82ddde283.jpg",
+   "category": "missing_helmet",
+   "score": 0.775
+  },
+  {
+   "frame": "helmet9991004_jpg.rf.739bcebef4e96cf251fb755e7b5a987e.jpg",
+   "category": "missing_helmet",
+   "score": 0.952
+  },
+  {
+   "frame": "helmet999504_jpg.rf.0db8759aa10f3ff5627d707d2888f148.jpg",
+   "category": "missing_helmet",
+   "score": 0.872
+  },
+  {
+   "frame": "helmet999512_jpg.rf.d595a042d303c34d3d2e71bb93bd3633.jpg",
+   "category": "missing_helmet",
+   "score": 0.862
+  },
+  {
+   "frame": "helmet999569_jpg.rf.2bc8a8af66760f642ed1207b71c41ee2.jpg",
+   "category": "missing_helmet",
+   "score": 0.969
+  },
+  {
+   "frame": "helmet999609_jpg.rf.55b2d23250dfefb53be43bd5ad2b8001.jpg",
+   "category": "missing_helmet",
+   "score": 0.831
+  },
+  {
+   "frame": "p113109_jpg.rf.5c43a6cb63389c33c8363f2a61e6ae04.jpg",
+   "category": "missing_helmet",
+   "score": 0.984
+  },
+  {
+   "frame": "p11322_jpg.rf.ddeda73f9fcb2b89c243b615b8bbc2e7.jpg",
+   "category": "missing_helmet",
+   "score": 0.943
+  }
+ ],
+ "old": {
+  "missing": {
+   "precision": 0.997,
+   "recall": 0.897,
+   "f1": 0.944,
+   "tp": 693,
+   "fp": 2,
+   "fn": 80
+  },
+  "present": {
+   "precision": 0.896,
+   "recall": 0.997,
+   "f1": 0.944
+  },
+  "confusion": {
+   "missing -> missing": 693,
+   "missing -> present": 80,
+   "present -> missing": 2,
+   "present -> present": 688
+  }
+ },
+ "new": {
+  "missing": {
+   "precision": 1.0,
+   "recall": 0.831,
+   "f1": 0.907,
+   "tp": 642,
+   "fp": 0,
+   "fn": 131
+  },
+  "present": {
+   "precision": 0.982,
+   "recall": 0.925,
+   "f1": 0.952
+  },
+  "confusion": {
+   "missing -> missing": 642,
+   "missing -> present": 12,
+   "missing -> uncertain": 119,
+   "present -> present": 638,
+   "present -> uncertain": 52
+  }
+ }
+}

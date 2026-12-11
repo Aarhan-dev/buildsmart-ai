@@ -23,6 +23,12 @@ def required_ppe(profile: ProjectProfile) -> list[str]:
     return list((profile.safety or {}).get("required_ppe", ["helmet", "vest"]))
 
 
+def average(v: Violation, score: float) -> float:
+    """The mean over all frames that showed it. The best single frame would promise more than the model can keep."""
+    n = max(v.occurrences or 1, 1)
+    return round(((v.confidence or score) * n + score) / (n + 1), 3)
+
+
 def jpeg(image: Image.Image, max_side: int = 1280, quality: int = 85) -> bytes:
     im = image.copy()
     im.thumbnail((max_side, max_side))
@@ -51,9 +57,9 @@ def record_camera_events(db: Session, camera: SiteCamera, profile: ProjectProfil
                   .order_by(Violation.id.desc()).limit(20).all())
         existing = next((v for v in recent if v.boxes and nearby(v.boxes[0]["last"], e.box)), None)
         if existing:
+            existing.confidence = average(existing, e.score)
             existing.occurrences += 1
             existing.last_seen_at = now
-            existing.confidence = max(existing.confidence or 0, e.score)
             existing.boxes = [{**existing.boxes[0], "last": e.box}]
             continue
         evidence = evidence or store_evidence(camera.project_id, image)

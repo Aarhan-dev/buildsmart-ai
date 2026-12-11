@@ -1,0 +1,288 @@
+[
+ {
+  "epoch": 1,
+  "loss": 3.77,
+  "val_ap_missing": {
+   "helmet": 0.352,
+   "vest": 0.496,
+   "gloves": 0.371,
+   "goggles": 0.561
+  },
+  "mean": 0.445
+ },
+ {
+  "epoch": 2,
+  "loss": 2.888,
+  "val_ap_missing": {
+   "helmet": 0.736,
+   "vest": 0.833,
+   "gloves": 0.58,
+   "goggles": 0.705
+  },
+  "mean": 0.7135
+ },
+ {
+  "epoch": 3,
+  "loss": 2.775,
+  "val_ap_missing": {
+   "helmet": 0.855,
+   "vest": 0.883,
+   "gloves": 0.65,
+   "goggles": 0.765
+  },
+  "mean": 0.7883
+ },
+ {
+  "epoch": 4,
+  "loss": 2.781,
+  "val_ap_missing": {
+   "helmet": 0.898,
+   "vest": 0.901,
+   "gloves": 0.707,
+   "goggles": 0.778
+  },
+  "mean": 0.821
+ },
+ {
+  "epoch": 5,
+  "loss": 2.614,
+  "val_ap_missing": {
+   "helmet": 0.918,
+   "vest": 0.898,
+   "gloves": 0.727,
+   "goggles": 0.789
+  },
+  "mean": 0.833
+ },
+ {
+  "epoch": 6,
+  "loss": 2.561,
+  "val_ap_missing": {
+   "helmet": 0.93,
+   "vest": 0.891,
+   "gloves": 0.731,
+   "goggles": 0.797
+  },
+  "mean": 0.8373
+ },
+ {
+  "epoch": 7,
+  "loss": 2.527,
+  "val_ap_missing": {
+   "helmet": 0.937,
+   "vest": 0.892,
+   "gloves": 0.749,
+   "goggles": 0.807
+  },
+  "mean": 0.8463
+ },
+ {
+  "epoch": 8,
+  "loss": 2.462,
+  "val_ap_missing": {
+   "helmet": 0.941,
+   "vest": 0.905,
+   "gloves": 0.762,
+   "goggles": 0.814
+  },
+  "mean": 0.8555
+ },
+ {
+  "epoch": 9,
+  "loss": 2.432,
+  "val_ap_missing": {
+   "helmet": 0.945,
+   "vest": 0.904,
+   "gloves": 0.765,
+   "goggles": 0.828
+  },
+  "mean": 0.8605
+ },
+ {
+  "epoch": 10,
+  "loss": 2.332,
+  "val_ap_missing": {
+   "helmet": 0.951,
+   "vest": 0.907,
+   "gloves": 0.769,
+   "goggles": 0.832
+  },
+  "mean": 0.8648
+ },
+ {
+  "epoch": 11,
+  "loss": 2.307,
+  "val_ap_missing": {
+   "helmet": 0.95,
+   "vest": 0.908,
+   "gloves": 0.772,
+   "goggles": 0.834
+  },
+  "mean": 0.866
+ },
+ {
+  "epoch": 12,
+  "loss": 2.24,
+  "val_ap_missing": {
+   "helmet": 0.95,
+   "vest": 0.915,
+   "gloves": 0.781,
+   "goggles": 0.836
+  },
+  "mean": 0.8705
+ },
+ {
+  "epoch": 13,
+  "loss": 2.183,
+  "val_ap_missing": {
+   "helmet": 0.949,
+   "vest": 0.906,
+   "gloves": 0.784,
+   "goggles": 0.84
+  },
+  "mean": 0.8698
+ },
+ {
+  "epoch": 14,
+  "loss": 2.12,
+  "val_ap_missing": {
+   "helmet": 0.948,
+   "vest": 0.894,
+   "gloves": 0.788,
+   "goggles": 0.843
+  },
+  "mean": 0.8682
+ },
+ {
+  "epoch": 15,
+  "loss": 2.068,
+  "val_ap_missing": {
+   "helmet": 0.947,
+   "vest": 0.873,
+   "gloves": 0.788,
+   "goggles": 0.847
+  },
+  "mean": 0.8637
+ },
+ {
+  "epoch": 16,
+  "loss": 2.007,
+  "val_ap_missing": {
+   "helmet": 0.945,
+   "vest": 0.875,
+   "gloves": 0.792,
+   "goggles": 0.849
+  },
+  "mean": 0.8653
+ },
+ {
+  "epoch": 17,
+  "loss": 1.923,
+  "val_ap_missing": {
+   "helmet": 0.944,
+   "vest": 0.879,
+   "gloves": 0.795,
+   "goggles": 0.848
+  },
+  "mean": 0.8665
+ },
+ {
+  "epoch": 18,
+  "loss": 1.912,
+  "val_ap_missing": {
+   "helmet": 0.943,
+   "vest": 0.865,
+   "gloves": 0.796,
+   "goggles": 0.85
+  },
+  "mean": 0.8635
+ },
+ {
+  "epoch": 19,
+  "loss": 1.871,
+  "val_ap_missing": {
+   "helmet": 0.94,
+   "vest": 0.856,
+   "gloves": 0.797,
+   "goggles": 0.849
+  },
+  "mean": 0.8605
+ },
+ {
+  "epoch": 20,
+  "loss": 1.858,
+  "val_ap_missing": {
+   "helmet": 0.939,
+   "vest": 0.838,
+   "gloves": 0.798,
+   "goggles": 0.848
+  },
+  "mean": 0.8558
+ },
+ {
+  "epoch": 21,
+  "loss": 1.858,
+  "val_ap_missing": {
+   "helmet": 0.937,
+   "vest": 0.833,
+   "gloves": 0.8,
+   "goggles": 0.85
+  },
+  "mean": 0.855
+ },
+ {
+  "epoch": 22,
+  "loss": 1.766,
+  "val_ap_missing": {
+   "helmet": 0.934,
+   "vest": 0.824,
+   "gloves": 0.8,
+   "goggles": 0.85
+  },
+  "mean": 0.852
+ },
+ {
+  "epoch": 23,
+  "loss": 1.77,
+  "val_ap_missing": {
+   "helmet": 0.931,
+   "vest": 0.814,
+   "gloves": 0.8,
+   "goggles": 0.85
+  },
+  "mean": 0.8488
+ },
+ {
+  "epoch": 24,
+  "loss": 1.731,
+  "val_ap_missing": {
+   "helmet": 0.929,
+   "vest": 0.813,
+   "gloves": 0.802,
+   "goggles": 0.849
+  },
+  "mean": 0.8482
+ },
+ {
+  "epoch": 25,
+  "loss": 1.729,
+  "val_ap_missing": {
+   "helmet": 0.924,
+   "vest": 0.815,
+   "gloves": 0.799,
+   "goggles": 0.85
+  },
+  "mean": 0.847
+ },
+ {
+  "epoch": 26,
+  "loss": 1.764,
+  "val_ap_missing": {
+   "helmet": 0.921,
+   "vest": 0.813,
+   "gloves": 0.795,
+   "goggles": 0.853
+  },
+  "mean": 0.8455
+ }
+]

@@ -12,7 +12,8 @@ from pathlib import Path
 
 from common import match, samples, worker_truth
 from backend.app.services.vision.detector import Detector
-from backend.app.services.vision.ppe import ITEMS, assess
+from backend.app.services.vision.ppe import ITEMS
+from previous_rule import assess
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()

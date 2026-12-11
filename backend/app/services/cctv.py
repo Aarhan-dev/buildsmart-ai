@@ -128,7 +128,7 @@ class Worker(threading.Thread):
                     result = analyse(image, camera.zones, required_ppe(profile))
                     record_camera_events(db, camera, profile, tracker.update(result, now), image, result, "cctv")
                 self.latest = {"jpeg": jpeg(image, 960, 72), "workers": public_workers(result), "at": utcnow(),
-                               "too_dark": result["too_dark"]}
+                               "too_dark": result["too_dark"], "confirm_frames": config["confirm_frames"]}
                 if now - last_status > 15:
                     self._status("online")
                     last_status = now

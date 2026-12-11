@@ -238,7 +238,7 @@ def live_state(camera_id: int, db: Session = Depends(get_db), user: User = Depen
         return {"camera": serialize(cam, can_manage), "frame": None}
     import base64
     return {"camera": serialize(cam, can_manage), "frame": "data:image/jpeg;base64," + base64.b64encode(latest["jpeg"]).decode(),
-            "workers": latest["workers"], "captured_at": latest["at"], "too_dark": latest["too_dark"]}
+            "workers": latest["workers"], "captured_at": latest["at"], "too_dark": latest["too_dark"], "confirm_frames": latest["confirm_frames"]}
 
 
 # --------------------------------------------------------------------------- webcam frames
@@ -290,7 +290,7 @@ def _process_frame(camera_id: int, body: bytes, db: Session, user: User) -> dict
         created = record_camera_events(db, cam, profile, events, image, result, "live")
     cam.status, cam.last_seen_at, cam.status_detail = "online", utcnow(), None
     db.commit()
-    return {"workers": public_workers(result), "too_dark": result["too_dark"],
+    return {"workers": public_workers(result), "too_dark": result["too_dark"], "confirm_frames": config["confirm_frames"],
             "new_violations": [{"id": v.id, "category": v.category, "severity": v.severity} for v in created]}
 
 

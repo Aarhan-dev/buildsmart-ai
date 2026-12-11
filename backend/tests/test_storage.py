@@ -68,7 +68,16 @@ def test_bucket_is_private_and_files_round_trip(bucket, tmp_path):
     assert not bucket["files"]
 
 
-def test_upload_analysis_and_signed_delivery(bucket, team, client):
+def test_upload_analysis_and_signed_delivery(bucket, team, client, monkeypatch):
+    """Where evidence is kept, whatever the model thinks of this photo: the first person is said to have no helmet."""
+    from backend.app.services.vision import monitor
+    real = monitor.assess
+
+    def bare_headed(*args):
+        workers = real(*args)
+        workers[0].ppe["helmet"] = {"state": "missing", "score": .9, "reason": None}
+        return workers
+    monkeypatch.setattr(monitor, "assess", bare_headed)
     e = team["site_engineer"]
     job = wait(e, e.post("/uploads", 202, files={"file": ("s.jpg", SITE.read_bytes())}, data={"project_id": team["id"]})["id"])
     assert job["status"] == "done" and job["violations"]

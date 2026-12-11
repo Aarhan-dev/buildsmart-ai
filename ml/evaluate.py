@@ -17,7 +17,8 @@ import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 from common import CLASSES, match, prf, samples, worker_truth
 from backend.app.services.vision.detector import Detector, iou
-from backend.app.services.vision.ppe import ITEMS, assess, people, region_score
+from backend.app.services.vision.ppe import ITEMS, region_score
+from previous_rule import assess, people
 
 BOX_THRESHOLD = 0.30
 

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Camera as CameraIcon, Cctv, ImageUp, MonitorSmartphone, MoreHorizontal, Plus, Search } from 'lucide-react';
-import { useSafety } from '../app/SafetyContext';
-import { explain, invalidate, send, useApi } from '../lib/data';
-import { ago, plural } from '../lib/format';
-import { href, useRoute } from '../lib/router';
-import type { Camera, Violation } from '../lib/types';
-import { Button, Confirm, cx, Dialog, Empty, Field, LinkButton, Loading, Menu, menuItem, More, Notice, Page, Section, toast } from '../ui/kit';
-import { ViolationLine } from './blocks';
+import { Camera as CameraIcon, Cctv, MonitorSmartphone, MoreHorizontal, Plus, Search } from 'lucide-react';
+import { useSafety } from '../../app/SafetyContext';
+import { explain, invalidate, send, useApi } from '../../lib/data';
+import { ago, plural } from '../../lib/format';
+import { href, navigate, useRoute } from '../../lib/router';
+import type { Camera, Violation } from '../../lib/types';
+import { Button, Confirm, cx, Dialog, Empty, Field, LinkButton, Loading, Menu, menuItem, More, Notice, Section, toast } from '../../ui/kit';
+import { ViolationLine } from '../blocks';
+import { MonitoringPage } from './frame';
 
 export const TYPE: Record<Camera['source_type'], string> = { webcam: 'This device', rtsp: 'RTSP camera', http: 'HTTP camera' };
 
@@ -23,7 +24,7 @@ const LivePicture: React.FC<{ c: Camera }> = ({ c }) => {
   return data?.frame ? <img src={data.frame} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null;
 };
 
-export default function CamerasScreen() {
+export const LiveCameras: React.FC = () => {
   const { project, projects, can, withCap } = useSafety(); const { query } = useRoute();
   const scope = project ? `?project_id=${project.id}` : '';
   const { data, error, loading, reload } = useApi<Camera[]>(`/cameras${scope}`);
@@ -34,6 +35,18 @@ export default function CamerasScreen() {
   const states: Record<string, (c: Camera) => boolean> = { live: c => c.live, monitored: c => c.monitoring, problem: c => c.source_type !== 'webcam' && ['offline', 'error'].includes(c.status), device: c => c.source_type === 'webcam' };
   const shown = (data ?? []).filter(c => (!state || states[state](c)) && `${c.name} ${c.location} ${c.work_zone ?? ''}`.toLowerCase().includes(q.toLowerCase()));
 
+  // The camera of a laptop or phone is a camera like any other, so its findings have a place. Made once per project, then reused.
+  const runnable = withCap('monitoring.run').filter(p => !project || p.id === project.id);
+  const mineAlready = (data ?? []).find(c => c.source_type === 'webcam' && runnable.some(p => p.id === c.project_id));
+  const home = runnable.find(p => p.capabilities.includes('cameras.manage'));
+  const own = !!data && (!!mineAlready || !!home);
+  const openThisDevice = async () => {
+    setBusy(-1);
+    try {
+      const c = mineAlready ?? await send<Camera>('post', '/cameras', { project_id: home!.id, name: 'Laptop or phone camera', source_type: 'webcam', location: '', work_zone: null, description: '' });
+      invalidate('/cameras', '/projects', '/dashboard'); navigate(`monitoring/live/${c.id}`, { start: 1 });
+    } catch (e) { toast(explain(e), 'error'); setBusy(null); }
+  };
   const act = async (c: Camera, what: 'test' | 'start' | 'stop') => {
     setBusy(c.id);
     try {
@@ -43,8 +56,8 @@ export default function CamerasScreen() {
     } catch (e) { toast(explain(e), 'error'); } finally { setBusy(null); }
   };
   return (
-    <Page title="Cameras" lead="Open a camera to watch it with live detection. Findings go to the violations list for review."
-      actions={<>{can('monitoring.run', project?.id) && <LinkButton href={href('media')}><ImageUp size={16} aria-hidden="true" />Analyse a photo or video</LinkButton>}{manage && <Button kind="primary" onClick={() => setEdit('new')}><Plus size={17} aria-hidden="true" />Add a camera</Button>}</>}>
+    <MonitoringPage tab="live" lead="Open a camera to watch it with live detection. A violation counts as confirmed when several frames in a row show it."
+      actions={<>{own && <Button busy={busy === -1} onClick={openThisDevice}><MonitorSmartphone size={17} aria-hidden="true" />Use this device's camera</Button>}{manage && <Button kind="primary" onClick={() => setEdit('new')}><Plus size={17} aria-hidden="true" />Add a camera</Button>}</>}>
       {error && <Notice tone="error" onRetry={reload}>{error}</Notice>}
       {loading ? <Loading /> : data && !data.length ? <div className="panel"><Empty icon={CameraIcon} title="No cameras yet" action={manage && <Button kind="primary" onClick={() => setEdit('new')}>Add a camera</Button>}>Use the camera of a laptop or phone on site, or connect an IP camera over RTSP or HTTP.</Empty></div> : data && <>
         <div className="mb-4 flex flex-wrap gap-2"><div className="relative w-full sm:w-64"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-soft" aria-hidden="true" /><input type="search" aria-label="Find a camera" placeholder="Name or place" value={q} onChange={e => setQ(e.target.value)} className="field !pl-9" /></div>
@@ -54,18 +67,18 @@ export default function CamerasScreen() {
           const mine = projects.find(p => p.id === c.project_id); const network = c.source_type !== 'webcam';
           const admin = mine?.capabilities.includes('cameras.manage'); const run = mine?.capabilities.includes('monitoring.run'); const Icon = network ? Cctv : MonitorSmartphone;
           return <li key={c.id} className="panel flex flex-col overflow-hidden">
-            <a href={href(`cameras/${c.id}`)} className="group relative grid aspect-video place-items-center overflow-hidden bg-viewport text-plate-soft"><Icon size={38} strokeWidth={1.3} aria-hidden="true" className="transition-transform group-hover:scale-110" />{network && c.live && <LivePicture c={c} />}
+            <a href={href(`monitoring/live/${c.id}`)} className="group relative grid aspect-video place-items-center overflow-hidden bg-viewport text-plate-soft"><Icon size={38} strokeWidth={1.3} aria-hidden="true" className="transition-transform group-hover:scale-110" />{network && c.live && <LivePicture c={c} />}
               <span className="absolute left-2.5 top-2.5 rounded bg-viewport/85 px-2 py-0.5 text-[13px] text-white"><CameraStatus c={c} /></span>{!!c.detections_7d && <span className="absolute bottom-2.5 right-2.5 rounded bg-critical px-2 py-0.5 text-[13px] font-semibold text-white">{plural(c.detections_7d, 'finding')} this week</span>}<span className="sr-only">Open {c.name}</span></a>
-            <div className="flex flex-1 flex-col p-4"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><a href={href(`cameras/${c.id}`)} className="block truncate font-head text-[18px] font-semibold leading-tight hover:text-accent">{c.name}</a><p className="truncate text-[14px] text-soft">{[!project && mine?.name, c.location || c.work_zone].filter(Boolean).join(', ') || TYPE[c.source_type]}</p></div>
+            <div className="flex flex-1 flex-col p-4"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><a href={href(`monitoring/live/${c.id}`)} className="block truncate font-head text-[18px] font-semibold leading-tight hover:text-accent">{c.name}</a><p className="truncate text-[14px] text-soft">{[!project && mine?.name, c.location || c.work_zone].filter(Boolean).join(', ') || TYPE[c.source_type]}</p></div>
               {(admin || run && network) && <Menu label={`Actions for ${c.name}`} className="iconbtn -mr-1.5 -mt-1" trigger={<MoreHorizontal size={18} aria-hidden="true" />}>{close => <>{admin && <button type="button" className={menuItem} onClick={() => { close(); setEdit(c); }}>Edit</button>}{admin && network && <button type="button" className={menuItem} onClick={() => { close(); void act(c, 'test'); }}>Test the connection</button>}{run && network && <button type="button" className={menuItem} onClick={() => { close(); void act(c, c.monitoring ? 'stop' : 'start'); }}>{c.monitoring ? 'Stop monitoring' : 'Start monitoring'}</button>}</>}</Menu>}</div>
               <p className="mt-1 text-[13.5px] text-soft">{[c.last_seen_at ? `Last picture ${ago(c.last_seen_at)}` : 'No picture received yet', c.zones.length > 0 && plural(c.zones.length, 'restricted zone')].filter(Boolean).join(', ')}</p>{c.status_detail && <p className="mt-1 text-[13.5px] text-critical">{c.status_detail}</p>}
-              <span className="mt-auto flex pt-3.5">{network && run ? <Button small busy={busy === c.id} className="flex-1" onClick={() => act(c, c.monitoring ? 'stop' : 'start')}>{c.monitoring ? 'Stop monitoring' : 'Start monitoring'}</Button> : <LinkButton small className="flex-1" href={href(`cameras/${c.id}`)}>Open</LinkButton>}</span></div></li>; })}</ul>
-        {!!alerts?.items.length && <Section flush className="mt-5" title="Latest findings from cameras" action={<More href={href('violations', { source: 'live,cctv' })}>All {alerts.total}</More>}><div className="grid lg:grid-cols-2">{alerts.items.map(v => <ViolationLine key={v.id} v={v} project={!project} />)}</div></Section>}
+              <span className="mt-auto flex pt-3.5">{network && run ? <Button small busy={busy === c.id} className="flex-1" onClick={() => act(c, c.monitoring ? 'stop' : 'start')}>{c.monitoring ? 'Stop monitoring' : 'Start monitoring'}</Button> : <LinkButton small className="flex-1" href={href(`monitoring/live/${c.id}`)}>Open</LinkButton>}</span></div></li>; })}</ul>
+        {!!alerts?.items.length && <Section flush className="mt-5" title="Latest violations from cameras" action={<More href={href('violations', { source: 'live,cctv' })}>All {alerts.total}</More>}><div className="grid lg:grid-cols-2">{alerts.items.map(v => <ViolationLine key={v.id} v={v} project={!project} />)}</div></Section>}
       </>}
       {edit && <CameraDialog camera={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}
-    </Page>
+    </MonitoringPage>
   );
-}
+};
 
 const CameraDialog: React.FC<{ camera: Camera | null; onClose: () => void }> = ({ camera, onClose }) => {
   const { project, withCap, meta } = useSafety();
