@@ -64,6 +64,7 @@ class ProjectInvite(Base):
     work_zones = Column(JSON, nullable=False, default=list)
     status = Column(String(20), nullable=False, default="pending")  # pending, accepted, declined, revoked
     email_sent = Column(Boolean, nullable=False, default=False)
+    email_problem = None  # why the email just attempted did not go out; not stored
     invited_by = Column(Integer, ForeignKey("users.id"), nullable=False)
     expires_at = Column(DateTime, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

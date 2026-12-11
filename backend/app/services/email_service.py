@@ -5,8 +5,9 @@ Providers (EMAIL_PROVIDER):
   brevo   - HTTPS API (https://api.brevo.com). Works on hosts that block SMTP ports
             (Render free tier blocks outbound 25/465/587). Free tier: 300 emails/day,
             sender can be a single verified address such as a Gmail account.
-  resend  - HTTPS API (https://api.resend.com). Needs a verified domain to send to
-            arbitrary recipients.
+  resend  - HTTPS API (https://api.resend.com). With Resend's testing sender
+            (onboarding@resend.dev) it only delivers to the address of the Resend account.
+            Anyone else needs a domain verified at Resend and EMAIL_FROM_ADDRESS on that domain.
   smtp    - Any SMTP server, e.g. Gmail with an App Password (smtp.gmail.com:587).
   console - Development only. Writes the message to the server log. Refused when
             APP_ENV=production.
@@ -16,12 +17,15 @@ No credentials are hardcoded; everything comes from environment variables.
 
 import json
 import logging
+import re
 import smtplib
 import ssl
 import urllib.error
 import urllib.request
 from email.message import EmailMessage
 from html import escape
+
+import certifi
 
 from backend.app.core.config import settings
 
@@ -30,8 +34,35 @@ logger = logging.getLogger("buildsmart.email")
 HTTP_TIMEOUT_SECONDS = 15
 
 
+USER_AGENT = "SafeSite360/1.0"  # Resend refuses requests without one, and blocks Python's default
+TLS = ssl.create_default_context(cafile=certifi.where())  # some Python installs come without root certificates
+
+TESTING_NOTICE = ("This site is still testing its email. For now, codes and invitations only reach the site owner's own test address, "
+                  "so other people can't sign up yet.")
+# What people are told. Provider messages stay in the server log: they can name the account owner's address.
+PUBLIC = {
+    "testing": "No email was sent. This site is still testing its email and can only write to the site owner's own test address for now.",
+    "recipient": "No email was sent, because this address was refused. Please check it for typing mistakes.",
+    "setup": "No email was sent, because this site's email isn't set up correctly. Please contact the site's administrator.",
+    "limit": "No email was sent, because this site has reached its email limit. Please try again later.",
+    "busy": "No email was sent, because the email service is busy. Please try again in a minute.",
+    "unavailable": "We couldn't send the email right now. Please try again in a few minutes.",
+}
+# The last failure that affects every recipient. Cleared by the next message that goes out.
+_fault: str | None = None
+
+
 class EmailDeliveryError(Exception):
-    """Raised when an email could not be handed to the provider."""
+    """The provider did not accept a message. `reason` is a key of PUBLIC, str() is for the server log only."""
+
+    def __init__(self, detail: str, reason: str = "unavailable"):
+        detail = re.sub(r"[^\s@<>`'\"(]+@[^\s@<>`'\")]+", "[address]", detail)
+        super().__init__(re.sub(r"\bre_\w+", "[key]", detail))
+        self.reason = reason
+
+    @property
+    def public(self) -> str:
+        return PUBLIC[self.reason]
 
 
 KEY_FOR = {"brevo": "BREVO_API_KEY", "resend": "RESEND_API_KEY", "smtp": "SMTP_HOST"}
@@ -51,21 +82,40 @@ def email_is_configured() -> bool:
     return not missing_settings()
 
 
-def _post_json(url: str, headers: dict, payload: dict) -> None:
+def using_testing_sender() -> bool:
+    return settings.EMAIL_PROVIDER == "resend" and settings.EMAIL_FROM_ADDRESS.lower().endswith("@resend.dev")
+
+
+def current_fault() -> str | None:
+    """Why no email can go out at the moment, in words for the public. Says nothing about any address."""
+    if not email_is_configured():
+        return PUBLIC["setup"]
+    return PUBLIC[_fault] if _fault else None
+
+
+def _post_json(url: str, headers: dict, payload: dict, reason_for=lambda status, body: {401: "setup", 403: "setup", 429: "busy"}.get(status, "unavailable")) -> dict:
+    if any(not v.isascii() or not v.isprintable() for v in headers.values()):
+        # Python's own error would quote the whole header, key included.
+        raise EmailDeliveryError("the API key contains a line break or another character that does not belong in a key", "setup")
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Accept": "application/json", **headers},
+        headers={"Content-Type": "application/json", "Accept": "application/json", "User-Agent": USER_AGENT, **headers},
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_SECONDS) as resp:
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_SECONDS, context=TLS) as resp:
             if resp.status >= 300:
                 raise EmailDeliveryError(f"provider returned HTTP {resp.status}")
+            try:
+                answer = json.loads(resp.read() or b"{}")
+            except ValueError:
+                answer = {}
+            return answer if isinstance(answer, dict) else {}
     except urllib.error.HTTPError as e:
         # Body may describe the problem (e.g. unverified sender); it never contains the OTP.
-        body = e.read()[:300].decode("utf-8", "replace")
-        raise EmailDeliveryError(f"provider returned HTTP {e.code}: {body}") from e
+        body = e.read()[:600].decode("utf-8", "replace")
+        raise EmailDeliveryError(f"provider returned HTTP {e.code}: {body}", reason_for(e.code, body)) from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise EmailDeliveryError(f"could not reach provider: {e}") from e
 
@@ -84,9 +134,29 @@ def _send_brevo(to: str, subject: str, text: str, html: str) -> None:
     )
 
 
+def _resend_reason(status: int, body: str) -> str:
+    """https://resend.com/docs/api-reference/errors. Several errors share one name, so the message decides."""
+    try:
+        answer = json.loads(body)
+        name, message = str(answer.get("name", "")), str(answer.get("message", "")).lower()
+    except (ValueError, AttributeError):
+        name, message = "", body.lower()
+    if "testing emails" in message:
+        return "testing"
+    if name in ("daily_quota_exceeded", "monthly_quota_exceeded"):
+        return "limit"
+    if status == 429:
+        return "busy"
+    if status in (401, 403):  # key missing, wrong, revoked or suspended; sender domain not verified
+        return "setup"
+    if status in (400, 422):
+        return "recipient" if "`to`" in message else "setup"
+    return "unavailable"
+
+
 def _send_resend(to: str, subject: str, text: str, html: str) -> None:
-    _post_json(
-        "https://api.resend.com/emails",
+    answer = _post_json(
+        f"{settings.RESEND_API_URL}/emails",
         {"Authorization": f"Bearer {settings.RESEND_API_KEY}"},
         {
             "from": f"{settings.EMAIL_FROM_NAME} <{settings.EMAIL_FROM_ADDRESS}>",
@@ -95,7 +165,11 @@ def _send_resend(to: str, subject: str, text: str, html: str) -> None:
             "text": text,
             "html": html,
         },
+        _resend_reason,
     )
+    if not answer.get("id"):
+        raise EmailDeliveryError("Resend answered without a message id")
+    logger.info("Resend accepted message %s", answer["id"])  # look it up at resend.com/emails
 
 
 def _send_smtp(to: str, subject: str, text: str, html: str) -> None:
@@ -125,9 +199,21 @@ def _send_smtp(to: str, subject: str, text: str, html: str) -> None:
 
 
 def send_email(to: str, subject: str, text: str, html: str) -> None:
+    """Returns once the provider has accepted the message, and raises EmailDeliveryError otherwise."""
+    global _fault
+    try:
+        _send(to, subject, text, html)
+        _fault = None
+    except EmailDeliveryError as e:
+        if e.reason in ("setup", "limit"):
+            _fault = e.reason
+        raise
+
+
+def _send(to: str, subject: str, text: str, html: str) -> None:
     provider = settings.EMAIL_PROVIDER
     if not email_is_configured():
-        raise EmailDeliveryError(f"email is not set up, missing: {', '.join(missing_settings())}")
+        raise EmailDeliveryError(f"email is not set up, missing: {', '.join(missing_settings())}", "setup")
 
     if provider == "console":
         # Development only (refused in production by email_is_configured).

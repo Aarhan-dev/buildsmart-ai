@@ -2,6 +2,11 @@ import { User } from '../types';
 import api, { describeApiError } from './api';
 
 export const authService = {
+  /** Says up front when codes cannot reach everyone. Best effort: the form works without it. */
+  async emailNotice(): Promise<string> {
+    try { return (await api.get('/auth/email-status')).data.notice ?? ''; } catch { return ''; }
+  },
+
   async sendSignupOtp(email: string, fullName?: string) {
     try {
       const res = await api.post('/auth/send-signup-otp', {

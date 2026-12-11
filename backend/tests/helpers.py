@@ -17,6 +17,7 @@ os.environ.update(
 from backend.app.services import email_service  # noqa: E402
 
 OUTBOX: list[dict] = []
+REAL_SEND = email_service.send_email
 email_service.send_email = lambda to, subject, text, html: OUTBOX.append({"to": to, "subject": subject, "text": text})
 
 from backend.main import app  # noqa: E402

@@ -252,13 +252,14 @@ def email_invite(invite: ProjectInvite, project: Project, inviter: User) -> None
                           f"{ROLES[invite.role].lower()}.{link}\n\nThe invitation is valid for {INVITE_DAYS} days.")
         invite.email_sent = True
     except EmailDeliveryError as e:
+        invite.email_problem = e.public
         logger.error("Invitation email not sent: %s", e)
 
 
 def invite_out(i: ProjectInvite) -> dict:
     status = "expired" if i.status == "pending" and i.expires_at < utcnow() else i.status
     return {"id": i.id, "email": i.email, "role": i.role, "role_label": ROLES[i.role], "work_zones": i.work_zones,
-            "status": status, "email_sent": i.email_sent, "expires_at": i.expires_at, "created_at": i.created_at}
+            "status": status, "email_sent": i.email_sent, "email_problem": i.email_problem, "expires_at": i.expires_at, "created_at": i.created_at}
 
 
 # --------------------------------------------------------------------------- reference data

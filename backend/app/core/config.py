@@ -53,6 +53,7 @@ class Settings:
     EMAIL_FROM_NAME = os.getenv("EMAIL_FROM_NAME", "SafeSite 360").strip()
     BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
     RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+    RESEND_API_URL = os.getenv("RESEND_API_URL", "https://api.resend.com").strip().rstrip("/")  # changed only for tests
     SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
     SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
     SMTP_USERNAME = os.getenv("SMTP_USERNAME", "").strip()

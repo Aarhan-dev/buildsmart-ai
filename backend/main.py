@@ -24,7 +24,7 @@ from backend.app.api.documents_reports import router as documents_router
 from backend.app.api.workspace import router as workspace_router
 from backend.app.api.audit_logs import router as audit_router
 from backend.app.services import cctv, jobs
-from backend.app.services.email_service import missing_settings
+from backend.app.services.email_service import missing_settings, using_testing_sender
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("buildsmart")
@@ -54,6 +54,8 @@ except Exception as e:  # noqa: BLE001
 async def lifespan(_: FastAPI):
     if missing := missing_settings():
         logger.error("Sign-up and password reset will not work: email is not set up, missing: %s", ", ".join(missing))
+    elif using_testing_sender():
+        logger.warning("Email uses Resend's testing sender: only the Resend account's own address receives anything. Verify a domain before inviting people.")
     jobs.start()
     threading.Thread(target=_resume_cameras, daemon=True).start()
     yield

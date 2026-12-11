@@ -51,14 +51,15 @@ def test_brevo_request_and_refusal(monkeypatch):
         status = 201
         def __enter__(self): return self
         def __exit__(self, *_): return False
+        def read(self): return b'{"messageId": "1"}'
 
-    monkeypatch.setattr(email_service.urllib.request, "urlopen", lambda req, timeout: sent.append(req) or Accepted())
+    monkeypatch.setattr(email_service.urllib.request, "urlopen", lambda req, timeout, context: sent.append(req) or Accepted())
     email_service._send_brevo("to@example.com", "Subject", "text", "<p>html</p>")
     body = json.loads(sent[0].data)
     assert sent[0].full_url == "https://api.brevo.com/v3/smtp/email" and sent[0].get_header("Api-key") == "fake-key"
     assert body["to"] == [{"email": "to@example.com"}] and body["sender"]["email"] == "from@example.com"
 
-    def refuse(req, timeout):
+    def refuse(req, timeout, context):
         raise urllib.error.HTTPError(req.full_url, 401, "no", {}, io.BytesIO(b'{"message":"Key not found"}'))
     monkeypatch.setattr(email_service.urllib.request, "urlopen", refuse)
     with pytest.raises(email_service.EmailDeliveryError, match="Key not found"):

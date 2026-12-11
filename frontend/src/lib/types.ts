@@ -31,7 +31,7 @@ export interface Meta {
   limits: { image_mb: number; video_mb: number; video_minutes: number; document_mb: number; private_cameras: boolean };
 }
 export interface Member { user_id: number; name: string; email: string | null; role: string; role_label: string; work_zones: string[]; since: string }
-export interface Invite { id: number; email: string; role: string; role_label: string; status: string; email_sent: boolean; expires_at: string }
+export interface Invite { id: number; email: string; role: string; role_label: string; status: string; email_sent: boolean; email_problem: string | null; expires_at: string }
 export interface MyInvite { id: number; project_name: string; location: string; invited_by: string; role_label: string; expires_at: string }
 export interface Zone { name: string; severity: Severity; polygon: [number, number][] }
 export interface Camera {

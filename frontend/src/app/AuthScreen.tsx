@@ -71,6 +71,9 @@ const AuthForms: React.FC<{ start: Mode }> = ({ start }) => {
   const [error, setError] = useState('');
   const [info, setInfo] = useState(() => { const n = sessionStorage.getItem(AUTH_NOTICE_KEY) || ''; sessionStorage.removeItem(AUTH_NOTICE_KEY); return n; });
   const [wait, setWait] = useState(0);
+  const [valid, setValid] = useState(10);
+  const [emailNotice, setEmailNotice] = useState('');
+  useEffect(() => { if (start === 'signup') void authService.emailNotice().then(setEmailNotice); }, [start]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF(v => ({ ...v, [k]: k === 'code' ? e.target.value.replace(/\D/g, '').slice(0, 6) : e.target.value }));
 
   useEffect(() => { document.title = `${{ login: 'Sign in', signup: 'Create account', verify: 'Verify email', forgot: 'Reset password', reset: 'Reset password' }[mode]} · SafeSite 360`; }, [mode]);
@@ -94,7 +97,7 @@ const AuthForms: React.FC<{ start: Mode }> = ({ start }) => {
     if ((mode === 'signup' || mode === 'reset') && f.password.length < 8) { setError('Use at least 8 characters for the password.'); return; }
     void run(async () => {
       if (mode === 'login') enter((await authService.signIn(f.email, f.password)).user);
-      if (mode === 'signup') { const r = await authService.sendSignupOtp(f.email, f.name); setWait(r.cooldown); setF(v => ({ ...v, code: '' })); setMode('verify'); }
+      if (mode === 'signup') { const r = await authService.sendSignupOtp(f.email, f.name); setWait(r.cooldown); setValid(Math.max(1, Math.floor(r.expires_in / 60))); setF(v => ({ ...v, code: '' })); setMode('verify'); }
       if (mode === 'verify') enter((await authService.verifySignupOtp(f.email, f.code, f.password, f.name)).user);
       if (mode === 'forgot') { const r = await authService.forgotPassword(f.email); setInfo(r.message); setWait(60); setF(v => ({ ...v, code: '', password: '' })); setMode('reset'); }
       if (mode === 'reset') enter((await authService.resetPassword(f.email, f.code, f.password)).user);
@@ -118,9 +121,9 @@ const AuthForms: React.FC<{ start: Mode }> = ({ start }) => {
         <div className="mx-auto w-full max-w-[400px]">
           <a href="#/" className="mb-9 inline-block lg:hidden"><Logo /></a>
           <h1 className="text-[28px]">{title}</h1>
-          {mode === 'verify' && <p className="mt-1 text-soft">We sent a code to <strong className="text-ink">{f.email}</strong>. It is valid for 10 minutes. Check the spam folder if it does not arrive.</p>}
+          {mode === 'verify' && <p className="mt-1 text-soft">We sent a code to <strong className="text-ink">{f.email}</strong>. It is valid for {valid} {valid === 1 ? 'minute' : 'minutes'}. Check the spam folder if it does not arrive.</p>}
           {mode === 'forgot' && <p className="mt-1 text-soft">Enter your email address and we will send you a code.</p>}
-          <div className="mt-5 space-y-3" aria-live="polite">{info && <Notice>{info}</Notice>}{error && <Notice tone="error">{error}</Notice>}</div>
+          <div className="mt-5 space-y-3" aria-live="polite">{emailNotice && !error && mode === 'signup' && <Notice tone="warn">{emailNotice}</Notice>}{info && <Notice>{info}</Notice>}{error && <Notice tone="error">{error}</Notice>}</div>
           <form onSubmit={submit} className="mt-4 space-y-4">
             {mode === 'signup' && <Field label="Full name"><input required minLength={2} autoComplete="name" value={f.name} onChange={set('name')} /></Field>}
             {['login', 'signup', 'forgot'].includes(mode) && <Field label="Email"><input type="email" required autoComplete="email" value={f.email} onChange={set('email')} /></Field>}

@@ -33,6 +33,7 @@ visit then takes up to a minute, and network cameras are not watched while it sl
 
 Render's free plan blocks SMTP, so use Brevo or Resend. Verify the sender address there first, or messages are rejected.
 Without email nobody can sign up, because every account needs its code.
+Resend step by step, with and without your own domain: [EMAIL_SETUP.md](EMAIL_SETUP.md).
 
 ## 4. Web app (Vercel)
 
@@ -62,6 +63,7 @@ Redeploy after changing `VITE_API_URL`. Pages use `#/` addresses, so no rewrite 
 | `/health` works, `/health/ready` fails | `DATABASE_URL` is wrong or the Supabase project is paused |
 | Browser reports CORS, or the page says its address is not allowed | `CORS_ORIGINS` differs from the site's address (check https and no trailing slash). For the separate address of each Vercel deployment set `CORS_ORIGIN_REGEX` |
 | "This server isn't set up to send email" | The server log names the missing variables |
+| "This site is still testing its email" | `EMAIL_FROM_ADDRESS` is Resend's testing sender. Verify a domain: [EMAIL_SETUP.md](EMAIL_SETUP.md) |
 | No email arrives | Sender not verified, wrong key, or SMTP on Render's free plan. See the API log |
 | "Stored camera credentials cannot be decrypted" | `CAMERA_CREDENTIALS_KEY` or `SECRET_KEY` changed. Enter the camera address again |
 

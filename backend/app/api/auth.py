@@ -2,11 +2,12 @@ import logging
 
 from email_validator import validate_email, EmailNotValidError
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
-from backend.app.core.database import get_db
+from backend.app.core.database import SessionLocal, get_db
 from backend.app.core.security import (
     verify_password,
     get_password_hash,
@@ -17,11 +18,14 @@ from backend.app.models.models import User
 from backend.app.models.email_verification import EmailVerification
 from backend.app.models.safety import PasswordReset, UserSecurity
 from backend.app.services.email_service import (
+    TESTING_NOTICE,
     EmailDeliveryError,
+    current_fault,
     email_is_configured,
     missing_settings,
     send_code_email,
     send_signup_otp_email,
+    using_testing_sender,
 )
 from backend.app.services.otp_service import (
     OTP_LENGTH,
@@ -78,6 +82,12 @@ def _verification_row(db: Session, email: str, lock: bool = False):
     if lock:
         q = q.with_for_update()  # serialises concurrent verify attempts on PostgreSQL
     return q.first()
+
+
+@router.get("/email-status")
+def email_status():
+    """Shown before someone fills in the sign-up form, so nobody finds out at the last step that no code can reach them."""
+    return {"notice": current_fault() or (TESTING_NOTICE if using_testing_sender() else None)}
 
 
 @router.post("/send-signup-otp")
@@ -140,10 +150,8 @@ def send_signup_otp(
     except EmailDeliveryError as e:
         # Never log the code; the provider error is safe to log.
         logger.error("Signup OTP email delivery failed: %s", e)
-        raise HTTPException(
-            status_code=503,
-            detail="We couldn't send the verification email right now. Please try again in a few minutes."
-        )
+        # Nothing is stored, so an earlier code keeps working and there is no waiting time for a code that never left.
+        raise HTTPException(status_code={"testing": 403, "recipient": 400}.get(e.reason, 503), detail=e.public)
 
     if not row:
         row = EmailVerification(email=email)
@@ -433,6 +441,18 @@ def _deliver_reset(email: str, code: str, name: str) -> None:
         send_code_email(email, code, name, max(1, settings.OTP_EXPIRY_SECONDS // 60))
     except EmailDeliveryError as e:
         logger.error("Password reset email delivery failed: %s", e)
+        with SessionLocal() as db:  # the code never left: forget it, and do not make the person wait to try again
+            db.query(PasswordReset).filter(PasswordReset.email == email, PasswordReset.otp_hash == hash_otp(f"reset:{email}", code)).update(
+                {"otp_hash": None, "last_sent_at": None})
+            db.commit()
+
+
+def _reset_answer():
+    """The same for every address, whether or not it has an account."""
+    if fault := current_fault():
+        return JSONResponse({"detail": fault}, 503)  # returned, not raised: raising would cancel the attempt that can clear the fault
+    return {"message": "If an account exists for this email, we are trying to send it a reset code. "
+                       "This site is still testing its email, so only the site owner's own test address can receive one."} if using_testing_sender() else RESET_SENT
 
 
 @router.post("/forgot-password")
@@ -446,23 +466,23 @@ def forgot_password(req: PasswordResetRequest, request: Request, background: Bac
         raise HTTPException(503, "Passwords can't be reset yet because this server isn't set up to send email. Please contact the site's administrator.")
     user = db.query(User).filter(User.email == email, User.is_active.is_(True)).first()
     if not user:
-        return RESET_SENT
+        return _reset_answer()
     now, row = utcnow(), db.get(PasswordReset, email)
     if not row:
         row = PasswordReset(email=email)
         db.add(row)
     if row.last_sent_at and (now - row.last_sent_at).total_seconds() < settings.OTP_RESEND_COOLDOWN_SECONDS:
-        return RESET_SENT
+        return _reset_answer()
     if not row.send_window_start or (now - row.send_window_start).total_seconds() >= 3600:
         row.send_window_start, row.send_count = now, 0
     if row.send_count >= settings.OTP_MAX_SENDS_PER_HOUR:
-        return RESET_SENT
+        return _reset_answer()
     code = generate_otp()
     row.otp_hash, row.expires_at = hash_otp(f"reset:{email}", code), now + timedelta(seconds=settings.OTP_EXPIRY_SECONDS)
     row.attempts_left, row.last_sent_at, row.send_count = settings.OTP_MAX_ATTEMPTS, now, row.send_count + 1
     db.commit()
     background.add_task(_deliver_reset, email, code, user.full_name)
-    return RESET_SENT
+    return _reset_answer()
 
 
 @router.post("/reset-password", response_model=TokenResponse)
