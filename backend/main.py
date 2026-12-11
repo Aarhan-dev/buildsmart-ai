@@ -15,6 +15,7 @@ from backend.app.models import models
 
 # Import API Routers
 from backend.app.api.auth import router as auth_router
+from backend.app.api.auth_links import router as auth_links_router
 from backend.app.api.projects import router as projects_router
 from backend.app.api.cameras import router as cameras_router
 from backend.app.api.media import router as media_router
@@ -52,7 +53,9 @@ except Exception as e:  # noqa: BLE001
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if missing := missing_settings():
+    if settings.AUTH_PROVIDER == "firebase":
+        logger.info("Accounts use Firebase. Invitation emails still use the email provider.")
+    elif missing := missing_settings():
         logger.error("Sign-up and password reset will not work: email is not set up, missing: %s", ", ".join(missing))
     elif using_testing_sender():
         logger.warning("Email uses Resend's testing sender: only the Resend account's own address receives anything. Verify a domain before inviting people.")
@@ -121,7 +124,7 @@ async def database_unavailable_handler(request, exc):
         headers={"Retry-After": "5"},
     )
 
-for api_router in (auth_router, projects_router, cameras_router, media_router, violations_router, safety_router,
+for api_router in (auth_router, auth_links_router, projects_router, cameras_router, media_router, violations_router, safety_router,
                    documents_router, workspace_router, audit_router):
     app.include_router(api_router, prefix=settings.API_V1_STR)
 

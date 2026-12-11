@@ -1,10 +1,41 @@
 import { User } from '../types';
 import api, { describeApiError } from './api';
 
+const ask = async <T = any>(path: string, body: object, fallback: string): Promise<T> => {
+  try { return (await api.post(path, body)).data; } catch (error) { throw new Error(describeApiError(error, fallback)); }
+};
+
 export const authService = {
-  /** Says up front when codes cannot reach everyone. Best effort: the form works without it. */
-  async emailNotice(): Promise<string> {
-    try { return (await api.get('/auth/email-status')).data.notice ?? ''; } catch { return ''; }
+  /** Whether this server sends codes or links, and whether email is limited right now. */
+  async emailStatus(): Promise<{ notice: string; method: 'code' | 'link' }> {
+    try {
+      const { notice, method } = (await api.get('/auth/email-status')).data;
+      return { notice: notice ?? '', method: method === 'link' ? 'link' : 'code' };
+    } catch { return { notice: '', method: 'code' }; }
+  },
+
+  async signupLink(email: string, fullName: string, password: string) {
+    return ask<{ message: string; cooldown: number }>('/auth/signup-link', { email: email.trim().toLowerCase(), full_name: fullName.trim(), password }, 'The account could not be created. Please try again.');
+  },
+  async resendLink(email: string) {
+    return ask<{ message: string; cooldown: number }>('/auth/resend-link', { email: email.trim().toLowerCase() }, 'A new link could not be sent.');
+  },
+  async checkLink(code: string) {
+    return ask<{ kind: 'confirm' | 'reset'; email: string }>('/auth/check-link', { code }, 'This link could not be checked.');
+  },
+  async confirmLink(code: string, password: string) {
+    return this.storeSession(await ask('/auth/confirm-link', { code, password }, 'The address could not be confirmed.'));
+  },
+  async resetLink(code: string, newPassword: string) {
+    return this.storeSession(await ask('/auth/reset-link', { code, new_password: newPassword }, 'The password could not be changed.'));
+  },
+
+  /** Back from Firebase's own page, where the address was confirmed or the new password was chosen. */
+  async checkBack(mail: string) {
+    return ask<{ kind: 'confirm' | 'reset'; email: string }>('/auth/check-back', { mail }, 'This link could not be checked.');
+  },
+  async finishLink(mail: string, password: string) {
+    return this.storeSession(await ask('/auth/finish-link', { mail, password }, 'You could not be signed in.'));
   },
 
   async sendSignupOtp(email: string, fullName?: string) {
@@ -70,6 +101,7 @@ export const authService = {
       if (status === 403 && detail && detail.toLowerCase().includes('verification')) {
         const err: any = new Error(detail);
         err.isUnverified = true;
+        err.byLink = detail.toLowerCase().includes('link');
         throw err;
       }
       throw new Error(describeApiError(error, 'Invalid email or password.'));
@@ -100,6 +132,9 @@ export const authService = {
   },
 
   async signOut() {
+    // Ends the session on the server too. Best effort: signing out here must work without a connection.
+    const token = localStorage.getItem('buildsmart_token');
+    if (token) api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
     localStorage.removeItem('buildsmart_current_user');
     localStorage.removeItem('buildsmart_token');
     localStorage.removeItem('buildsmart_user');

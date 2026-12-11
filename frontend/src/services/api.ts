@@ -92,7 +92,7 @@ const stopTracking = (config?: TrackedConfig) => {
 // ---------------------------------------------------------------------------
 export const SESSION_EXPIRED_EVENT = 'buildsmart:session-expired';
 export const AUTH_NOTICE_KEY = 'buildsmart_auth_notice';
-const AUTH_ENDPOINTS = ['/auth/login', '/auth/send-signup-otp', '/auth/resend-signup-otp', '/auth/verify-signup-otp', '/auth/reset-password', '/auth/forgot-password'];
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/send-signup-otp', '/auth/resend-signup-otp', '/auth/verify-signup-otp', '/auth/reset-password', '/auth/forgot-password', '/auth/signup-link', '/auth/resend-link', '/auth/check-link', '/auth/confirm-link', '/auth/reset-link', '/auth/check-back', '/auth/finish-link', '/auth/logout'];
 
 export const clearStoredSession = () => {
   localStorage.removeItem('buildsmart_token');

@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -45,6 +46,13 @@ class Settings:
     # Optional pattern for further allowed addresses, matched against the whole origin. Every Vercel
     # deployment gets its own address, so a fixed list alone locks out all but the main ones.
     CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None
+
+    # --- Accounts ---
+    # local: passwords are checked here and codes are sent by the email provider below.
+    # firebase: Firebase checks passwords and sends the confirmation and reset links, see FIREBASE_MIGRATION.md.
+    AUTH_PROVIDER = os.getenv("AUTH_PROVIDER", "").strip().lower() or "local"
+    FIREBASE_SERVICE_ACCOUNT_JSON = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+    FIREBASE_WEB_API_KEY = os.getenv("FIREBASE_WEB_API_KEY", "").strip()
 
     # --- Transactional email (signup OTP) ---
     # EMAIL_PROVIDER: brevo | resend | smtp | console (console = dev only, prints to server log)
@@ -94,6 +102,28 @@ class Settings:
     def is_production(self) -> bool:
         return self.APP_ENV == "production"
 
+    def firebase_account(self) -> dict:
+        """The service account. Errors name the setting and never repeat its content."""
+        try:
+            account = json.loads(self.FIREBASE_SERVICE_ACCOUNT_JSON)
+            complete = account["type"] == "service_account" and account["project_id"] and account["client_email"] and \
+                "PRIVATE KEY" in account["private_key"]
+        except (ValueError, KeyError, TypeError):
+            complete = False
+        if not complete:
+            raise RuntimeError("FIREBASE_SERVICE_ACCOUNT_JSON must hold the whole content of the private key file from Firebase.") from None
+        return account
+
+    def check_accounts(self) -> None:
+        if self.AUTH_PROVIDER not in ("local", "firebase"):
+            raise RuntimeError("AUTH_PROVIDER must be local or firebase.")
+        if self.AUTH_PROVIDER == "firebase":
+            self.firebase_account()
+            if not self.FIREBASE_WEB_API_KEY:
+                raise RuntimeError("FIREBASE_WEB_API_KEY is missing. It is needed when AUTH_PROVIDER is firebase.")
+            if self.is_production and os.getenv("FIREBASE_AUTH_EMULATOR_HOST"):
+                raise RuntimeError("FIREBASE_AUTH_EMULATOR_HOST is for tests only: the test tool's tokens are not signed.")
+
 
 if not Settings.DATABASE_URL:
     raise RuntimeError(
@@ -106,3 +136,4 @@ if Settings.APP_ENV == "production" and len(os.getenv("SECRET_KEY", "")) < 24:
     )
 
 settings = Settings()
+settings.check_accounts()

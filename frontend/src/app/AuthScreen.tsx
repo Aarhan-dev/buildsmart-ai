@@ -4,10 +4,12 @@ import { useBuilderData } from '../context/BuilderDataContext';
 import { authService } from '../services/authService';
 import { AUTH_NOTICE_KEY } from '../services/api';
 import { href, navigate, useRoute } from '../lib/router';
-import { Button, Field, Notice } from '../ui/kit';
+import { clearCache } from '../lib/data';
+import { Button, Field, LinkButton, Loading, Notice } from '../ui/kit';
 import { Logo, Pictogram } from '../ui/icons';
 
-type Mode = 'login' | 'signup' | 'verify' | 'forgot' | 'reset';
+/** verify and reset take a code; opened and mailed only say that a link was sent. The server decides which are used. */
+type Mode = 'login' | 'signup' | 'verify' | 'forgot' | 'reset' | 'opened' | 'mailed';
 
 const CHECKS: { item: string; label: string; note: string }[] = [
   { item: 'helmet', label: 'Helmets', note: 'Missing helmets are flagged on people the camera can see clearly.' },
@@ -63,6 +65,27 @@ const Landing = () => {
   );
 };
 
+/** The page around every sign-in form. */
+const Frame: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => {
+  useEffect(() => { document.title = `${title} · SafeSite 360`; }, [title]);
+  return (
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <aside className="hidden flex-col justify-between bg-accent p-10 text-white lg:flex">
+        <a href="#/"><Logo inverse /></a>
+        <div><p className="max-w-[20ch] font-head text-[38px] font-semibold leading-[1.12]">Every finding gets a person, a due date and a sign-off.</p><div className="mt-8 flex gap-3">{['helmet', 'vest', 'gloves', 'goggles', 'boots'].map(i => <span key={i} className="rounded-full ring-2 ring-white"><Pictogram name={i} size={48} /></span>)}</div></div>
+        <p className="text-[14px] text-white/85">By BuildSmart</p>
+      </aside>
+      <main className="flex flex-col justify-center bg-panel px-5 py-10 sm:px-10">
+        <div className="mx-auto w-full max-w-[400px]">
+          <a href="#/" className="mb-9 inline-block lg:hidden"><Logo /></a>
+          <h1 className="text-[28px]">{title}</h1>
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+};
+
 const AuthForms: React.FC<{ start: Mode }> = ({ start }) => {
   const { setCurrentUser } = useBuilderData();
   const [mode, setMode] = useState<Mode>(start);
@@ -73,10 +96,10 @@ const AuthForms: React.FC<{ start: Mode }> = ({ start }) => {
   const [wait, setWait] = useState(0);
   const [valid, setValid] = useState(10);
   const [emailNotice, setEmailNotice] = useState('');
-  useEffect(() => { if (start === 'signup') void authService.emailNotice().then(setEmailNotice); }, [start]);
+  const [links, setLinks] = useState(false);
+  useEffect(() => { void authService.emailStatus().then(s => { setEmailNotice(s.notice); setLinks(s.method === 'link'); }); }, []);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF(v => ({ ...v, [k]: k === 'code' ? e.target.value.replace(/\D/g, '').slice(0, 6) : e.target.value }));
 
-  useEffect(() => { document.title = `${{ login: 'Sign in', signup: 'Create account', verify: 'Verify email', forgot: 'Reset password', reset: 'Reset password' }[mode]} · SafeSite 360`; }, [mode]);
   const counting = wait > 0;
   useEffect(() => {
     if (!counting) return;
@@ -89,56 +112,106 @@ const AuthForms: React.FC<{ start: Mode }> = ({ start }) => {
     setBusy(true); setError(''); setInfo('');
     try { await fn(); } catch (e: any) {
       setError(e.message);
-      if (e.isUnverified) { setMode('signup'); setInfo('This email is not verified yet. Create the account again to get a new code.'); }
+      if (e.isUnverified && e.byLink) { setError(''); setMode('opened'); setWait(0); setInfo('This address is not confirmed yet. Open the link we sent you and press Continue there, or ask for a new link.'); }
+      else if (e.isUnverified) { setMode('signup'); setInfo('This email is not verified yet. Create the account again to get a new code.'); }
     } finally { setBusy(false); }
   };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if ((mode === 'signup' || mode === 'reset') && f.password.length < 8) { setError('Use at least 8 characters for the password.'); return; }
     void run(async () => {
+      const byLink = mode === 'signup' || mode === 'forgot' ? (await authService.emailStatus()).method === 'link' : links;
       if (mode === 'login') enter((await authService.signIn(f.email, f.password)).user);
-      if (mode === 'signup') { const r = await authService.sendSignupOtp(f.email, f.name); setWait(r.cooldown); setValid(Math.max(1, Math.floor(r.expires_in / 60))); setF(v => ({ ...v, code: '' })); setMode('verify'); }
+      if (mode === 'signup' && byLink) { const r = await authService.signupLink(f.email, f.name, f.password); setWait(r.cooldown); setMode('opened'); }
+      else if (mode === 'signup') { const r = await authService.sendSignupOtp(f.email, f.name); setWait(r.cooldown); setValid(Math.max(1, Math.floor(r.expires_in / 60))); setF(v => ({ ...v, code: '' })); setMode('verify'); }
       if (mode === 'verify') enter((await authService.verifySignupOtp(f.email, f.code, f.password, f.name)).user);
-      if (mode === 'forgot') { const r = await authService.forgotPassword(f.email); setInfo(r.message); setWait(60); setF(v => ({ ...v, code: '', password: '' })); setMode('reset'); }
+      if (mode === 'forgot') { const r = await authService.forgotPassword(f.email); setInfo(r.message); setWait(60); setF(v => ({ ...v, code: '', password: '' })); setMode(byLink ? 'mailed' : 'reset'); }
       if (mode === 'reset') enter((await authService.resetPassword(f.email, f.code, f.password)).user);
     });
   };
   const resend = () => run(async () => {
-    if (mode === 'verify') { const r = await authService.resendSignupOtp(f.email, f.name); setWait(r.cooldown); setInfo('A new code is on its way. Older codes no longer work.'); }
+    if (mode === 'opened') { const r = await authService.resendLink(f.email); setWait(r.cooldown); setInfo(r.message); }
+    else if (mode === 'verify') { const r = await authService.resendSignupOtp(f.email, f.name); setWait(r.cooldown); setInfo('A new code is on its way. Older codes no longer work.'); }
     else { setInfo((await authService.forgotPassword(f.email)).message); setWait(60); }
   });
 
-  const title = { login: 'Sign in', signup: 'Create your account', verify: 'Check your email', forgot: 'Reset your password', reset: 'Choose a new password' }[mode];
+  const title = { login: 'Sign in', signup: 'Create your account', verify: 'Check your email', forgot: 'Reset your password', reset: 'Choose a new password', opened: 'Check your email', mailed: 'Check your email' }[mode];
   const codeField = <Field label="6-digit code"><input inputMode="numeric" autoComplete="one-time-code" required pattern="\d{6}" title="6 digits" value={f.code} onChange={set('code')} autoFocus className="text-[22px] tracking-[.35em]" /></Field>;
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="hidden flex-col justify-between bg-accent p-10 text-white lg:flex">
-        <a href="#/"><Logo inverse /></a>
-        <div><p className="max-w-[20ch] font-head text-[38px] font-semibold leading-[1.12]">Every finding gets a person, a due date and a sign-off.</p><div className="mt-8 flex gap-3">{['helmet', 'vest', 'gloves', 'goggles', 'boots'].map(i => <span key={i} className="rounded-full ring-2 ring-white"><Pictogram name={i} size={48} /></span>)}</div></div>
-        <p className="text-[14px] text-white/85">By BuildSmart</p>
-      </aside>
-      <main className="flex flex-col justify-center bg-panel px-5 py-10 sm:px-10">
-        <div className="mx-auto w-full max-w-[400px]">
-          <a href="#/" className="mb-9 inline-block lg:hidden"><Logo /></a>
-          <h1 className="text-[28px]">{title}</h1>
+    <Frame title={title}>
           {mode === 'verify' && <p className="mt-1 text-soft">We sent a code to <strong className="text-ink">{f.email}</strong>. It is valid for {valid} {valid === 1 ? 'minute' : 'minutes'}. Check the spam folder if it does not arrive.</p>}
-          {mode === 'forgot' && <p className="mt-1 text-soft">Enter your email address and we will send you a code.</p>}
-          <div className="mt-5 space-y-3" aria-live="polite">{emailNotice && !error && mode === 'signup' && <Notice tone="warn">{emailNotice}</Notice>}{info && <Notice>{info}</Notice>}{error && <Notice tone="error">{error}</Notice>}</div>
-          <form onSubmit={submit} className="mt-4 space-y-4">
+          {mode === 'opened' && <p className="mt-1 text-soft">Open the link sent to <strong className="text-ink">{f.email}</strong>, press Continue on the page that opens, and enter the password you chose. Nothing there after a few minutes? Check the spam folder. If you already have an account with this address, no link is sent: sign in or reset your password instead.</p>}
+          {mode === 'forgot' && <p className="mt-1 text-soft">Enter your email address and we will send you a {links ? 'link' : 'code'}.</p>}
+          <div className="mt-5 space-y-3" aria-live="polite">{emailNotice && !error && (mode === 'signup' || links && mode === 'forgot') && <Notice tone="warn">{emailNotice}</Notice>}{info && <Notice>{info}</Notice>}{error && <Notice tone="error">{error}</Notice>}</div>
+          {mode !== 'opened' && mode !== 'mailed' && <form onSubmit={submit} className="mt-4 space-y-4">
             {mode === 'signup' && <Field label="Full name"><input required minLength={2} autoComplete="name" value={f.name} onChange={set('name')} /></Field>}
             {['login', 'signup', 'forgot'].includes(mode) && <Field label="Email"><input type="email" required autoComplete="email" value={f.email} onChange={set('email')} /></Field>}
             {(mode === 'verify' || mode === 'reset') && codeField}
             {['login', 'signup', 'reset'].includes(mode) && <Field label={mode === 'reset' ? 'New password' : 'Password'} hint={mode === 'login' ? undefined : 'At least 8 characters.'}><input type="password" required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={f.password} onChange={set('password')} /></Field>}
-            <Button type="submit" kind="primary" busy={busy} className="min-h-[44px] w-full">{{ login: 'Sign in', signup: 'Send verification code', verify: 'Verify and continue', forgot: 'Send reset code', reset: 'Save password and sign in' }[mode]}</Button>
-          </form>
+            <Button type="submit" kind="primary" busy={busy} className="min-h-[44px] w-full">{{ login: 'Sign in', signup: links ? 'Create account' : 'Send verification code', verify: 'Verify and continue', forgot: links ? 'Send reset link' : 'Send reset code', reset: 'Save password and sign in' }[mode]}</Button>
+          </form>}
           <div className="mt-5 space-y-2 text-[14.5px]">
-            {(mode === 'verify' || mode === 'reset') && <p className="flex items-center justify-between"><button type="button" disabled={wait > 0 || busy} onClick={resend} className="font-medium text-accent hover:underline disabled:text-soft disabled:no-underline">{wait > 0 ? `Send a new code in ${wait} s` : 'Send a new code'}</button><button type="button" onClick={() => { setMode(mode === 'verify' ? 'signup' : 'forgot'); setError(''); }} className="text-accent hover:underline">Change email</button></p>}
+            {['verify', 'reset', 'opened', 'mailed'].includes(mode) && <p className="flex items-center justify-between"><button type="button" disabled={wait > 0 || busy} onClick={resend} className="font-medium text-accent hover:underline disabled:text-soft disabled:no-underline">{`Send a new ${mode === 'opened' || mode === 'mailed' ? 'link' : 'code'}${wait > 0 ? ` in ${wait} s` : ''}`}</button><button type="button" onClick={() => { setMode(mode === 'verify' || mode === 'opened' ? 'signup' : 'forgot'); setError(''); }} className="text-accent hover:underline">Change email</button></p>}
             {mode === 'login' && <><p><a href={href('forgot')} className="font-medium text-accent hover:underline">Forgot your password?</a></p><p className="text-soft">New here? <a href={href('signup')} className="font-medium text-accent hover:underline">Create an account</a></p></>}
-            {(mode === 'signup' || mode === 'forgot') && <p className="text-soft">Already have an account? <a href={href('login')} className="font-medium text-accent hover:underline">Sign in</a></p>}
+            {['signup', 'forgot', 'opened', 'mailed'].includes(mode) && <p className="text-soft">{mode === 'mailed' ? 'Remembered it?' : 'Already have an account?'} <a href={href('login')} onClick={() => setMode('login')} className="font-medium text-accent hover:underline">Sign in</a></p>}
             {mode === 'signup' && <p className="text-soft">Invited to a project? Sign up with the email address the invitation was sent to.</p>}
           </div>
-        </div>
-      </main>
-    </div>
+    </Frame>
+  );
+};
+
+/**
+ * Where the links in emails lead, with one of two secrets. `mail`: Firebase's own page did its part and its Continue
+ * button opened this one, so only the password is needed. `code`: this page does everything. Looking uses up neither.
+ */
+export const LinkScreen: React.FC = () => {
+  const { currentUser, setCurrentUser } = useBuilderData();
+  const { query } = useRoute();
+  const back = query.get('mail') ?? '';
+  const code = back || (query.get('code') ?? '');
+  const [link, setLink] = useState<{ kind: 'confirm' | 'reset'; email: string } | null>(null);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [dead, setDead] = useState('');
+  const [error, setError] = useState('');
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    let current = true;
+    setLink(null); setDead('');
+    if (!code) { setDead('This link is incomplete. Copy the whole link from the email, or ask for a new one.'); return; }
+    (back ? authService.checkBack(back) : authService.checkLink(code)).then(l => { if (current) setLink(l); }, e => { if (current) setDead(e.message); });
+    return () => { current = false; };
+  }, [back, code, tries]);
+  const confirm = link?.kind === 'confirm';
+  const choosing = !confirm && !back;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (choosing && password.length < 8) { setError('Use at least 8 characters for the password.'); return; }
+    setBusy(true); setError('');
+    try {
+      const { user } = back ? await authService.finishLink(back, password) : confirm ? await authService.confirmLink(code, password) : await authService.resetLink(code, password);
+      if (currentUser && currentUser.id !== user.id) clearCache();  // the link may belong to someone other than the person signed in
+      navigate('dashboard', undefined, true);
+      setCurrentUser(user);
+    } catch (e: any) { setError(e.message); setBusy(false); }
+  };
+  const title = dead ? 'This link does not work' : !link ? 'Checking your link' : confirm ? (back ? 'One last step' : 'Confirm your email') : choosing ? 'Choose a new password' : 'Sign in with your new password';
+  return (
+    <Frame title={title}>
+      {!link && !dead && <div className="mt-5"><Loading label="One moment" /></div>}
+      {dead && <><div className="mt-5" aria-live="polite"><Notice tone="error">{dead}</Notice></div>
+        <div className="mt-5 flex flex-wrap gap-2"><LinkButton kind="primary" href={href('forgot')}>Reset password</LinkButton><LinkButton href={href('signup')}>Create account</LinkButton><LinkButton href={href('login')}>Sign in</LinkButton></div>
+        {code && <p className="mt-5 text-[14.5px]"><button type="button" onClick={() => setTries(t => t + 1)} className="font-medium text-accent hover:underline">Try this link again</button></p>}</>}
+      {link && <>
+        <p className="mt-1 text-soft">{confirm ? <>Enter the password you chose when you signed up as <strong className="text-ink">{link.email}</strong>. This shows the account is yours.</> : back ? <>Enter the new password you just chose for <strong className="text-ink">{link.email}</strong>. Other devices will be signed out.</> : <>For the account <strong className="text-ink">{link.email}</strong>. Other devices will be signed out.</>}</p>
+        <div className="mt-5" aria-live="polite">{error && <Notice tone="error">{error}</Notice>}</div>
+        <form onSubmit={submit} className="mt-4 space-y-4">
+          <input type="text" autoComplete="username" value={link.email} readOnly hidden />
+          <Field label={confirm ? 'Password' : 'New password'} hint={choosing ? 'At least 8 characters.' : undefined}><input type="password" required autoFocus autoComplete={choosing ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} /></Field>
+          <Button type="submit" kind="primary" busy={busy} className="min-h-[44px] w-full">{confirm ? 'Confirm and continue' : choosing ? 'Save password and sign in' : 'Sign in'}</Button>
+        </form>
+        <p className="mt-5 text-[14.5px] text-soft">{choosing ? 'Did not ask for this?' : confirm ? 'Forgot it already?' : 'Not the one you chose?'} {!choosing ? <a href={href('forgot')} className="font-medium text-accent hover:underline">Reset your password</a> : 'Close this page. Your password stays as it is.'}</p>
+      </>}
+    </Frame>
   );
 };

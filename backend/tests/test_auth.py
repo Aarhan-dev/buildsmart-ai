@@ -57,7 +57,10 @@ def test_change_password_and_profile(signup, client):
 
 def test_every_route_needs_a_session(client):
     open_paths = {"/api/auth/send-signup-otp", "/api/auth/resend-signup-otp", "/api/auth/verify-signup-otp", "/api/auth/register", "/api/auth/login",
-                  "/api/auth/forgot-password", "/api/auth/reset-password", "/api/media/{token}", "/", "/health", "/health/ready", "/api/auth/email-status"}
+                  "/api/auth/forgot-password", "/api/auth/reset-password", "/api/media/{token}", "/", "/health", "/health/ready", "/api/auth/email-status",
+                  # links are their own proof; they answer 404 while AUTH_PROVIDER is local
+                  "/api/auth/signup-link", "/api/auth/resend-link", "/api/auth/check-link", "/api/auth/confirm-link", "/api/auth/reset-link",
+                  "/api/auth/check-back", "/api/auth/finish-link"}
     checked = 0
     for path, methods in client.get("/openapi.json").json()["paths"].items():
         if path in open_paths:

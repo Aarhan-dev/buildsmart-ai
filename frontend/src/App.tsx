@@ -10,6 +10,7 @@ import { navigate, useRoute } from './lib/router';
 import { Button, Empty, LinkButton, Loading, Notice, Page } from './ui/kit';
 
 const AuthScreen = lazy(() => import('./app/AuthScreen').then(m => ({ default: m.AuthScreen })));
+const LinkScreen = lazy(() => import('./app/AuthScreen').then(m => ({ default: m.LinkScreen })));
 const GlobalSearchModal = lazy(() => import('./components/common/GlobalSearchModal').then(m => ({ default: m.GlobalSearchModal })));
 
 const DashboardScreen = lazy(() => import('./screens/Dashboard'));
@@ -107,6 +108,7 @@ const Screens = () => {
 const Main = () => {
   const { currentUser, workspaceSyncError, retryWorkspaceSync } = useBuilderData();
   const [search, setSearch] = useState(false);
+  const link = useRoute().path[0] === 'link';
 
   // One request wakes a sleeping backend while the user is still reading or typing.
   useEffect(() => {
@@ -122,6 +124,7 @@ const Main = () => {
   const uid = currentUser?.id;
   useEffect(() => { if (!uid) clearCache(); }, [uid]);
 
+  if (link) return <><ConnectionStatusBanner /><Suspense fallback={<div className="p-6"><Loading /></div>}><LinkScreen /></Suspense></>;
   if (!currentUser) return <><ConnectionStatusBanner /><Suspense fallback={<div className="p-6"><Loading /></div>}><AuthScreen /></Suspense></>;
   return (
     <SafetyProvider key={currentUser.id}>

@@ -16,7 +16,7 @@ from backend.app.core.security import (
 )
 from backend.app.models.models import User
 from backend.app.models.email_verification import EmailVerification
-from backend.app.models.safety import PasswordReset, UserSecurity
+from backend.app.models.safety import PasswordReset
 from backend.app.services.email_service import (
     TESTING_NOTICE,
     EmailDeliveryError,
@@ -47,7 +47,15 @@ from backend.app.schemas.schemas import (
     SignupOtpVerify,
     ResendOtpRequest,
 )
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+
+import jwt
+
+from backend.app.core.security import oauth2_scheme, session_fingerprint
+from backend.app.models.identity import EndedSession
+from backend.app.services import accounts, firebase_auth as firebase
+from backend.app.services.accounts import revoke_tokens as _revoke_tokens
+from backend.app.services.audit import audit
 
 logger = logging.getLogger("buildsmart.auth")
 
@@ -86,8 +94,11 @@ def _verification_row(db: Session, email: str, lock: bool = False):
 
 @router.get("/email-status")
 def email_status():
-    """Shown before someone fills in the sign-up form, so nobody finds out at the last step that no code can reach them."""
-    return {"notice": current_fault() or (TESTING_NOTICE if using_testing_sender() else None)}
+    """Shown before someone fills in the sign-up form, so nobody finds out at the last step that no code can reach them.
+    `method` tells the page whether this server works with codes or with links."""
+    if firebase.enabled():
+        return {"notice": firebase.current_fault(), "method": "link"}
+    return {"notice": current_fault() or (TESTING_NOTICE if using_testing_sender() else None), "method": "code"}
 
 
 @router.post("/send-signup-otp")
@@ -96,6 +107,8 @@ def send_signup_otp(
     request: Request,
     db: Session = Depends(get_db)
 ):
+    if firebase.enabled():
+        raise HTTPException(409, "Sign-up now works with a link instead of a code. Please reload the page.")
     email = _normalize_email(req.email)
 
     existing_user = db.query(User).filter(User.email == email).first()
@@ -309,23 +322,18 @@ def login(
     if not login_email_limiter.hit(email) or not login_ip_limiter.hit(_client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many sign-in attempts. Please wait 15 minutes and try again.")
 
-    user = (
-        db.query(User)
-        .filter(User.email == email)
-        .first()
-    )
+    if firebase.enabled():
+        try:
+            user = accounts.sign_in(db, email, login_data.password)
+        except firebase.FirebaseError as e:
+            logger.error("Sign-in not possible: %s", e.code)
+            raise HTTPException(e.status, e.public)
+    else:
+        user = db.query(User).filter(User.email == email).first()
+        if user and not verify_password(login_data.password, user.password_hash):
+            user = None
 
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    if not verify_password(
-        login_data.password,
-        user.password_hash
-    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
@@ -341,7 +349,8 @@ def login(
     if not getattr(user, "is_verified", True):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Email verification required. Please verify your email OTP to activate your account."
+            detail="Email verification required. Open the link we sent you and press Continue there." if firebase.enabled()
+            else "Email verification required. Please verify your email OTP to activate your account."
         )
 
     token = create_access_token(
@@ -389,15 +398,6 @@ def _check_password(password: str) -> None:
         raise HTTPException(400, f"Password must be at least {MIN_PASSWORD_LENGTH} characters long.")
 
 
-def _revoke_tokens(db: Session, user_id: int) -> None:
-    row = db.get(UserSecurity, user_id)
-    if row:
-        row.tokens_valid_from = utcnow()
-    else:
-        db.add(UserSecurity(user_id=user_id, tokens_valid_from=utcnow()))
-    db.flush()
-
-
 def _token(user: User) -> TokenResponse:
     return TokenResponse(access_token=create_access_token({"sub": str(user.id), "role": user.role}), token_type="bearer", user=user)
 
@@ -417,13 +417,35 @@ def change_password(body: PasswordChange, db: Session = Depends(get_db), user: U
     """Ends every other session and returns a new token for this one."""
     if not login_email_limiter.hit(f"change:{user.id}"):
         raise HTTPException(429, "Too many attempts. Please wait 15 minutes and try again.")
-    if not verify_password(body.current_password, user.password_hash):
-        raise HTTPException(400, "Your current password is not correct.")
-    _check_password(body.new_password)
-    user.password_hash = get_password_hash(body.new_password)
-    _revoke_tokens(db, user.id)
+    try:
+        if firebase.enabled():
+            current = accounts.sign_in(db, user.email, body.current_password)
+        else:
+            current = verify_password(body.current_password, user.password_hash)
+        if not current:
+            raise HTTPException(400, "Your current password is not correct.")
+        _check_password(body.new_password)
+        accounts.set_password(db, user, body.new_password)
+    except firebase.FirebaseError as e:
+        logger.error("Password not changed: %s", e.code)
+        db.rollback()
+        if e.kind == "weak":
+            raise HTTPException(400, "This password is too weak. Please choose a longer one with letters, numbers and symbols.")
+        raise HTTPException(e.status, e.public)
+    audit(db, user, "Password changed", "Account", None, "Changed the password and signed out other devices")
     db.commit()
     return _token(user)
+
+
+@router.post("/logout")
+def logout(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Ends this session on the server, so a copy of the token is worth nothing."""
+    now = utcnow()
+    db.query(EndedSession).filter(EndedSession.expires_at < now).delete()
+    expires = datetime.fromtimestamp(jwt.decode(token, options={"verify_signature": False})["exp"], timezone.utc).replace(tzinfo=None)
+    db.merge(EndedSession(fingerprint=session_fingerprint(token), expires_at=expires))
+    db.commit()
+    return {"signed_out": True}
 
 
 @router.post("/logout-all", response_model=TokenResponse)
@@ -431,6 +453,22 @@ def logout_everywhere(db: Session = Depends(get_db), user: User = Depends(get_cu
     _revoke_tokens(db, user.id)
     db.commit()
     return _token(user)
+
+
+RESET_LINK_SENT = {"message": "If an account exists for this email, a link to choose a new password is on its way. "
+                              "Check the spam folder too, and allow a few minutes."}
+
+
+def _deliver_reset_link(user_id: int, email: str) -> None:
+    with SessionLocal() as db:
+        try:
+            if user := db.get(User, user_id):
+                firebase.send_reset(email, accounts.way_back(db, user, "reset"))
+        except firebase.FirebaseError as e:
+            logger.error("Password reset link not sent: %s", e.code)
+            db.rollback()
+            db.query(PasswordReset).filter(PasswordReset.email == email).update({"last_sent_at": None})
+            db.commit()
 
 
 RESET_SENT = {"message": "If an account exists for this email, a reset code is on its way."}
@@ -449,6 +487,8 @@ def _deliver_reset(email: str, code: str, name: str) -> None:
 
 def _reset_answer():
     """The same for every address, whether or not it has an account."""
+    if firebase.enabled():
+        return JSONResponse({"detail": fault}, 503) if (fault := firebase.current_fault()) else RESET_LINK_SENT
     if fault := current_fault():
         return JSONResponse({"detail": fault}, 503)  # returned, not raised: raising would cancel the attempt that can clear the fault
     return {"message": "If an account exists for this email, we are trying to send it a reset code. "
@@ -461,7 +501,7 @@ def forgot_password(req: PasswordResetRequest, request: Request, background: Bac
     email = _normalize_email(req.email)
     if not ip_send_limiter.hit(_client_ip(request)):
         raise HTTPException(429, "Too many requests from your network. Please try again later.")
-    if not email_is_configured():
+    if not firebase.enabled() and not email_is_configured():
         logger.error("Password reset refused: email is not set up, missing: %s", ", ".join(missing_settings()))
         raise HTTPException(503, "Passwords can't be reset yet because this server isn't set up to send email. Please contact the site's administrator.")
     user = db.query(User).filter(User.email == email, User.is_active.is_(True)).first()
@@ -476,6 +516,11 @@ def forgot_password(req: PasswordResetRequest, request: Request, background: Bac
     if not row.send_window_start or (now - row.send_window_start).total_seconds() >= 3600:
         row.send_window_start, row.send_count = now, 0
     if row.send_count >= settings.OTP_MAX_SENDS_PER_HOUR:
+        return _reset_answer()
+    if firebase.enabled():
+        row.last_sent_at, row.send_count, row.attempts_left = now, row.send_count + 1, 0
+        db.commit()
+        background.add_task(_deliver_reset_link, user.id, email)
         return _reset_answer()
     code = generate_otp()
     row.otp_hash, row.expires_at = hash_otp(f"reset:{email}", code), now + timedelta(seconds=settings.OTP_EXPIRY_SECONDS)
@@ -503,8 +548,12 @@ def reset_password(req: ResetConfirm, request: Request, db: Session = Depends(ge
     if not user:
         raise invalid
     row.otp_hash, row.attempts_left = None, 0
-    user.password_hash = get_password_hash(req.new_password)
+    try:
+        accounts.set_password(db, user, req.new_password)
+    except firebase.FirebaseError as e:  # a code from before links were switched on
+        db.rollback()
+        raise HTTPException(e.status, e.public)
     user.is_verified = True  # the code proved ownership of the inbox
-    _revoke_tokens(db, user.id)
+    audit(db, user, "Password reset", "Account", None, "Chose a new password with a code sent by email")
     db.commit()
     return _token(user)

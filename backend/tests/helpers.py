@@ -14,6 +14,11 @@ os.environ.update(
     SUPABASE_URL="", SUPABASE_SERVICE_ROLE_KEY="", APP_URL="https://site.example", CORS_ORIGINS="https://site.example",
     CORS_ORIGIN_REGEX=r"https://site-[a-z0-9-]+-team\.vercel\.app", OTP_MAX_SENDS_PER_IP_PER_HOUR="1000")
 
+WITH_FIREBASE = os.getenv("TEST_AUTH") == "firebase"
+if WITH_FIREBASE:
+    from backend.tests.fake_firebase import use_test_tool  # before the settings are read
+    use_test_tool()
+
 from backend.app.services import email_service  # noqa: E402
 
 OUTBOX: list[dict] = []
