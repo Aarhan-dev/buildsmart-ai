@@ -59,24 +59,22 @@ Browser (React, Vercel) --Bearer token--> FastAPI (Render, one process) --> Post
 | Root `build_*.py`, `create_*.py`, `fix_*.py`, `update_*.py` and similar | One-off generators from the first version. **Do not run them: they overwrite source files.** Safe to delete |
 | `backend/app/api/ai_monitoring_backup.py`, `supabase_schema.sql`, `BuildSmart_AI_Master_Document.pdf` | Older design, not used |
 
-## Status, 10 December 2026
+## Status, 11 December 2026
 
 Test results are in [TESTING_REPORT.md](TESTING_REPORT.md), model results in [AI_MODEL_DOCUMENTATION.md](AI_MODEL_DOCUMENTATION.md).
 
-**Built and tested locally:** accounts, sign-up, invitations, organisations, 15 roles plus own roles, dashboards per role, projects, tasks with
+**Built, tested locally and live:** accounts, sign-up, invitations, organisations, 15 roles plus own roles, dashboards per role, projects, tasks with
 dependencies and timeline, calendar, site diary, materials and purchasing, finance, sales, customers, contractors, workforce and attendance, audits,
 inspections, violations, documents, reports and exports, photo and video analysis, live webcam monitoring (with a simulated stream), search, activity log.
 
-**Built, not proven in the real world:** email delivery (Resend is built and tested against a stand-in; needs a key, and a verified domain to reach anyone but the owner: `EMAIL_SETUP.md`), RTSP cameras on a device, physical webcams and phones, permanent file storage on Supabase (needs its key).
+**Accounts:** Firebase on the live site (`AUTH_PROVIDER=firebase`), with the own sign-in and Resend as a fallback (`local`). Invitations go through Resend, whose testing sender reaches only the owner.
 
-**Partial:** gloves and eye protection raise many false alarms; boots raise no alerts; very dark frames are refused; continuous CCTV needs an always-on server with more CPU than Render's free plan.
+**Built, not proven in the real world:** RTSP cameras on a device, physical webcams and phones, permanent file storage on Supabase (needs its key).
+
+**Partial:** gloves are reported cautiously (recall .41), eye protection alerts are right four times in five; boots raise no alerts; very dark frames are refused; continuous CCTV needs an always-on server with more CPU than Render's free plan.
 
 **Not started:** ONVIF discovery, SMS or WhatsApp alerts, harness, fall, fire or vehicle detection, payment providers, bank or accounting links.
 
-## Before this version goes live
+## Next
 
-1. Commit, push the branch, check the Vercel preview, merge. Tables and columns are added at the first start; back up the database before that.
-2. Set in Render: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`, `SUPABASE_SERVICE_ROLE_KEY`, `STORAGE_PROVIDER`, and best also `CAMERA_CREDENTIALS_KEY`. Without email nobody new can sign up or be invited.
-3. Sign up with a real address and confirm that the code arrives.
-4. Open the app with a real webcam and one real CCTV camera.
-5. Consider moving the API next to the database (both in Singapore): the largest speed gain available.
+See section 22 of [FINAL_REPORT.md](FINAL_REPORT.md).

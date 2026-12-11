@@ -1,6 +1,6 @@
 # Moving accounts to Firebase Authentication
 
-Status: **live since 11 December 2026, 13:23 UTC**, with version `d721e75`. Going back: section 10.
+Status: **live since 11 December 2026, 13:23 UTC**, with version `d721e75`; part of the complete platform since `c4d6be7`. Going back: section 10.
 To keep someone out, disable them under Authentication > Users in the Firebase console, do not delete them: someone who was deleted there gets their account back with a password reset.
 
 ## 1. How accounts work today

@@ -1,11 +1,29 @@
 # Testing report
 
-10 December 2026, on an Apple M1 with Chrome's engine. Detection accuracy is in [AI_MODEL_DOCUMENTATION.md](AI_MODEL_DOCUMENTATION.md).
-The first part describes the new platform (branch `feat/construction-platform`, local only). The live site runs the earlier version; see the end.
+11 December 2026, on an Apple M1 with Chrome's engine. Detection accuracy is in [AI_MODEL_DOCUMENTATION.md](AI_MODEL_DOCUMENTATION.md).
 
-## Automated backend tests: 112 passed on SQLite
+## Release of 11 December 2026 (`c4d6be7`)
 
-The first 94 also passed on PostgreSQL. The 18 for Resend were added later and have only run on SQLite.
+| Check | Result |
+|---|---|
+| Backend tests with local sign-in, including the Firebase tests against Google's emulator | 180 passed |
+| Backend tests with `AUTH_PROVIDER=firebase` | 133 passed, 47 that only concern the other mode skipped |
+| TypeScript check and production build | Passed |
+| Secret scan of all changes and of the pushed history | Nothing found |
+| **Photo Analysis**, local browser: upload, boxes, answer per person and item, confirm a finding | Passed |
+| **Video Analysis**, local browser: upload, boxes during playback, timeline, jump to the finding, one record for one incident (9 frames) | Passed |
+| **Live Cameras**, local browser with a recorded video in place of the webcam: possible, then confirmed after three frames, one record, stop and start again, too dark, 375 px width | Passed |
+| Old addresses (`#/media`, `#/cameras`) lead to the new section | Passed |
+| Render: start, database, accounts in Firebase mode | Live, no errors in the log |
+| Vercel: production build of the same commit | Ready |
+| Live API: 42 read routes without sign-in | 40 refuse; the other 2 are public on purpose (email status, invitation link: 404) |
+| Live API: wrong password, foreign website, interactive docs | Refused, refused, off |
+| Live pages: home, sign-in, password reset | Load |
+| **Live site after signing in: dashboards, Safety Monitoring with a real photo, video and webcam** | **Not tested yet** |
+
+## Backend tests in detail
+
+They run on SQLite. The first 94 also passed on PostgreSQL on 10 December; later ones have not been run there.
 
 Resend was tested over HTTP against `backend/tests/fake_resend.py`, which answers with the documented statuses: code sent, wrong, replaced, expired,
 used twice, waiting time, refused recipient, bad key, unverified domain, limits, outage, password reset and invitations, whose emailed link opened an account.
@@ -41,7 +59,7 @@ One harmless call with an invalid key went to the real Resend: it answered "API 
 | Attendance for a crew, daily report that takes its head count from it, material request | Passed |
 | Document upload, program file refused | Passed |
 | Violation from finding to closing by different people, audit finding verified | Passed |
-| Photo analysis: 3 people, 1 possible violation, 61% sure and waiting for review | Works as designed |
+| Photo analysis (model `ppe-1`): 3 people, 1 possible violation | Passed |
 | Video analysis of 8 seconds: 15 frames checked in 5 s, one violation, each person counted once | Passed |
 | Live webcam page: start, boxes, one record for repeated detections, stop | Passed with a **simulated** video stream |
 | CSV export of all 24 record types, safety report as PDF and CSV | Passed |
@@ -74,7 +92,7 @@ Live, each query costs about 0.2 s because the API (Ohio) and the database (Asia
 | Main script | 287 kB | 107 kB |
 | Style sheet | 11 kB | 12 kB |
 
-API memory at peak with model, photos and video: 215 MB (measured on the earlier version, same model code).
+API memory at peak with model, photos and video: 215 MB with one network; about 340 MB since the second network (measured on this Mac).
 
 ## Security
 
@@ -84,13 +102,14 @@ API memory at peak with model, photos and video: 215 MB (measured on the earlier
 
 ## Not tested
 
-- **Real email delivery.** Needs a Resend key, then a verified domain for anyone but the owner. See [EMAIL_SETUP.md](EMAIL_SETUP.md).
+- Password reset by email on the live site since Firebase was switched on (a live sign-up by email link worked). Addresses outside Google.
+- Accuracy on labelled continuous video, and on any footage of a real site of yours.
 - A physical webcam, phone camera, CCTV camera or recorder. RTSP has never been run against a device. ONVIF is not built.
 - Many simultaneous users, or monitoring for days without a restart.
 - Safari and Firefox. Screen readers.
 - Permanent storage on Supabase with the real key.
 
-## Live site (earlier version), 10 December 2026
+## Live site before this release, 10 December 2026
 
 | Check | Result |
 |---|---|
