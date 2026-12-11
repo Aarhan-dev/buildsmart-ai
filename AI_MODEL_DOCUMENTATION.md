@@ -155,7 +155,7 @@ No worker who wore a helmet, and none who wore a vest, was reported in these pic
 - The samples are small. One person more or less moves a figure by one to three points.
 - It has not been measured on footage of your own site. Do that before relying on it, and never use it as the only safety measure.
 
-Speed on an Apple M1 CPU: about 50 ms for an empty picture, 80 to 120 ms with four people. A small cloud server is several times slower. Peak memory of the API with both networks: about 340 MB.
+Processor time on an Apple M1: 150 to 190 ms for a picture with two to four people, on one thread. A small cloud server needs several seconds. The tracker follows that pace, so people are still recognised from one picture to the next. Peak memory of the API with both networks: about 340 MB.
 
 ## Training that was run
 

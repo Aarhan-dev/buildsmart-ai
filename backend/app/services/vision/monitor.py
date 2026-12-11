@@ -17,6 +17,7 @@ from backend.app.services.vision.detector import Box, get_detector, iou
 from backend.app.services.vision.ppe import Worker, assess, people
 
 WINDOW = 12
+LONGEST_GAP = 30.0  # seconds; after that a person in the same place may well be somebody else
 
 
 def brightness(image: Image.Image) -> float:
@@ -134,6 +135,8 @@ class Tracker:
         self.max_gap = max_gap_s
         self.tracks: list[Track] = []
         self._next = 1
+        self._last: float | None = None
+        self._pace = 0.0
 
     def _associate(self, workers: list[Worker]) -> list[tuple[Worker, Track]]:
         pairs = []
@@ -157,9 +160,19 @@ class Tracker:
                 out.append((w, track))
         return out
 
+    def _gap(self, t: float) -> float:
+        """
+        How long somebody may go unseen. A slow server can take longer per picture than max_gap, and nobody would ever
+        be seen twice, so the limit follows the pace. Two long steps make a slow pace, a single one is only a pause.
+        """
+        step = t - self._last if self._last is not None else 0.0
+        pace, self._last, self._pace = min(step, self._pace), t, step
+        return max(self.max_gap, min(LONGEST_GAP, 2.5 * pace))
+
     def update(self, result: dict, t: float) -> list[Event]:
         events = []
-        self.tracks = [k for k in self.tracks if t - k.last_t <= self.max_gap or k.last_t == 0.0]
+        gap = self._gap(t)
+        self.tracks = [k for k in self.tracks if t - k.last_t <= gap or k.last_t == 0.0]
         for worker, track in self._associate(result["workers"]):
             track.box, track.last_t, worker.track = worker.box, t, track.id
             flagged = findings(worker)

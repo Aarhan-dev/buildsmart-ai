@@ -24,7 +24,7 @@ const WEBCAM_HELP: Partial<Record<WebcamState, string>> = {
 };
 const FRAME_GAP_MS = 1000;
 
-interface Analysis { workers: WorkerBox[]; too_dark: boolean; at: number; frames?: number }
+interface Analysis { workers: WorkerBox[]; too_dark: boolean; at: number; frames?: number; seconds?: number }
 interface ViewProps { cam: Camera; run: boolean; snapshot: React.RefObject<(() => string | null) | null>; analysis: Analysis | null; onAnalysis: (a: Analysis | null) => void; picked: number | null }
 
 export const CameraView: React.FC<{ id: number }> = ({ id }) => {
@@ -115,7 +115,7 @@ const WebcamView: React.FC<ViewProps> = ({ cam, run, snapshot, analysis, onAnaly
           try {
             const r = await send(`post`, `/cameras/${cam.id}/frames`, blob, { headers: { 'Content-Type': 'image/jpeg' }, signal: abort.signal });
             if (stopped) return;
-            onAnalysis({ workers: r.workers, too_dark: r.too_dark, at: Date.now(), frames: r.confirm_frames }); setProblem('');
+            onAnalysis({ workers: r.workers, too_dark: r.too_dark, at: Date.now(), frames: r.confirm_frames, seconds: Math.round((performance.now() - began) / 1000) }); setProblem('');
             if (r.new_violations.length) invalidate('/violations', '/dashboard', '/notifications');
           } catch (e: any) { if (!stopped) { onAnalysis(null); setProblem(explain(e)); await new Promise(r => setTimeout(r, 4000)); } }
         }
@@ -137,7 +137,7 @@ const WebcamView: React.FC<ViewProps> = ({ cam, run, snapshot, analysis, onAnaly
         {!on && <div className="px-6 py-12 text-center text-white">{w.state === 'asking' ? <p>Waiting for permission to use the camera.</p> : <><p className="mx-auto max-w-[46ch]">{WEBCAM_HELP[w.state] ?? 'The camera is off. Pictures are sent to the server for analysis while it runs; only frames that show a finding are stored.'}</p>{run && w.state !== 'unsupported' && <Button kind="primary" className="mt-4" onClick={() => w.start()}>Start camera</Button>}</>}</div>}
       </div>
       <div className="flex min-h-[58px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
-        <div className="min-w-0">{problem ? <span className="text-critical">{problem}</span> : on ? (analysis ? <Readout analysis={analysis} live /> : <span className="text-soft">Analysing the first picture.</span>) : !run ? <span className="text-soft">Your role cannot start monitoring.</span> : <CameraStatus c={{ ...cam, live: false, status: cam.status === 'online' ? 'offline' : cam.status }} />}</div>
+        <div className="min-w-0">{problem ? <span className="text-critical">{problem}</span> : on ? (analysis ? <><Readout analysis={analysis} live />{(analysis.seconds ?? 0) >= 3 && <p className="text-[14px] text-soft">The last check took {analysis.seconds} seconds, so the boxes lag behind the picture. Someone has to stay in view for at least {analysis.frames ?? 3} checks before a violation is recorded.</p>}</> : <span className="text-soft">Analysing the first picture.</span>) : !run ? <span className="text-soft">Your role cannot start monitoring.</span> : <CameraStatus c={{ ...cam, live: false, status: cam.status === 'online' ? 'offline' : cam.status }} />}</div>
         {on && <div className="flex items-center gap-2">{w.devices.length > 1 && <select aria-label="Camera device" value={w.deviceId} onChange={e => w.start(e.target.value)} className="field w-auto max-w-[220px]">{w.devices.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}</select>}<Button onClick={w.stop}>Stop camera</Button></div>}
       </div>
     </section>

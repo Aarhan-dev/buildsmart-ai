@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from backend.app.services.vision.detector import MODEL_DIR, Box
+from backend.app.services.vision.detector import MODEL_DIR, Box, session_options
 
 STATES = ("present", "missing", "unseen")
 ITEMS = ("helmet", "vest", "gloves", "goggles")
@@ -48,9 +48,7 @@ def views(image: Image.Image, p: Box) -> tuple[np.ndarray, np.ndarray]:
 class Checker:
     def __init__(self, path: Path = MODEL_DIR / "checker.onnx"):
         import onnxruntime as ort
-        options = ort.SessionOptions()
-        options.enable_cpu_mem_arena = False
-        self.session = ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+        self.session = ort.InferenceSession(str(path), session_options(), providers=["CPUExecutionProvider"])
         self._lock = threading.Lock()
 
     def look(self, image: Image.Image, people: list[Box]) -> list[dict[str, dict[str, float]]]:

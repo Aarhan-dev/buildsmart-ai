@@ -36,6 +36,20 @@ def test_flicker_is_not_confirmed():
     assert run(Tracker(3), [frame((100, s)) for s in ("missing", "present", "missing", "present", "missing", "present", "present")]) == []
 
 
+def at(tracker, times):
+    return [i for i, t in enumerate(times) if any(e.kind == "new" for e in tracker.update(frame((100, "missing")), t))]
+
+
+def test_a_slow_server_still_confirms():
+    """The live server needed 8 to 11 seconds per webcam picture, longer than max_gap."""
+    assert at(Tracker(3, max_gap_s=8), [10, 19, 28, 38, 47]) == [3]
+
+
+def test_a_pause_is_not_a_slow_pace():
+    assert at(Tracker(3, max_gap_s=8), [10, 11, 31, 32, 33]) == [4]
+    assert at(Tracker(3, max_gap_s=8), [10, 50, 90, 130, 170]) == []
+
+
 def test_polygon():
     square = [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]
     assert in_polygon(0.5, 0.5, square) and not in_polygon(0.9, 0.5, square)

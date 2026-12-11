@@ -48,6 +48,19 @@ def iou(a: Box, b: Box) -> float:
     return inter / (a.w * a.h + b.w * b.h - inter + 1e-9)
 
 
+def session_options():
+    """
+    One thread that sleeps when it is idle. The live server has a fraction of one processor, so further threads gain
+    nothing there, and by default they wait in a busy loop: that doubled the processor time of a picture when measured.
+    """
+    import onnxruntime as ort
+    options = ort.SessionOptions()
+    options.enable_cpu_mem_arena = False  # steadier memory on small instances
+    options.intra_op_num_threads = 1
+    options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    return options
+
+
 class Detector:
     # Raw floor. Deciding what counts as a finding happens later, with calibrated scores.
     RAW_CONFIDENCE = 0.05
@@ -58,9 +71,7 @@ class Detector:
         self.card = json.loads(card_path.read_text())
         self.names: list[str] = self.card["classes"]
         self.size: int = self.card["input_size"]
-        options = ort.SessionOptions()
-        options.enable_cpu_mem_arena = False  # steadier memory on small instances
-        self.session = ort.InferenceSession(str(onnx_path), options, providers=["CPUExecutionProvider"])
+        self.session = ort.InferenceSession(str(onnx_path), session_options(), providers=["CPUExecutionProvider"])
         self.input_name = self.session.get_inputs()[0].name
         self._lock = threading.Lock()
 
