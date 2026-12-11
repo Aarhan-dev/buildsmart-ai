@@ -1,23 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useOrg, useOrgUrl } from '../app/OrgContext';
 import { useSafety } from '../app/SafetyContext';
-import { useApi } from '../lib/data';
-import { dayTime } from '../lib/format';
-import { Button, Empty, Loading, Notice, Page } from '../ui/kit';
+import api from '../services/api';
+import { explain, useApi } from '../lib/data';
+import { day, utc } from '../lib/format';
+import { Avatar, Button, Empty, Loading, Notice, Page } from '../ui/kit';
 
-interface Log { id: number; user_name: string; action: string; module: string; description: string; old_value: string | null; new_value: string | null; created_at: string }
-
+interface Log { id: number; user: string; action: string; module: string; project_name: string | null; description: string; old: string | null; new: string | null; at: string }
 export default function ActivityScreen() {
-  const { project, can } = useSafety();
-  const [text, setText] = useState(''); const [search, setSearch] = useState(''); const [skip, setSkip] = useState(0);
-  const { data, error, loading, reload } = useApi<Log[]>(`/audit-logs?limit=51&skip=${skip}${project ? `&project_id=${project.id}` : ''}${search ? `&search=${encodeURIComponent(search)}` : ''}`);
-  const all = can('audit.view', project?.id);
+  const { can } = useOrg(); const { project } = useSafety(); const url = useOrgUrl();
+  const [text, setText] = useState(''); const [q, setQ] = useState(''); const [module, setModule] = useState(''); const [more, setMore] = useState<Log[]>([]); const [end, setEnd] = useState(false); const [busy, setBusy] = useState(false); const [problem, setProblem] = useState('');
+  const base = url(`activity?limit=50${project ? `&project_id=${project.id}` : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}${module ? `&module=${encodeURIComponent(module)}` : ''}`)!;
+  const { data, error, loading, reload } = useApi<Log[]>(base);
+  useEffect(() => { const t = setTimeout(() => setQ(text.trim()), 300); return () => clearTimeout(t); }, [text]);
+  useEffect(() => { setMore([]); setEnd(false); }, [base]);
+  const rows = [...(data ?? []), ...more];
+  const [modules, setModules] = useState<string[]>([]);
+  useEffect(() => { if (data) setModules(m => [...new Set([...m, ...data.map(r => r.module)])].sort()); }, [data]);
+  const older = async () => { setBusy(true); setProblem(''); try { const r = (await api.get<Log[]>(`${base}&before=${encodeURIComponent(rows[rows.length - 1].at)}`)).data; setMore(m => [...m, ...r.filter(x => !rows.some(y => y.id === x.id))]); if (r.length < 50) setEnd(true); } catch (e) { setProblem(explain(e)); } finally { setBusy(false); } };
+  const of = (s: string) => day(`${utc(s)!.toLocaleDateString('sv')}`);
   return (
-    <Page wide title="Activity log" lead={all ? `Who changed what${project ? ` in ${project.name}` : ''}. Entries cannot be edited or deleted.` : 'Your own actions. Managers see everyone’s.'}>
-      <div className="panel">
-        <form role="search" className="flex gap-2 border-b border-line p-3" onSubmit={e => { e.preventDefault(); setSkip(0); setSearch(text.trim()); }}><input type="search" aria-label="Search the log" placeholder="Search by person, action or text" value={text} onChange={e => { setText(e.target.value); if (!e.target.value) setSearch(''); }} className="field max-w-sm" /><Button type="submit">Search</Button></form>
-        {error && <div className="p-4"><Notice tone="error" onRetry={reload}>{error}</Notice></div>}
-        {loading ? <div className="px-5"><Loading /></div> : data?.length ? <ul>{data.slice(0, 50).map(l => <li key={l.id} className="grid gap-x-6 gap-y-0.5 border-t border-line px-4 py-2.5 first:border-t-0 sm:px-5 md:grid-cols-[170px_190px_minmax(0,1fr)]"><time className="text-[14px] text-soft">{dayTime(l.created_at)}</time><span className="truncate">{l.user_name}</span><span className="min-w-0 break-words"><strong className="font-semibold">{l.action}</strong>{l.description && l.description !== l.action && <> {l.description}</>}{l.old_value && l.new_value && <span className="block text-[14px] text-soft">{l.old_value} changed to {l.new_value}</span>}</span></li>)}</ul> : !error && <Empty title={search ? 'Nothing matches' : 'Nothing recorded yet'} />}
-        {(skip > 0 || (data?.length ?? 0) > 50) && <div className="flex justify-between border-t border-line p-3"><Button small disabled={!skip} onClick={() => setSkip(s => Math.max(0, s - 50))}>Newer</Button><Button small disabled={(data?.length ?? 0) <= 50} onClick={() => setSkip(s => s + 50)}>Older</Button></div>}
-      </div>
-    </Page>);
+    <Page title="Activity log" lead={can('audit.view') ? `Who changed what${project ? ` in ${project.name}` : ''}. Entries cannot be edited or deleted.` : 'Your own actions and those on projects you manage.'}>
+      <div className="panel"><div className="flex flex-wrap gap-2 border-b border-line p-3"><input type="search" aria-label="Search the log" placeholder="Person, action or text" value={text} onChange={e => setText(e.target.value)} className="field !min-h-[36px] !py-1.5 sm:!w-72" /><select aria-label="Area" value={module} onChange={e => setModule(e.target.value)} className="field !min-h-[36px] !w-auto !py-1.5"><option value="">All areas</option>{modules.map(m => <option key={m}>{m}</option>)}</select></div>
+        {(error || problem) && <div className="p-4"><Notice tone="error" onRetry={error ? reload : undefined}>{error || problem}</Notice></div>}
+        {loading ? <div className="px-4"><Loading /></div> : rows.length ? <ol>{rows.map((r, i) => <li key={r.id}>{(i === 0 || of(rows[i - 1].at) !== of(r.at)) && <p className="border-y border-line bg-sunken px-5 py-1.5 text-[13.5px] font-medium text-soft first:border-t-0">{of(r.at)}</p>}
+          <div className="flex gap-3.5 px-5 py-2.5"><Avatar name={r.user} size={30} /><div className="min-w-0 flex-1"><p><strong className="font-semibold">{r.user}</strong> <span className="text-soft">{r.action.charAt(0).toLowerCase() + r.action.slice(1)}</span> {r.description}</p><p className="text-[13.5px] text-soft">{[utc(r.at)!.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }), r.module, !project && r.project_name].filter(Boolean).join(', ')}</p>
+            {(r.old || r.new) && <details className="mt-0.5 text-[14px]"><summary className="w-fit text-accent hover:underline">What changed</summary><dl className="mt-1 grid grid-cols-[56px_minmax(0,1fr)] gap-x-2 rounded-md bg-sunken px-3 py-2">{r.old && <><dt className="text-soft">Before</dt><dd className="break-words">{r.old}</dd></>}{r.new && <><dt className="text-soft">After</dt><dd className="break-words">{r.new}</dd></>}</dl></details>}</div></div></li>)}</ol> : <Empty title="Nothing found">{q || module ? 'Try another word or area.' : 'Changes appear here as people work.'}</Empty>}
+        {rows.length >= 50 && !end && <div className="border-t border-line p-3 text-center"><Button busy={busy} onClick={older}>Show older entries</Button></div>}
+      </div></Page>);
 }

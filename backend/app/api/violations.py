@@ -10,10 +10,10 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import settings
 from backend.app.core.clock import day_start, local, to_utc
 from backend.app.core.database import get_db
-from backend.app.core.permissions import names_of, project_access, project_user_ids, visible_violations
+from backend.app.core.permissions import names_of, project_access, project_people, project_user_ids, visible_violations
 from backend.app.core.security import get_current_user
 from backend.app.models.models import Project, User
-from backend.app.models.safety import MediaJob, ProjectMember, SiteCamera, Violation
+from backend.app.models.safety import MediaJob, SiteCamera, Violation
 from backend.app.services import storage
 from backend.app.services.audit import audit
 from backend.app.services.otp_service import utcnow
@@ -168,7 +168,7 @@ def detail(violation_id: int, db: Session = Depends(get_db), user: User = Depend
 
 def _allowed_for(a, v: Violation, action: str) -> bool:
     # People who only carry out work may resolve what is assigned to them, nothing else.
-    if action == "resolve" and a.role in ("contractor", "site_supervisor"):
+    if action == "resolve" and not a.can("violations.review"):
         return v.assigned_to == a.user.id
     return True
 
@@ -194,8 +194,7 @@ def act(violation_id: int, body: ActionIn, db: Session = Depends(get_db), user: 
     if body.action == "assign":
         if not body.assigned_to or not (body.corrective_action or v.corrective_action):
             raise HTTPException(422, "Choose a responsible person and describe the corrective action.")
-        member = db.query(ProjectMember).filter(ProjectMember.project_id == v.project_id, ProjectMember.user_id == body.assigned_to).first()
-        if not member or member.role == "viewer":
+        if "violations.resolve" not in project_people(db, v.project_id).get(body.assigned_to, ("", set()))[1]:
             raise HTTPException(422, "Choose a project member who can carry out the work.")
         due = to_utc(body.due_date) if body.due_date else v.due_date
         if body.due_date and due < now - timedelta(days=1):

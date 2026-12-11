@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
@@ -23,8 +24,6 @@ router = APIRouter(prefix="/site-data", tags=["Documents"])
 ALLOWED = {"pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "txt", "png", "jpg", "jpeg", "webp", "dwg", "dxf", "zip"}
 CATEGORIES = {"plans", "contracts", "invoices", "bills", "permits", "certificates", "inspection_reports", "photos", "site_reports"}
 COMMERCIAL = {"contracts", "invoices", "bills"}
-COMMERCIAL_ROLES = {"owner", "admin", "project_manager", "builder"}
-UPLOAD_ROLES = COMMERCIAL_ROLES | {"site_engineer", "safety_officer", "inspector"}
 
 
 def resolve(db: Session, user: User, ref: str) -> Access:
@@ -57,7 +56,8 @@ def out(doc: Document, a: Access) -> dict:
     key = storage_key(doc.file_url)
     return {"id": doc.id, "project_id": a.profile.client_ref or str(a.project.id), "title": doc.title, "category": doc.category,
             "file_url": storage.signed_url(key, filename=f"{doc.title}.{(doc.file_type or 'file').lower()}") if key else doc.file_url,
-            "file_type": doc.file_type, "file_size": doc.file_size, "uploaded_by": doc.uploaded_by, "created_at": doc.created_at}
+            "file_type": doc.file_type, "file_size": doc.file_size, "shared": bool(doc.shared), "shared_with_contractors": bool(doc.shared_with_contractors),
+            "can_delete": a.can("documents.delete") or doc.user_id == a.user.id, "can_share": a.can("documents.delete"), "uploaded_by": doc.uploaded_by, "created_at": doc.created_at}
 
 
 @router.get("/documents")
@@ -66,10 +66,15 @@ def list_documents(project_id: str | None = None, category: str | None = None, d
         scopes = [resolve(db, user, project_id)]
     else:
         scopes = [project_access(db, user, m.project_id) for m in memberships(db, user)]
+    scopes = [a for a in scopes if a.can("documents.view") or a.can("portal.view")]
     rows = []
     for a in scopes:
         q = db.query(Document).filter(_scope(a))
-        if a.role not in COMMERCIAL_ROLES:
+        if not a.can("documents.view"):
+            q = q.filter(Document.shared.is_(True))  # clients see only what was shared with them
+        elif a.role == "contractor":
+            q = q.filter(or_(Document.shared_with_contractors.is_(True), Document.user_id == user.id))
+        elif not a.can("documents.commercial"):
             q = q.filter(Document.category.notin_(COMMERCIAL))
         if category and category != "all":
             q = q.filter(Document.category == category.lower().strip())
@@ -81,7 +86,7 @@ def list_documents(project_id: str | None = None, category: str | None = None, d
 async def upload_document(file: UploadFile = File(...), project_id: str = Form(...), title: str = Form(...), category: str = Form("plans"),
                           db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     a = resolve(db, user, project_id)
-    if a.role not in UPLOAD_ROLES:
+    if not a.can("documents.upload"):
         raise HTTPException(403, "Your role on this project does not allow uploading documents.")
     title, category = title.strip()[:255], category.lower().strip()
     ext = Path(file.filename or "").suffix.lower().lstrip(".")
@@ -110,13 +115,33 @@ async def upload_document(file: UploadFile = File(...), project_id: str = Form(.
     return out(doc, a)
 
 
+class ShareIn(BaseModel):
+    shared: bool | None = None
+    shared_with_contractors: bool | None = None
+
+
+@router.patch("/documents/{doc_id}")
+def share_document(doc_id: int, body: ShareIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    for m in memberships(db, user):
+        a = project_access(db, user, m.project_id)
+        doc = db.query(Document).filter(Document.id == doc_id, _scope(a)).first()
+        if doc:
+            a.require("documents.delete")
+            for k, v in body.model_dump(exclude_none=True).items():
+                setattr(doc, k, v)
+            audit(db, user, "Document sharing changed", "Documents", a.project.id, doc.title)
+            db.commit()
+            return out(doc, a)
+    raise HTTPException(404, "Document not found.")
+
+
 @router.delete("/documents/{doc_id}")
 def delete_document(doc_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     for m in memberships(db, user):
         a = project_access(db, user, m.project_id)
         doc = db.query(Document).filter(Document.id == doc_id, _scope(a)).first()
         if doc:
-            if not a.can("project.edit") and doc.user_id != user.id:
+            if not a.can("documents.delete") and doc.user_id != user.id:
                 raise HTTPException(403, "Only a project manager or the person who uploaded it can delete this document.")
             storage.delete(storage_key(doc.file_url))
             audit(db, user, "Document deleted", "Documents", a.project.id, doc.title)

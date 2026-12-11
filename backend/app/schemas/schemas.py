@@ -1,5 +1,5 @@
 from typing import Optional, List, Any, Dict, Union
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from datetime import datetime
 
 # --- Auth & User ---
@@ -47,8 +47,10 @@ class SignupOtpVerify(BaseModel):
     otp: str
     password: str
     full_name: str
-    role: str = "builder"
     phone: Optional[str] = None
+    title: str = Field("", max_length=120)
+    focus: str = Field("", max_length=40)
+    organisation: Optional[dict] = None  # checked against OrgFields; left out by people who will join one
 
 class ResendOtpRequest(BaseModel):
     email: str

@@ -5,7 +5,7 @@ import { day, plural } from '../lib/format';
 import { href, navigate, useRoute } from '../lib/router';
 import type { Row, Stats } from '../lib/types';
 import { Bars, severityRows, Trend } from '../ui/charts';
-import { Button, cx, Loading, Notice, Page, Section } from '../ui/kit';
+import { Button, cx, DateRange, Figures, Loading, Notice, Page, Section } from '../ui/kit';
 
 const iso = (d: Date) => d.toLocaleDateString('sv');
 const RANGES: [string, number][] = [['Last 7 days', 7], ['Last 30 days', 30], ['Last 90 days', 90], ['Last 12 months', 365]];
@@ -25,12 +25,12 @@ export default function ReportsScreen() {
   const active = RANGES.find(([, n]) => to === iso(new Date()) && from === iso(new Date(Date.now() - (n - 1) * 86400000)))?.[1];
   const c = s?.corrective; const i = s?.inspections;
   return (
-    <Page wide title="Reports" lead={project?.name ?? 'All projects you can report on'} actions={<><Button busy={busy === 'violations.csv'} disabled={!s} onClick={() => get('violations.csv')}>Download CSV</Button><Button kind="primary" busy={busy === 'safety.pdf'} disabled={!s} onClick={() => get('safety.pdf')}>Download PDF</Button></>}>
-      <div className="mb-4 flex flex-wrap items-center gap-2">{RANGES.map(([t, n]) => <Button key={n} small aria-pressed={active === n} className={active === n ? '!border-accent !bg-tint !text-accent-strong' : ''} onClick={() => set(iso(new Date(Date.now() - (n - 1) * 86400000)), iso(new Date()))}>{t}</Button>)}
-        <label className="flex items-center gap-1.5 text-soft">From <input type="date" max={to} value={from} onChange={e => set(e.target.value, to)} className="field w-auto" /></label><label className="flex items-center gap-1.5 text-soft">to <input type="date" min={from} value={to} onChange={e => set(from, e.target.value)} className="field w-auto" /></label></div>
+    <Page title="Safety reports" lead={project?.name ?? 'All projects you can report on'} actions={<><Button busy={busy === 'violations.csv'} disabled={!s} onClick={() => get('violations.csv')}>Download CSV</Button><Button kind="primary" busy={busy === 'safety.pdf'} disabled={!s} onClick={() => get('safety.pdf')}>Download PDF</Button></>}>
+      <div className="mb-4 flex flex-wrap items-center gap-2"><div role="group" aria-label="Period" className="scroll-thin flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-line bg-panel p-0.5">{RANGES.map(([t, n]) => <button key={n} type="button" aria-pressed={active === n} className={cx('whitespace-nowrap rounded-md px-3 py-1.5 text-[14px] font-medium transition-colors', active === n ? 'bg-accent text-white' : 'text-soft hover:text-ink')} onClick={() => set(iso(new Date(Date.now() - (n - 1) * 86400000)), iso(new Date()))}>{t}</button>)}</div>
+        <DateRange label="Other period" from={active ? '' : from} to={active ? '' : to} future={false} onChange={(a, b) => a || b ? set(a || from, b || to) : navigate('reports', undefined, true)} /></div>
       {(error || problem) && <Notice tone="error" onRetry={error ? reload : undefined} className="mb-4">{error || problem}</Notice>}{loading && <Loading />}
       {s && c && i && <div className="grid gap-4 lg:grid-cols-2">
-        <section className="panel grid grid-cols-2 sm:grid-cols-4 lg:col-span-2">{([['Violations recorded', s.total], ['Still open', s.open], ['Overdue', s.overdue], ['Resolved', s.resolved]] as [string, number][]).map(([k, v], n) => <div key={k} className={cx('border-line px-5 py-4', n % 2 === 1 && 'border-l', n > 1 && 'border-t sm:border-t-0', n === 2 && 'sm:border-l')}><span className={cx('tabular block font-head text-[34px] font-semibold leading-none', k === 'Overdue' && v > 0 && 'text-critical')}>{v}</span><span className="text-soft">{k}</span></div>)}</section>
+        <Figures className="lg:col-span-2" items={[{ label: 'Violations recorded', value: s.total, href: href('violations', { date_from: from, date_to: to }) }, { label: 'Still open', value: s.open, href: href('violations', { status: 'open', date_from: from, date_to: to }) }, { label: 'Overdue', value: s.overdue, tone: s.overdue ? 'critical' : undefined, href: href('violations', { overdue: 1, date_from: from, date_to: to }) }, { label: 'Resolved', value: s.resolved }, { label: 'Inspections completed', value: i.scheduled ? `${i.completed} of ${i.scheduled}` : '0' }]} />
         <Section title="Over time" className="lg:col-span-2"><Trend stats={s} /></Section>
         <Section title="By severity"><Bars rows={severityRows(s.by_severity, x => href('violations', { severity: x, date_from: from, date_to: to }))} /></Section>
         <Section title="By type"><Bars rows={s.by_category.map(x => ({ id: x.id, name: x.name, value: x.total, href: href('violations', { category: x.id, date_from: from, date_to: to }) }))} /></Section>

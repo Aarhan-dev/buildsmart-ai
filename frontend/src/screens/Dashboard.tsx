@@ -1,91 +1,67 @@
+import React from 'react';
+import { Check } from 'lucide-react';
+import { OrgInvites } from '../app/NoOrganisation';
+import { useOrg, useOrgUrl } from '../app/OrgContext';
 import { useSafety } from '../app/SafetyContext';
-import { useBuilderData } from '../context/BuilderDataContext';
-import { useApi } from '../lib/data';
-import { ago, day } from '../lib/format';
+import { explain, invalidate, send } from '../lib/data';
+import { due, money, shortDay } from '../lib/format';
+import { FOCUS } from '../lib/options';
 import { href } from '../lib/router';
-import type { Dashboard, Violation } from '../lib/types';
-import { Bars, severityRows, Trend } from '../ui/charts';
-import { Evidence } from '../ui/evidence';
-import { cx, Empty, LinkButton, Loading, Notice, Page, Section, SeverityTag, StatusTag, STATUS_LABEL } from '../ui/kit';
+import { useUser } from '../lib/session';
+import { Caret, Empty, LinkButton, Loading, Menu, menuItem, Notice, Page, toast } from '../ui/kit';
+import { Aging, Attention, BudgetBlock, CashFlow, Certificates, ClientStrip, MoneyStrip, MyTasks, Onboarding, OwnStrip, Pipeline, Portfolio, RecentActivity, SafetyActivity, SafetyBlock, SafetyStrip, SalesStrip, ShortList, SiteStrip, Upcoming } from './blocks';
 import { Invites } from './Projects';
 
-export const ACTION_TEXT: Record<string, string> = {
-  detected: 'was detected', reported: 'was reported', confirm: 'was confirmed', reject: 'was marked a false positive', inspect: 'needs a site check', assign: 'was assigned',
-  resolve: 'was marked resolved', close: 'was verified and closed', return: 'was sent back', reopen: 'was reopened', comment: 'has a new comment', escalate: 'was escalated', overdue: 'is overdue',
-  severity: 'changed severity', evidence_deleted: 'had its image removed',
+/** What each focus puts first. Blocks a person may not see leave no gap. */
+const LAYOUT: Record<string, { top: React.ElementType[]; main: React.ReactNode[]; side: React.ReactNode[] }> = {
+  business: { top: [Attention, MoneyStrip], main: [<Portfolio />, <CashFlow />, <SafetyBlock />, <RecentActivity />], side: [<Upcoming />, <BudgetBlock />, <Pipeline />] },
+  project: { top: [Attention, SiteStrip], main: [<Portfolio />, <MyTasks all title="Open tasks" />, <SafetyBlock />, <RecentActivity />], side: [<Upcoming />, <BudgetBlock />, <Certificates />] },
+  site: { top: [SiteStrip, Attention], main: [<MyTasks />, <MyTasks all title="Open on site" />, <SafetyBlock />, <Portfolio />], side: [<Upcoming days={7} />, <Certificates />] },
+  safety: { top: [SafetyStrip, Attention], main: [<SafetyBlock trend />, <MyTasks />], side: [<SafetyActivity />, <Upcoming />, <Certificates />] },
+  finance: { top: [MoneyStrip, Attention], main: [<CashFlow />, <ShortList kind="expenses" title="To pay next" at="finance/expenses" query="&state=unpaid&sort=due_on" perms={['finance.view']} name={r => r.description} right={r => money(r.balance)} empty="No approved bill is waiting." />, <Portfolio />], side: [<Aging />, <BudgetBlock />, <Upcoming />] },
+  sales: { top: [SalesStrip, Attention], main: [<ShortList kind="leads" title="Follow up next" at="sales" query="&state=open&sort=follow_up_on" perms={['sales.view']} name={r => r.title} right={r => r.follow_up_on ? due(r.follow_up_on) : money(r.value)} empty="No open leads." />, <ShortList kind="quotes" title="Quotations waiting for an answer" at="sales/quotes" query="&status=sent" perms={['sales.view']} name={r => `${r.number}, ${r.title}`} right={r => money(r.total)} empty="No quotation is waiting." />], side: [<Pipeline />, <Upcoming />] },
 };
+const OF_ROLE: Record<string, string> = { owner: 'business', admin: 'business', builder: 'business', project_manager: 'project', finance_manager: 'finance', sales_manager: 'sales', workforce_manager: 'site', safety_officer: 'safety', inspector: 'safety', site_engineer: 'site', site_supervisor: 'site' };
+const NEEDS: Record<string, string[]> = { finance: ['finance.view'], sales: ['sales.view'], safety: ['violations.view'], project: ['tasks.view', 'finance.view'], site: ['tasks.view', 'site.view'], business: ['finance.view', 'tasks.view'] };
 
-export const ViolationLine: React.FC<{ v: Violation; project?: boolean }> = ({ v, project }) => (
-  <a href={href(`violations/${v.id}`)} className="flex items-center gap-3.5 border-t border-line px-4 py-2.5 first:border-t-0 hover:bg-sunken sm:px-5">
-    <Evidence thumb src={v.evidence_url} boxes={v.boxes} severity={v.severity} label={v.label} className="h-12 w-16 shrink-0 rounded-sm" />
-    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{v.label}</span><span className="block truncate text-[14px] text-soft">{[project && v.project_name, v.work_zone, ago(v.created_at)].filter(Boolean).join(', ')}</span></span>
-    <span className="flex flex-col items-end gap-1"><SeverityTag value={v.severity} /><span className="hidden sm:block"><StatusTag value={v.status} overdue={v.overdue} /></span></span>
-  </a>
+const Columns: React.FC<{ main: React.ReactNode[]; side: React.ReactNode[] }> = ({ main, side }) => (
+  <div className="grid gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(310px,1fr)]"><div className="min-w-0 space-y-4">{main.map((b, i) => <React.Fragment key={i}>{b}</React.Fragment>)}</div><div className="min-w-0 space-y-4">{side.map((b, i) => <React.Fragment key={i}>{b}</React.Fragment>)}</div></div>
 );
 
 export default function DashboardScreen() {
-  const { project, projects, ready, error, reload, invites, can } = useSafety();
-  const { currentUser } = useBuilderData();
-  const { data: d, error: failed, reload: again } = useApi<Dashboard>(ready && projects.length ? `/dashboard${project ? `?project_id=${project.id}` : ''}` : null);
-  const first = currentUser?.full_name?.split(' ')[0] ?? '';
+  const { org, canAny, can } = useOrg(); const url = useOrgUrl(); const user = useUser();
+  const { project, projects, ready, error, reload } = useSafety();
+  const first = user?.full_name.split(' ')[0] ?? '';
+  if (!org) return null;
+  if (!ready) return <Page title={org.name}>{error ? <Notice tone="error" onRetry={reload}>{error}</Notice> : <Loading />}</Page>;
+  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const invites = <><OrgInvites /><Invites /></>;
+  const own = !canAny('tasks.view', 'finance.view', 'sales.view', 'violations.review', 'site.view');
 
-  if (error && !projects.length) return <Page title="Dashboard"><Notice tone="error" onRetry={reload}>{error}</Notice></Page>;
-  if (!ready) return <Page title="Dashboard"><Loading /></Page>;
-  if (!projects.length) {
-    return (
-      <Page title={`Welcome, ${first}`}>
-        <Invites />
-        <div className="panel max-w-[640px] p-6"><h2 className="text-[21px]">{invites.length ? 'Or register your own project' : 'Register your first project'}</h2><p className="mt-1 text-soft">A project holds your site details, work zones, safety rules, cameras and team. It takes about five minutes, and an unfinished registration is saved as a draft.</p><LinkButton kind="primary" className="mt-4" href={href('projects/new')}>Register a project</LinkButton>{!invites.length && <p className="mt-4 text-[14px] text-soft">Expecting an invitation? It appears here when someone invites {currentUser?.email}.</p>}</div>
-      </Page>);
-  }
+  if (!projects.length && !canAny('sales.view', 'finance.view')) return (
+    <Page title={`Hello ${first}`} lead={today}>{invites}<Onboarding /><div className="panel"><Empty title={can('project.create') ? 'Create your first project' : 'You are not on a project yet'} action={can('project.create') && <LinkButton kind="primary" href={href('projects/new')}>Create a project</LinkButton>}>{can('project.create') ? 'A project holds the plan, the team, the budget, the cameras and the records of one site.' : `Your organisation's administrator decides which projects you work on. They appear here as soon as you are added.`}</Empty></div></Page>);
 
-  const mine = project?.role === 'contractor' || (!project && projects.every(p => p.role === 'contractor'));
-  const pid = project ? { project_id: project.id } : {};
-  // What this person has to act on, in order of urgency. Zero rows are left out.
-  const todo = d ? [
-    { n: d.overdue, label: 'overdue corrective actions', to: href('violations', { overdue: 1 }), bad: true },
-    { n: d.mine, label: 'assigned to you', to: href('violations', { assigned_to: 'me', status: 'assigned' }) },
-    ...(can('violations.review', project?.id) ? [{ n: d.needs_review, label: 'waiting for review', to: href('violations', { status: 'needs_review' }) }] : []),
-    { n: d.needs_inspection, label: 'need a check on site', to: href('violations', { status: 'needs_inspection' }) },
-    ...(can('violations.assign', project?.id) ? [{ n: d.unassigned, label: 'confirmed but not assigned', to: href('violations', { status: 'confirmed' }) }] : []),
-    ...(can('violations.verify', project?.id) ? [{ n: d.awaiting_verification, label: 'fixed, waiting for your verification', to: href('violations', { status: 'resolved' }) }] : []),
-  ].filter(t => t.n > 0) : [];
+  if (org.role === 'customer') return (
+    <Page title={project?.name ?? `Hello ${first}`} lead={today} actions={<LinkButton kind="primary" href={href('site/notes', { new: 'site-notes' })}>Send a request</LinkButton>}>{invites}<ClientStrip />
+      <Columns main={[<Portfolio />, <ShortList kind="milestones" title="Milestones" at="tasks/milestones" query="&sort=due_on" perms={['portal.view']} name={r => r.name} right={r => shortDay(r.due_on)} empty="No milestones have been shared with you yet." />]}
+        side={[<ShortList kind="invoices" title="Your invoices" at="finance/invoices" perms={['portal.view']} name={r => r.number} right={r => money(r.balance || r.total)} empty="No invoices yet." />, <ShortList kind="site-notes" title="Your requests" at="site/notes" perms={['site.own']} name={r => r.title} right={() => ''} empty="Questions and requests you send to the team appear here." />]} /></Page>);
 
+  if (own) return (
+    <Page title={`Hello ${first}`} lead={today}>{invites}<OwnStrip />
+      <Columns main={[<MyTasks />, <SafetyBlock />]} side={[<Upcoming />,
+        <ShortList kind="attendance" title="Your attendance" at="workforce/attendance" perms={['workforce.own']} name={r => r.project_name} right={r => shortDay(r.day)} empty="Nothing recorded yet." />, <ShortList kind="expenses" title="Your bills" at="finance/expenses" perms={['finance.own']} name={r => r.description} right={r => money(r.amount)} empty="No bills recorded yet." />]} /></Page>);
+
+  const allowed = FOCUS.filter(f => canAny(...NEEDS[f.id]));
+  const wanted = org.focus || OF_ROLE[org.role] || 'project';
+  const focus = allowed.some(f => f.id === wanted) ? wanted : allowed[0]?.id ?? 'site';
+  const view = LAYOUT[focus];
+  const pick = (id: string) => send('patch', url('me')!, { focus: id }).then(() => invalidate('/orgs')).catch(e => toast(explain(e), 'error'));
   return (
-    <Page wide title={mine ? 'My work' : project ? project.name : 'All projects'} lead={project ? `${project.location}. You are the ${project.role_label.toLowerCase()}.` : `${d?.active_projects ?? projects.length} active of ${projects.length} projects`}
-      actions={<>{can('violations.report', project?.id) && <LinkButton href={href('violations', { report: 1 })}>Report a violation</LinkButton>}{can('monitoring.run', project?.id) && <LinkButton kind="primary" href={href('cameras')}>Open cameras</LinkButton>}</>}>
-      <Invites />
-      {failed && <Notice tone="error" onRetry={again} className="mb-4">{failed}</Notice>}
-      {!d ? !failed && <Loading /> : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-          <div className="min-w-0 space-y-4">
-            <section className="panel grid sm:grid-cols-[210px_minmax(0,1fr)]">
-              <a href={href('violations', { status: 'open' })} className="border-b border-line px-5 py-4 hover:bg-sunken sm:border-b-0 sm:border-r"><span className="block text-soft">Open violations</span><span className="tabular block font-head text-[46px] font-semibold leading-none">{d.open}</span></a>
-              <div className="px-5 py-3.5">
-                {todo.length ? <ul className="grid gap-x-6 gap-y-1.5 md:grid-cols-2">{todo.map(t => <li key={t.label}><a href={t.to} className="group flex items-baseline gap-2"><strong className={cx('tabular min-w-6 text-right text-[19px] font-semibold', t.bad && 'text-critical')}>{t.n}</strong><span className="group-hover:underline">{t.label}</span></a></li>)}</ul>
-                  : <p className="flex h-full items-center text-soft">Nothing is waiting for you right now.</p>}
-              </div>
-            </section>
-            <Section flush title={mine ? 'Assigned to you' : 'Most urgent'} action={d.open > 0 && <a href={href('violations', { status: 'open', sort: 'severity' })} className="font-medium text-accent hover:underline">All open violations</a>}>
-              {d.urgent.length ? d.urgent.map(v => <ViolationLine key={v.id} v={v} project={!project} />) : <Empty title="No open violations">{d.cameras.total || mine ? 'New findings and reports appear here.' : 'Add a camera, analyse a photo or report something you saw to get started.'}</Empty>}
-            </Section>
-            {!mine && <Section title="Last 30 days"><Trend stats={d.last_30_days} /></Section>}
-            {!project && projects.length > 1 && <Section flush title="Projects"><div className="overflow-x-auto"><table className="datatable"><thead><tr><th>Project</th><th>Your role</th><th className="num">Open</th><th className="num">Critical</th><th className="num">Cameras</th></tr></thead><tbody>
-              {[...projects].sort((a, b) => b.open_violations - a.open_violations).map(p => <tr key={p.id}><td><a href={href(`projects/${p.id}`)} className="font-semibold text-accent hover:underline">{p.name}</a></td><td>{p.role_label}</td><td className="num">{p.open_violations}</td><td className={cx('num', p.open_by_severity.critical && 'font-semibold text-critical')}>{p.open_by_severity.critical ?? 0}</td><td className="num">{p.cameras}</td></tr>)}</tbody></table></div></Section>}
-          </div>
-          <div className="min-w-0 space-y-4">
-            <Section title="Open by severity"><Bars rows={severityRows(d.open_by_severity, s => href('violations', { status: 'open', severity: s, ...pid }))} empty="No open violations." /></Section>
-            {!mine && <Section title="Cameras" action={<a href={href('cameras')} className="font-medium text-accent hover:underline">Manage</a>}>
-              {d.cameras.total ? <p>{d.cameras.online} of {d.cameras.total} sending video{d.cameras.offline > 0 && <>, <strong className="font-semibold text-critical">{d.cameras.offline} offline</strong></>}{d.cameras.untested > 0 && `, ${d.cameras.untested} never connected`}.</p> : <p className="text-soft">No cameras yet.</p>}
-            </Section>}
-            <Section title="Upcoming inspections" action={<a href={href('inspections')} className="font-medium text-accent hover:underline">All</a>}>
-              {d.inspections.length ? <ul className="space-y-2">{d.inspections.map(i => <li key={i.id}><a href={href(`inspections/${i.id}`)} className="group flex justify-between gap-3"><span className="min-w-0 truncate group-hover:underline">{i.title}</span><span className={cx('shrink-0', i.overdue ? 'font-semibold text-critical' : 'text-soft')}>{i.overdue ? 'Overdue' : day(i.scheduled_for)}</span></a></li>)}</ul> : <p className="text-soft">None scheduled.</p>}
-            </Section>
-            <Section title="Recent activity">
-              {d.activity.length ? <ul className="space-y-2.5 text-[14.5px]">{d.activity.slice(0, 8).map(e => <li key={e.id}><a href={href(`violations/${e.violation_id}`)} className="group block"><span className="group-hover:underline">{e.label} {ACTION_TEXT[e.action] ?? STATUS_LABEL[e.to]?.toLowerCase()}</span><span className="block text-[13.5px] text-soft">{e.actor}, {ago(e.at)}</span></a></li>)}</ul> : <p className="text-soft">Nothing has happened yet.</p>}
-            </Section>
-          </div>
-        </div>)}
-    </Page>
-  );
+    <Page title={project?.name ?? org.name} lead={<>{today}{project?.location && `, ${project.location}`}</>}
+      actions={<>{allowed.length > 1 && <Menu label="Choose what the dashboard shows first" className="btn btn-plain" trigger={<>{FOCUS.find(f => f.id === focus)?.label} view<Caret /></>}>{close => allowed.map(f => <button key={f.id} type="button" onClick={() => { close(); void pick(f.id); }} className={menuItem}><span className="flex-1"><span className="block font-medium leading-snug">{f.label}</span><span className="block text-[13px] leading-snug text-soft">{f.note}</span></span>{f.id === focus && <Check size={16} className="text-accent" aria-hidden="true" />}</button>)}</Menu>}
+        {project ? <LinkButton href={href(`projects/${project.id}`)}>Open project</LinkButton> : canAny('cameras.view') ? <LinkButton href={href('cameras')}>Cameras</LinkButton> : null}</>}>
+      {invites}<Onboarding />
+      {view.top.map((T, i) => <T key={i} />)}
+      <Columns main={view.main} side={view.side} />
+    </Page>);
 }

@@ -1,13 +1,11 @@
 export type Severity = 'low' | 'medium' | 'high' | 'critical';
 export type Status = 'needs_review' | 'needs_inspection' | 'confirmed' | 'assigned' | 'resolved' | 'closed' | 'false_positive';
-export type Cap =
-  | 'project.edit' | 'project.delete' | 'members.manage' | 'cameras.view' | 'cameras.manage' | 'monitoring.run' | 'violations.report'
-  | 'violations.comment' | 'violations.review' | 'violations.assign' | 'violations.resolve' | 'violations.verify'
-  | 'inspections.manage' | 'inspections.perform' | 'reports.view' | 'audit.view';
+/** A permission id, see backend/app/core/roles.py. */
+export type Cap = string;
 
 export interface SafetyProject {
   id: number; client_ref: string | null; code: string; name: string; client: string; location: string; project_type: string; status: string;
-  start_date: string; expected_end_date: string; role: string; role_label: string; capabilities: Cap[]; work_zones: string[]; created_at: string;
+  start_date: string; expected_end_date: string; org_id: number | null; customer_id: number | null; progress: number; role: string; role_label: string; capabilities: Cap[]; work_zones: string[]; created_at: string;
   open_violations: number; open_by_severity: Partial<Record<Severity, number>>; cameras: number; members: number;
 }
 export interface SafetyConfig {
@@ -30,8 +28,8 @@ export interface Meta {
   model: { version: string; created: string };
   limits: { image_mb: number; video_mb: number; video_minutes: number; document_mb: number; private_cameras: boolean };
 }
-export interface Member { user_id: number; name: string; email: string | null; role: string; role_label: string; work_zones: string[]; since: string }
-export interface Invite { id: number; email: string; role: string; role_label: string; status: string; email_sent: boolean; expires_at: string }
+export interface Member { user_id: number; name: string; email: string | null; role: string; role_label: string; work_zones: string[]; since: string; from_org?: boolean; capabilities?: string[] }
+export interface Invite { id: number; email: string; role: string; role_label: string; status: string; email_sent: boolean; email_problem: string | null; expires_at: string }
 export interface MyInvite { id: number; project_name: string; location: string; invited_by: string; role_label: string; expires_at: string }
 export interface Zone { name: string; severity: Severity; polygon: [number, number][] }
 export interface Camera {
@@ -86,4 +84,4 @@ export interface Dashboard {
   activity: { id: number; violation_id: number; label: string; project_name: string; actor: string; action: string; to: Status; at: string }[];
   last_30_days: Stats;
 }
-export interface Notice { id: number; kind: string; severity: Severity | null; title: string; body: string; project_id: number | null; violation_id: number | null; read: boolean; created_at: string }
+export interface Notice { id: number; kind: string; severity: Severity | null; title: string; body: string; project_id: number | null; org_id: number | null; link: string | null; violation_id: number | null; read: boolean; created_at: string }

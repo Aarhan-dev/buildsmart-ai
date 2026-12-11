@@ -3,6 +3,13 @@
 For whoever works on this next. Updated 2026-12-10. Variable **names only**, never values.
 Detail lives in the files listed in [README.md](README.md); this one holds architecture, decisions and status.
 
+## Two versions exist right now
+
+| | Branch | State |
+|---|---|---|
+| **Live** (Vercel + Render) | `main` | Safety platform with per-user construction records |
+| **New platform** | `feat/construction-platform` | Local only. Not pushed, not deployed. The owner gives the instruction for that |
+
 ## Architecture
 
 ```
@@ -11,67 +18,67 @@ Browser (React, Vercel) --Bearer token--> FastAPI (Render, one process) --> Post
                                               |-- camera gateway threads <--- RTSP / HTTP cameras
 ```
 
-Two kinds of data, stored differently on purpose:
-
-1. **Safety data** (projects, members, cameras, violations, inspections, uploads, notifications, documents, activity) is relational,
-   shared by a project's members and checked by role on the server. Tables: `backend/app/models/safety.py`, rules: `backend/app/core/permissions.py`.
-2. **Construction records** (tasks, workforce, materials, towers, units, sales, finance) stay in one JSON record per user
-   (`/api/workspace`, `BuilderDataContext.tsx`), as in earlier versions. Only the project owner sees them. Two devices editing at once: the last save wins.
-
-`SafetyContext.tsx` links them: an owner's project exists on the server and in their workspace (`client_ref`). Projects made before this version are linked on first sign-in.
+- **Organisation** is the outer wall. Every project and record belongs to one. A person can belong to several, with a different role in each.
+- **Roles are sets of permissions** (`core/roles.py`). Code checks permissions, never role names, so roles that an organisation makes itself work everywhere.
+  Some roles act in all projects, the others only where the person is assigned. `core/permissions.py` answers every "may they?" question.
+- **Business records** (tasks, invoices, stock, people on site and so on, 24 types) share one engine: `services/records.py` describes each type
+  (fields, permissions, search, who sees which rows) and `api/business.py` serves them. Steps such as approve, pay or deliver have their own checked functions there.
+- **Safety data** (cameras, violations, inspections, uploads) has its own tables and routes, under the same permissions.
+- The frontend mirrors this: `records/kinds.tsx` describes each type once, and list, form and detail views are built from it.
 
 ## Decisions worth knowing
 
-- **Schema:** `create_all` only adds missing tables, so nothing was changed in existing ones. A new column on an existing table needs manual SQL or Alembic.
+- **Money is recorded, never moved.** A payment is a note that money changed hands. Received and paid come only from payment records; costs only from approved expenses.
+- **Figures are computed on request** from the records. No totals are stored, so they cannot drift.
+- **Stock is the sum of movements** and can never go below zero. Corrections are new movements; nothing is overwritten.
+- **Work can only be given to people who can open it.** The server refuses to make someone responsible whose role cannot see the record.
+- **Invitations** are single-use, expire, are stored hashed and tied to one address. Nobody joins because of their email domain.
+- **The last owner** cannot be removed, suspended or demoted, and nobody can hand out a sensitive permission they lack.
+- **Schema changes** are additive only: new tables by `create_all`, new columns by `core/migrate.py` at start. Nothing is dropped.
+- **Earlier records** of a user (the old `/api/workspace`) are not deleted. The owner can bring them into the organisation once, from the dashboard.
 - **Detection runs on ONNX Runtime, not PyTorch:** 215 MB peak memory instead of a server that cannot start on 512 MB.
-- **A frame never raises a violation alone** from video or a camera: people are tracked and an item must be missing in several judged frames (`vision/monitor.py`). Photos are judged once and say so.
+- **A frame never raises a violation alone** from video or a camera: people are tracked and an item must be missing in several judged frames. Photos are judged once and say so.
 - **AI findings start as "Needs review".** False positives are excluded from every figure.
 - **Days follow the user's time zone** (`X-Time-Zone` header, `core/clock.py`). Stored times are UTC.
-- **File links are signed and expire** (`services/storage.py`). They are masked in the access log.
-- **Camera addresses** are encrypted, and private network addresses refused unless `ALLOW_PRIVATE_CAMERA_HOSTS=true`.
+- **File links are signed and expire** and are masked in the access log. **Camera addresses** are encrypted.
 - **One process only:** jobs, camera threads, webcam sessions and the per-address rate limit are in memory.
-- Old in-app cameras and incidents from the workspace remain stored but are not shown in the new register: their detections were not verified.
+- **Database round trips are expensive** live (Render in Ohio, about 0.2 s each): list routes use 3 to 9 queries whatever the number of rows. A test guards some of them.
+- **Route order matters** in `business.py`: the general `/{action}` route comes after the specific ones.
 
 ## Where things are
 
 | Path | Content |
 |---|---|
-| `frontend/src/screens/` | Safety screens |
-| `frontend/src/pages/` | Construction records (older pages, restyled through `.records` in `index.css`) |
-| `frontend/src/ui/`, `lib/`, `app/` | Components, data and formatting, shell and sign-in |
-| `backend/app/api/`, `services/` | Routes, logic |
-| `backend/app/models/weights/ppe.onnx`, `ppe.json` | Model in use and its card (thresholds, calibration). `best.pt` is the original checkpoint, kept for training |
-| `ml/` | Training, calibration, evaluation, reports |
+| `frontend/src/screens/` | One file per area. `blocks.tsx` holds the dashboard blocks, `Dashboard.tsx` which role sees which |
+| `frontend/src/records/` | Business record types, list, form, detail drawer, steps |
+| `frontend/src/ui/`, `index.css` | Components, charts, icons; design tokens at the top of `index.css` |
+| `frontend/src/app/` | Shell, navigation, search, organisation switcher, sign-in and sign-up |
+| `backend/app/api/`, `services/`, `core/`, `models/` | Routes, logic, permissions and settings, tables |
+| `backend/app/models/weights/ppe.onnx`, `ppe.json` | Model in use and its card. `best.pt` is the original checkpoint, kept for training |
+| `ml/` | Data preparation, training, calibration, evaluation, reports |
 | `backend/tests/` | `venv/bin/python -m pytest` |
-| Root `build_*.py`, `create_*.py`, `fix_*.py`, `update_*.py` | One-off generators from the first version. **Do not run them: they overwrite source files.** Safe to delete |
-| `supabase_schema.sql`, `BuildSmart_AI_Master_Document.pdf` | Older design, not used |
+| `scripts/sample_data.py` | Fills the local database with an invented company, one account per role |
+| Root `build_*.py`, `create_*.py`, `fix_*.py`, `update_*.py` and similar | One-off generators from the first version. **Do not run them: they overwrite source files.** Safe to delete |
+| `backend/app/api/ai_monitoring_backup.py`, `supabase_schema.sql`, `BuildSmart_AI_Master_Document.pdf` | Older design, not used |
 
 ## Status, 10 December 2026
 
-Live test results are in [TESTING_REPORT.md](TESTING_REPORT.md).
+Test results are in [TESTING_REPORT.md](TESTING_REPORT.md), model results in [AI_MODEL_DOCUMENTATION.md](AI_MODEL_DOCUMENTATION.md).
 
-**Completed and tested locally**
+**Built and tested locally:** accounts, sign-up, invitations, organisations, 15 roles plus own roles, dashboards per role, projects, tasks with
+dependencies and timeline, calendar, site diary, materials and purchasing, finance, sales, customers, contractors, workforce and attendance, audits,
+inspections, violations, documents, reports and exports, photo and video analysis, live webcam monitoring (with a simulated stream), search, activity log.
 
-- [x] Sign-up with email code, sign-in, password reset and change, sessions
-- [x] 7-step project registration, invitations, 10 roles enforced by the API
-- [x] Photo and video analysis, webcam monitoring (simulated stream), HTTP camera gateway (local test stream)
-- [x] Violation lifecycle with history, inspections, documents, notifications, reports (screen, CSV, PDF)
-- [x] Construction records without invented figures
-- [x] Detector evaluated on separate test images; a fine-tuned version was trained and rejected because it did not win
-- [x] Upgrade of the live database structure (`backend/app/core/migrate.py`)
+**Built, not proven in the real world:** email delivery (Resend is built and tested against a stand-in; needs a key, and a verified domain to reach anyone but the owner: `EMAIL_SETUP.md`), RTSP cameras on a device, physical webcams and phones, permanent file storage on Supabase (needs its key).
 
-**Built, not fully verified**
+**Partial:** gloves and eye protection raise many false alarms; boots raise no alerts; very dark frames are refused; continuous CCTV needs an always-on server with more CPU than Render's free plan.
 
-- [ ] RTSP cameras (never run against a device), physical webcams and phones
-- [ ] Email delivery through Brevo, Resend or SMTP (needs an account)
+**Not started:** ONVIF discovery, SMS or WhatsApp alerts, harness, fall, fire or vehicle detection, payment providers, bank or accounting links.
 
-**Partial**
+## Before this version goes live
 
-- [ ] Gloves and eye protection detection: many false alarms. Boots: no alerts, too little training data
-- [ ] Night footage: very dark frames are refused rather than judged
-- [ ] Continuous CCTV monitoring needs an always-on server with more CPU than Render's free plan
-
-**Not started**
-
-- [ ] ONVIF discovery, SMS or WhatsApp alerts, harness / fall / fire / vehicle detection
-
+1. Commit, push the branch, check the Vercel preview, merge. Tables and columns are added at the first start; back up the database before that.
+2. Set in Render: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`, `SUPABASE_SERVICE_ROLE_KEY`, `STORAGE_PROVIDER`, and best also `CAMERA_CREDENTIALS_KEY`. Without email nobody new can sign up or be invited.
+3. Sign up with a real address and confirm that the code arrives.
+4. Open the app with a real webcam and one real CCTV camera.
+5. Consider moving the API next to the database (both in Singapore): the largest speed gain available.

@@ -111,7 +111,7 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     det = Detector(a.model / "ppe.onnx", a.model / "ppe.json")
-    report = {"version": det.card["version"], "split": "construction-ppe/test (141 images)", "box_threshold": BOX_THRESHOLD,
+    report = {"version": det.card["version"], "split": f"{a.data.name}/test ({len(list((a.data / 'images/test').iterdir()))} images)", "box_threshold": BOX_THRESHOLD,
               "boxes": box_metrics(det, a.data), "workers": {}}
     for name, fn in conditions().items():
         new, old = worker_metrics(det, a.data, fn)

@@ -14,15 +14,18 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
 from backend.app.core.permissions import (
-    ASSIGNABLE_ROLES, ROLES, Access, capabilities_for, memberships, project_access, project_user_ids, visible_violations,
+    Access, custom_roles, memberships, my_orgs, org_access, place, project_access, project_people, project_user_ids, role_label, role_permissions, visible_violations,
 )
+from backend.app.core.roles import SENSITIVE, SYSTEM_ROLES
 from backend.app.core.security import get_current_user
 from backend.app.models.models import Project, User
+from backend.app.models.org import OrgMember
 from backend.app.models.safety import (
     ProjectDraft, ProjectInvite, ProjectMember, ProjectProfile, SiteCamera, Violation,
 )
 from backend.app.services.audit import audit
 from backend.app.services.email_service import EmailDeliveryError, send_notice_email
+from backend.app.services.organisations import join, own_organisation
 from backend.app.services.otp_service import utcnow
 from backend.app.services.safety import CATALOG, SEVERITIES, UNRESOLVED, notify
 from backend.app.services.vision.ppe import ITEMS
@@ -145,7 +148,7 @@ class InviteIn(BaseModel):
     @field_validator("role")
     @classmethod
     def valid_role(cls, v):
-        if v not in ASSIGNABLE_ROLES:
+        if v == "owner" or not (v in SYSTEM_ROLES or v.startswith("custom:")):
             raise ValueError("Unknown role.")
         return v
 
@@ -154,6 +157,8 @@ class ProjectIn(ProjectFields):
     cameras: list[dict[str, Any]] = Field([], max_length=50)
     invites: list[InviteIn] = Field([], max_length=50)
     allow_duplicate: bool = False
+    org_id: int | None = None       # left out: the user's own organisation
+    customer_id: int | None = None
 
 
 class ProjectPatch(BaseModel):
@@ -164,6 +169,7 @@ class ProjectPatch(BaseModel):
     start_date: date | None = None
     expected_end_date: date | None = None
     budget: float | None = Field(None, ge=0)
+    customer_id: int | None = None
     organisation: Organisation | None = None
     address: Address | None = None
     work_zones: list[str] | None = None
@@ -191,15 +197,18 @@ class WorkspaceProject(BaseModel):
 
 
 def location_text(a: Address) -> str:
-    return ", ".join(p for p in (a.line, a.city, a.state) if p) or "Not specified"
+    return ", ".join(p for p in (a.line, a.city, a.state) if p)
 
 
-def serialize(project: Project, profile: ProjectProfile, role: str, full: bool = False) -> dict:
+def serialize(m, full: bool = False) -> dict:
+    """`m` is a Membership or an Access: the project together with what the user may do in it."""
+    project, profile = m.project, m.profile
     out = {
         "id": project.id, "client_ref": profile.client_ref, "code": project.project_code, "name": project.name,
-        "client": project.client, "location": project.location, "project_type": project.project_type,
+        "client": project.client, "location": place(project.location), "project_type": project.project_type,
         "status": project.status, "start_date": project.start_date, "expected_end_date": project.expected_end_date,
-        "role": role, "role_label": ROLES[role], "capabilities": capabilities_for(role),
+        "org_id": profile.org_id, "customer_id": profile.customer_id, "progress": round(project.actual_progress or 0),
+        "role": m.role, "role_label": m.label, "capabilities": sorted(m.perms),
         "work_zones": profile.work_zones or [], "created_at": project.created_at,
     }
     if full:
@@ -208,7 +217,7 @@ def serialize(project: Project, profile: ProjectProfile, role: str, full: bool =
                 "construction": Construction(**(profile.construction or {})).model_dump(),
                 "safety": Safety(**{**(profile.safety or {}), "required_ppe": required_ppe(profile)}).model_dump(),
                 "monitoring": Monitoring(**(profile.monitoring or {})).model_dump()}
-        if role in ("owner", "admin", "project_manager", "builder"):
+        if "finance.view" in m.perms:
             out["budget"] = project.budget
     return out
 
@@ -239,7 +248,7 @@ def create_invite(db: Session, access_project: Project, inviter: User, inv: Invi
     existing = db.query(User).filter(User.email == inv.email).first()
     if existing:
         notify(db, [existing.id], kind="invite", title=f"You are invited to {access_project.name}",
-               body=f"{inviter.full_name} invited you as {ROLES[inv.role].lower()}. Open Projects to accept.")
+               body=f"{inviter.full_name} invited you as {role_label(inv.role).lower()}. Open Projects to accept.")
     return invite
 
 
@@ -249,16 +258,17 @@ def email_invite(invite: ProjectInvite, project: Project, inviter: User) -> None
     try:
         send_notice_email(invite.email, f"{inviter.full_name} invited you to {project.name}",
                           f"{inviter.full_name} invited you to join the project \"{project.name}\" on SafeSite 360 as "
-                          f"{ROLES[invite.role].lower()}.{link}\n\nThe invitation is valid for {INVITE_DAYS} days.")
+                          f"{role_label(invite.role).lower()}.{link}\n\nThe invitation is valid for {INVITE_DAYS} days.")
         invite.email_sent = True
     except EmailDeliveryError as e:
+        invite.email_problem = e.public
         logger.error("Invitation email not sent: %s", e)
 
 
 def invite_out(i: ProjectInvite) -> dict:
     status = "expired" if i.status == "pending" and i.expires_at < utcnow() else i.status
-    return {"id": i.id, "email": i.email, "role": i.role, "role_label": ROLES[i.role], "work_zones": i.work_zones,
-            "status": status, "email_sent": i.email_sent, "expires_at": i.expires_at, "created_at": i.created_at}
+    return {"id": i.id, "email": i.email, "role": i.role, "role_label": role_label(i.role), "work_zones": i.work_zones,
+            "status": status, "email_sent": i.email_sent, "email_problem": i.email_problem, "expires_at": i.expires_at, "created_at": i.created_at}
 
 
 # --------------------------------------------------------------------------- reference data
@@ -268,7 +278,7 @@ def meta(user: User = Depends(get_current_user)):
     card = model_card()
     alerting = {f"missing_{i}" for i, m in card["ppe"].items() if m.get("alert")} | {"restricted_zone"}
     return {
-        "roles": [{"id": r, "label": ROLES[r], "capabilities": capabilities_for(r)} for r in ROLES],
+        "roles": [{"id": r, "label": label, "capabilities": sorted(perms), "everywhere": everywhere, "about": about} for r, (label, everywhere, perms, about) in SYSTEM_ROLES.items()],
         "severities": SEVERITIES,
         "categories": [{"id": k, "label": v["label"], "severity": v["severity"],
                         "detection": "ai" if k in alerting else "manual"} for k, v in CATALOG.items()],
@@ -280,11 +290,37 @@ def meta(user: User = Depends(get_current_user)):
 
 
 # --------------------------------------------------------------------------- projects
+def _target_org(db: Session, user: User, org_id: int | None) -> int:
+    if org_id is None:
+        mine = [a for a in my_orgs(db, user).values() if a.can("project.create")]
+        return (next((a for a in mine if a.role == "owner"), mine[0] if mine else None) or own_organisation_access(db, user)).org.id
+    org_access(db, user, org_id).require("project.create")
+    return org_id
+
+
+def own_organisation_access(db: Session, user: User):
+    org = own_organisation(db, user)
+    db.flush()
+    return org_access(db, user, org.id)
+
+
+def _customer(db: Session, org_id: int, customer_id: int | None):
+    from backend.app.models.business import Customer
+    if customer_id is None:
+        return None
+    c = db.query(Customer).filter(Customer.id == customer_id, Customer.org_id == org_id).first()
+    if not c:
+        raise HTTPException(422, "Choose a customer of this organisation.")
+    return c
+
+
+def _owners(db: Session, org_id: int) -> set[int]:
+    return {u for u, in db.query(OrgMember.user_id).filter(OrgMember.org_id == org_id, OrgMember.role == "owner")}
+
+
 @router.get("/projects")
 def list_projects(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     members = {m.project_id: m for m in memberships(db, user)}
-    rows = (db.query(Project, ProjectProfile).join(ProjectProfile, ProjectProfile.project_id == Project.id)
-            .filter(Project.id.in_(members)).order_by(Project.created_at.desc()).all())
     open_rows = (visible_violations(db, user).filter(Violation.status.in_(UNRESOLVED))
                  .with_entities(Violation.project_id, Violation.severity, func.count()).group_by(Violation.project_id, Violation.severity).all())
     cams = dict(db.query(SiteCamera.project_id, func.count()).filter(SiteCamera.project_id.in_(members), SiteCamera.removed_at.is_(None))
@@ -292,11 +328,10 @@ def list_projects(db: Session = Depends(get_db), user: User = Depends(get_curren
     team = dict(db.query(ProjectMember.project_id, func.count()).filter(ProjectMember.project_id.in_(members))
                 .group_by(ProjectMember.project_id).all())
     out = []
-    for project, profile in rows:
-        mine = {s: n for pid, s, n in open_rows if pid == project.id}
-        out.append(serialize(project, profile, members[project.id].role) | {
-            "open_violations": sum(mine.values()), "open_by_severity": mine,
-            "cameras": cams.get(project.id, 0), "members": team.get(project.id, 0)})
+    for pid, m in members.items():
+        mine = {s: n for p, s, n in open_rows if p == pid}
+        out.append(serialize(m) | {"open_violations": sum(mine.values()), "open_by_severity": mine,
+                                   "cameras": cams.get(pid, 0) if "cameras.view" in m.perms else 0, "members": team.get(pid, 0)})
     return out
 
 
@@ -332,34 +367,42 @@ def delete_draft(db: Session = Depends(get_db), user: User = Depends(get_current
     return {"deleted": True}
 
 
-@router.post("/projects", status_code=201)
-def create_project(body: ProjectIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    from backend.app.api.cameras import CameraIn, new_camera
-    if not body.allow_duplicate:
-        same = (db.query(Project.id).join(ProjectProfile, ProjectProfile.project_id == Project.id)
-                .filter(ProjectProfile.owner_id == user.id, ProjectProfile.archived_at.is_(None),
-                        func.lower(Project.name) == body.name.lower()).first())
-        if same:
-            raise HTTPException(409, {"code": "duplicate_name", "message": "You already have a project with this name."})
+def new_project(db: Session, user: User, org_id: int, body: ProjectFields, customer=None, location: str = "") -> Project:
+    """Adds the project, its profile and its first member. The caller commits."""
     project = Project(
         project_code=unique_code(db, body.code, body.name), name=body.name,
-        client=body.organisation.client_name or user.full_name, location=location_text(body.address),
+        client=(customer.name if customer else body.organisation.client_name) or user.full_name, location=location or location_text(body.address),
         project_type=body.project_type, status=body.status, start_date=body.start_date.isoformat(),
         expected_end_date=body.expected_end_date.isoformat(), budget=body.budget, manager_id=user.id,
         description=body.construction.description)
     db.add(project)
+    db.flush()
+    db.add(ProjectProfile(
+        project_id=project.id, owner_id=user.id, org_id=org_id, customer_id=customer.id if customer else None, client_ref=f"proj_{project.id}",
+        organisation=body.organisation.model_dump(), address=body.address.model_dump(), work_zones=body.work_zones,
+        construction=body.construction.model_dump(), safety=body.safety.model_dump(), monitoring=body.monitoring.model_dump()))
+    db.add(ProjectMember(project_id=project.id, user_id=user.id, role="owner" if user.id in _owners(db, org_id) else "project_manager"))
+    audit(db, user, "Project created", "Projects", project.id, f"Registered project {project.name}", org_id=org_id)
+    return project
+
+
+@router.post("/projects", status_code=201)
+def create_project(body: ProjectIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    from backend.app.api.cameras import CameraIn, new_camera
+    org_id = _target_org(db, user, body.org_id)
+    customer = _customer(db, org_id, body.customer_id)
+    if not body.allow_duplicate:
+        same = (db.query(Project.id).join(ProjectProfile, ProjectProfile.project_id == Project.id)
+                .filter(ProjectProfile.org_id == org_id, ProjectProfile.archived_at.is_(None),
+                        func.lower(Project.name) == body.name.lower()).first())
+        if same:
+            raise HTTPException(409, {"code": "duplicate_name", "message": "You already have a project with this name."})
     try:
-        db.flush()
-        db.add(ProjectProfile(
-            project_id=project.id, owner_id=user.id, client_ref=f"proj_{project.id}",
-            organisation=body.organisation.model_dump(), address=body.address.model_dump(), work_zones=body.work_zones,
-            construction=body.construction.model_dump(), safety=body.safety.model_dump(), monitoring=body.monitoring.model_dump()))
-        db.add(ProjectMember(project_id=project.id, user_id=user.id, role="owner"))
+        project = new_project(db, user, org_id, body, customer)
         for cam in body.cameras:
             db.add(new_camera(CameraIn(**cam), project.id, user.id))
         invites = [create_invite(db, project, user, i) for i in body.invites if i.email != user.email]
         db.query(ProjectDraft).filter(ProjectDraft.user_id == user.id).delete()
-        audit(db, user, "Project created", "Projects", project.id, f"Registered project {project.name}")
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -370,9 +413,8 @@ def create_project(body: ProjectIn, db: Session = Depends(get_db), user: User = 
     return get_project(project.id, db, user) | {"invites_not_emailed": [i.email for i in invites if not i.email_sent]}
 
 
-@router.post("/projects/import")
-def import_workspace_projects(items: list[WorkspaceProject], db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    """Links projects made in earlier versions (stored only in the user's workspace). Safe to repeat."""
+def import_workspace_projects(items: list[WorkspaceProject], db: Session, user: User, org_id: int) -> int:
+    """Links projects made in earlier versions (stored only in the user's workspace). The caller commits."""
     linked = {p.client_ref for p in db.query(ProjectProfile).filter(ProjectProfile.owner_id == user.id).all()}
     created = 0
     for item in items[:200]:
@@ -384,26 +426,26 @@ def import_workspace_projects(items: list[WorkspaceProject], db: Session = Depen
         if not project:
             taken = item.code and db.query(Project.id).filter(func.lower(Project.project_code) == item.code.lower()).first()
             project = Project(project_code=unique_code(db, "" if taken else item.code, item.name), name=item.name,
-                              client=item.client or user.full_name, location=item.location or "Not specified",
+                              client=item.client or user.full_name, location=item.location or "",
                               project_type=item.project_type, status="active", start_date=item.start_date,
                               expected_end_date=item.expected_end_date, budget=item.budget, manager_id=user.id,
                               description=item.description)
             db.add(project)
             db.flush()
-        db.add(ProjectProfile(project_id=project.id, owner_id=user.id, client_ref=item.client_ref,
+        db.add(ProjectProfile(project_id=project.id, owner_id=user.id, org_id=org_id, client_ref=item.client_ref,
                               organisation={"client_name": item.client}, address={"line": item.location[:300]},
                               construction={"description": item.description[:4000]}, safety=Safety().model_dump(), monitoring={}))
         db.add(ProjectMember(project_id=project.id, user_id=user.id, role="owner"))
         linked.add(item.client_ref)
         created += 1
-    db.commit()
-    return {"linked": created}
+    db.flush()
+    return created
 
 
 @router.get("/projects/{project_id}")
 def get_project(project_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     a = project_access(db, user, project_id)
-    return serialize(a.project, a.profile, a.role, full=True)
+    return serialize(a, full=True)
 
 
 @router.patch("/projects/{project_id}")
@@ -413,6 +455,13 @@ def update_project(project_id: int, body: ProjectPatch, db: Session = Depends(ge
     start, end = data.get("start_date", a.project.start_date), data.get("expected_end_date", a.project.expected_end_date)
     if start and end and end < start:
         raise HTTPException(422, "The expected completion date must be after the start date.")
+    if "customer_id" in data:
+        customer = _customer(db, a.profile.org_id, data["customer_id"])
+        a.profile.customer_id = customer.id if customer else None
+        if customer:
+            a.project.client = customer.name
+    if "budget" in data:
+        a.require("budget.manage")
     for key in ("name", "project_type", "status", "start_date", "expected_end_date", "budget"):
         if data.get(key) is not None:
             setattr(a.project, key, data[key])
@@ -423,7 +472,7 @@ def update_project(project_id: int, body: ProjectPatch, db: Session = Depends(ge
         a.project.location = location_text(body.address)
     if body.organisation and body.organisation.client_name:
         a.project.client = body.organisation.client_name
-    audit(db, user, "Project updated", "Projects", project_id, f"Changed: {', '.join(sorted(data))}")
+    audit(db, user, "Project updated", "Projects", project_id, f"Changed: {', '.join(sorted(data))}", org_id=a.profile.org_id)
     db.commit()
     return get_project(project_id, db, user)
 
@@ -437,7 +486,7 @@ def archive_project(project_id: int, db: Session = Depends(get_db), user: User =
     for cam in db.query(SiteCamera).filter(SiteCamera.project_id == project_id).all():
         cam.monitoring = False
         cctv.stop(cam.id)
-    audit(db, user, "Project archived", "Projects", project_id, f"Archived project {a.project.name}")
+    audit(db, user, "Project archived", "Projects", project_id, f"Archived project {a.project.name}", org_id=a.profile.org_id)
     db.commit()
     return {"archived": True}
 
@@ -449,32 +498,45 @@ def list_members(project_id: int, db: Session = Depends(get_db), user: User = De
     rows = (db.query(ProjectMember, User).join(User, User.id == ProjectMember.user_id)
             .filter(ProjectMember.project_id == project_id).order_by(ProjectMember.id).all())
     manages = a.can("members.manage")
+    custom = custom_roles(db, [a.profile.org_id])
+    everyone = project_people(db, project_id)
     out = {"members": [{"user_id": u.id, "name": u.full_name, "email": u.email if manages or u.id == user.id else None,
-                        "role": m.role, "role_label": ROLES[m.role], "work_zones": m.work_zones, "since": m.created_at}
-                       for m, u in rows], "invites": []}
+                        "role": m.role, "role_label": role_label(m.role, custom), "work_zones": m.work_zones, "since": m.created_at, "from_org": False,
+                        "capabilities": sorted(everyone.get(u.id, ("", set()))[1])} for m, u in rows if u.id in everyone], "invites": []}
+    if a.can("users.view") or manages:
+        # Owners, administrators and others whose role covers every project.
+        rest = set(everyone) - {m.user_id for m, _ in rows}
+        out["members"] += [{"user_id": u.id, "name": u.full_name, "email": u.email if manages else None, "role": everyone[u.id][0],
+                            "role_label": role_label(everyone[u.id][0], custom), "work_zones": [], "since": u.created_at, "from_org": True,
+                            "capabilities": sorted(everyone[u.id][1])} for u in db.query(User).filter(User.id.in_(rest))]
     if manages:
         out["invites"] = [invite_out(i) for i in db.query(ProjectInvite).filter(
             ProjectInvite.project_id == project_id, ProjectInvite.status.in_(["pending", "declined"])).order_by(ProjectInvite.id.desc())]
     return out
 
 
-def _guard_admin_change(a: Access, role: str | None, current: str | None = None) -> None:
+def _guard_admin_change(a: Access, role: str | None, current: str | None = None, custom: dict | None = None) -> None:
     if current == "owner" or role == "owner":
         raise HTTPException(409, "The project owner's access cannot be changed.")
     if "admin" in (role, current) and a.role != "owner":
         raise HTTPException(403, "Only the project owner can add, change or remove administrators.")
+    if role:
+        if role.startswith("custom:") and role not in (custom or {}):
+            raise HTTPException(422, "Unknown role.")
+        if (role_permissions(role, custom)[0] & SENSITIVE) - a.perms:
+            raise HTTPException(403, "You cannot give someone access that you do not have yourself.")
 
 
 @router.post("/projects/{project_id}/invites", status_code=201)
 def invite_member(project_id: int, body: InviteIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     a = project_access(db, user, project_id, "members.manage")
-    _guard_admin_change(a, body.role)
+    _guard_admin_change(a, body.role, custom=custom_roles(db, [a.profile.org_id]))
     recent = db.query(ProjectInvite).filter(ProjectInvite.invited_by == user.id,
                                             ProjectInvite.created_at > utcnow() - timedelta(hours=1)).count()
     if recent >= 50:
         raise HTTPException(429, "Too many invitations in the last hour. Please try again later.")
     invite = create_invite(db, a.project, user, body)
-    audit(db, user, "Member invited", "Team", project_id, f"Invited {body.email} as {ROLES[body.role]}")
+    audit(db, user, "Member invited", "Team", project_id, f"Invited {body.email} as {role_label(body.role)}", org_id=a.profile.org_id)
     db.commit()
     email_invite(invite, a.project, user)
     db.commit()
@@ -492,20 +554,51 @@ def revoke_invite(project_id: int, invite_id: int, db: Session = Depends(get_db)
     return {"revoked": True}
 
 
+class TeamIn(BaseModel):
+    user_id: int
+    role: str
+    work_zones: list[str] = []
+
+
+@router.post("/projects/{project_id}/members", status_code=201)
+def add_member(project_id: int, body: TeamIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Assigns someone who is already in the organisation. Others are invited."""
+    a = project_access(db, user, project_id, "members.manage")
+    custom = custom_roles(db, [a.profile.org_id])
+    if body.role not in SYSTEM_ROLES and body.role not in custom:
+        raise HTTPException(422, "Unknown role.")
+    _guard_admin_change(a, body.role, custom=custom)
+    if not db.query(OrgMember.id).filter(OrgMember.org_id == a.profile.org_id, OrgMember.user_id == body.user_id, OrgMember.status == "active").first():
+        raise HTTPException(422, "Choose an active member of this organisation.")
+    if db.query(ProjectMember.id).filter(ProjectMember.project_id == project_id, ProjectMember.user_id == body.user_id).first():
+        raise HTTPException(409, "This person is already on the project.")
+    db.add(ProjectMember(project_id=project_id, user_id=body.user_id, role=body.role, work_zones=body.work_zones))
+    label = role_label(body.role, custom)
+    notify(db, [body.user_id], kind="team", project_id=project_id, title=f"You were added to {a.project.name}", body=label, exclude=user.id, link=f"projects/{project_id}")
+    audit(db, user, "Member added", "Team", project_id, f"User {body.user_id} added to {a.project.name} as {label}", "Member", body.user_id, org_id=a.profile.org_id)
+    db.commit()
+    return {"added": True}
+
+
 @router.patch("/projects/{project_id}/members/{user_id}")
 def change_member(project_id: int, user_id: int, body: MemberPatch, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     a = project_access(db, user, project_id, "members.manage")
     m = db.query(ProjectMember).filter(ProjectMember.project_id == project_id, ProjectMember.user_id == user_id).first()
     if not m:
         raise HTTPException(404, "Member not found.")
-    _guard_admin_change(a, body.role, m.role)
+    custom = custom_roles(db, [a.profile.org_id])
+    _guard_admin_change(a, body.role, m.role, custom)
+    before = role_label(m.role, custom)
     if body.role:
-        if body.role not in ASSIGNABLE_ROLES:
+        if body.role not in SYSTEM_ROLES and body.role not in custom:
             raise HTTPException(422, "Unknown role.")
+        if user_id == user.id and body.role != m.role:
+            raise HTTPException(409, "You cannot change your own role.")
         m.role = body.role
+        notify(db, [user_id], kind="team", project_id=project_id, title=f"Your role on {a.project.name} changed", body=role_label(m.role, custom), exclude=user.id)
     if body.work_zones is not None:
         m.work_zones = body.work_zones
-    audit(db, user, "Member access changed", "Team", project_id, f"User {user_id} is now {ROLES[m.role]}")
+    audit(db, user, "Member access changed", "Team", project_id, f"User {user_id}: role on {a.project.name}", "Member", user_id, org_id=a.profile.org_id, old=before, new=role_label(m.role, custom))
     db.commit()
     return {"updated": True}
 
@@ -521,7 +614,7 @@ def remove_member(project_id: int, user_id: int, db: Session = Depends(get_db), 
     if user_id != user.id:
         _guard_admin_change(a, None, m.role)
     db.delete(m)
-    audit(db, user, "Member removed", "Team", project_id, f"Removed user {user_id}")
+    audit(db, user, "Member removed", "Team", project_id, f"Removed user {user_id} from {a.project.name}", "Member", user_id, org_id=a.profile.org_id)
     db.commit()
     return {"removed": True}
 
@@ -541,19 +634,23 @@ def my_invites(db: Session = Depends(get_db), user: User = Depends(get_current_u
             .join(ProjectProfile, ProjectProfile.project_id == Project.id).join(User, User.id == ProjectInvite.invited_by)
             .filter(ProjectInvite.email == user.email, ProjectInvite.status == "pending", ProjectProfile.archived_at.is_(None),
                     ProjectInvite.expires_at > utcnow()).all())
-    return [{"id": i.id, "project_name": p.name, "location": p.location, "invited_by": u.full_name, "role": i.role,
-             "role_label": ROLES[i.role], "expires_at": i.expires_at} for i, p, u in rows]
+    return [{"id": i.id, "project_name": p.name, "location": place(p.location), "invited_by": u.full_name, "role": i.role,
+             "role_label": role_label(i.role), "expires_at": i.expires_at} for i, p, u in rows]
 
 
 @router.post("/invites/{invite_id}/accept")
 def accept_invite(invite_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     i = _my_invite(db, user, invite_id)
     i.status = "accepted"
+    org_id = db.get(ProjectProfile, i.project_id).org_id
+    member = join(db, org_id, user.id, i.role)
+    if member.status != "active":
+        raise HTTPException(403, "Your access to this organisation is suspended. Contact its administrator.")
     if not db.query(ProjectMember).filter(ProjectMember.project_id == i.project_id, ProjectMember.user_id == user.id).first():
         db.add(ProjectMember(project_id=i.project_id, user_id=user.id, role=i.role, work_zones=i.work_zones))
     notify(db, project_user_ids(db, i.project_id, "members.manage"), kind="team", project_id=i.project_id,
-           title=f"{user.full_name} joined the project", body=ROLES[i.role], exclude=user.id)
-    audit(db, user, "Invitation accepted", "Team", i.project_id, f"{user.full_name} joined as {ROLES[i.role]}")
+           title=f"{user.full_name} joined the project", body=role_label(i.role), exclude=user.id)
+    audit(db, user, "Invitation accepted", "Team", i.project_id, f"{user.full_name} joined as {role_label(i.role)}", org_id=org_id)
     db.commit()
     return {"project_id": i.project_id}
 

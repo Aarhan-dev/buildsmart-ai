@@ -47,7 +47,7 @@ def cross_val_scores(X, y, folds=5):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("--weights", required=True); a.add_argument("--data", type=Path, required=True)
+    a.add_argument("--weights", required=True); a.add_argument("--data", type=Path, nargs="+", required=True, help="one or more datasets; their val splits are used together")
     a.add_argument("--version", required=True); a.add_argument("--out", type=Path, required=True)
     a.add_argument("--imgsz", type=int, default=640)
     a = a.parse_args()
@@ -63,7 +63,7 @@ if __name__ == "__main__":
 
     rows = {i: ([], []) for i in ITEMS}
     positives = {i: ([], []) for i in ITEMS}
-    for _, image, truth in samples(a.data, "val"):
+    for _, image, truth in (x for d in a.data for x in samples(d, "val")):
         boxes = det.detect(image)
         found = people(boxes, card["person_threshold"])
         for person, state in worker_truth(truth):

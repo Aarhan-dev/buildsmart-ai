@@ -16,7 +16,7 @@ from backend.app.api.violations import filtered, is_overdue, summary
 from backend.app.core.clock import day_start, local, to_utc, today, zone_name
 from backend.app.core.database import get_db
 from backend.app.core.permissions import (
-    accessible_project_ids, memberships, names_of, project_access, visible_violations,
+    accessible_project_ids, memberships, names_of, project_access, project_people, visible_violations,
 )
 from backend.app.core.security import get_current_user
 from backend.app.models.models import Project, User
@@ -72,10 +72,10 @@ def _inspections(db, rows):
 @router.get("/inspections")
 def list_inspections(project_id: int | None = None, status: str | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if project_id is not None:
-        project_access(db, user, project_id)
+        project_access(db, user, project_id, "violations.view")
         ids = [project_id]
     else:
-        ids = accessible_project_ids(db, user)
+        ids = accessible_project_ids(db, user, "violations.view")
     q = db.query(Inspection).filter(Inspection.project_id.in_(ids))
     if status:
         q = q.filter(Inspection.status == status)
@@ -86,9 +86,7 @@ def list_inspections(project_id: int | None = None, status: str | None = None, d
 def schedule_inspection(body: InspectionIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     project_access(db, user, body.project_id, "inspections.manage")
     if body.assigned_to:
-        m = db.query(ProjectMember).filter(ProjectMember.project_id == body.project_id, ProjectMember.user_id == body.assigned_to).first()
-        from backend.app.core.permissions import CAPABILITIES
-        if not m or m.role not in CAPABILITIES["inspections.perform"]:
+        if "inspections.perform" not in project_people(db, body.project_id).get(body.assigned_to, ("", set()))[1]:
             raise HTTPException(422, "Choose a project member who can carry out inspections.")
     i = Inspection(project_id=body.project_id, title=body.title.strip(), work_zone=body.work_zone or None,
                    scheduled_for=to_utc(body.scheduled_for), assigned_to=body.assigned_to, created_by=user.id,
@@ -141,7 +139,7 @@ def notifications(unread: bool = False, skip: int = Query(0, ge=0), limit: int =
         q = q.filter(UserNotification.read_at.is_(None))
     rows = q.order_by(UserNotification.id.desc()).offset(skip).limit(limit).all()
     return {"unread": count, "items": [{"id": n.id, "kind": n.kind, "severity": n.severity, "title": n.title, "body": n.body,
-                                        "project_id": n.project_id, "violation_id": n.violation_id, "read": bool(n.read_at),
+                                        "project_id": n.project_id, "org_id": n.org_id, "link": n.link, "violation_id": n.violation_id, "read": bool(n.read_at),
                                         "created_at": n.created_at} for n in rows]}
 
 
@@ -226,13 +224,13 @@ def _range(date_from: date | None, date_to: date | None) -> tuple[datetime, date
 @router.get("/dashboard")
 def dashboard(project_id: int | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if project_id is not None:
-        project_access(db, user, project_id)
-    members = [m for m in memberships(db, user) if project_id is None or m.project_id == project_id]
+        project_access(db, user, project_id, "violations.view")
+    members = [m for m in memberships(db, user) if "violations.view" in m.perms and (project_id is None or m.project_id == project_id)]
     ids = [m.project_id for m in members]
     start, end = _range(None, None)
     unclosed = filtered(db, user, project_id, status="open,resolved").all()
     open_rows = [v for v in unclosed if v.status != "resolved"]
-    cam_ids = [m.project_id for m in members if m.role != "contractor"]
+    cam_ids = [m.project_id for m in members if "cameras.view" in m.perms]
     cams = db.query(SiteCamera).filter(SiteCamera.project_id.in_(cam_ids), SiteCamera.removed_at.is_(None)).all()
     visible = visible_violations(db, user, project_id).with_entities(Violation.id)
     events = (db.query(ViolationEvent, Violation).join(Violation, Violation.id == ViolationEvent.violation_id)
@@ -241,7 +239,7 @@ def dashboard(project_id: int | None = None, db: Session = Depends(get_db), user
     inspections = (db.query(Inspection).filter(Inspection.project_id.in_(ids), Inspection.status == "scheduled")
                    .order_by(Inspection.scheduled_for).limit(6).all())
     urgent = sorted(open_rows, key=lambda v: (-is_overdue(v), -SEVERITIES.index(v.severity), v.created_at))[:8]
-    projects = [project_access(db, user, i).project for i in ids]
+    projects = [m.project for m in members]
     names = {p.id: p.name for p in projects}
     return {
         "projects": len(ids), "active_projects": sum(p.status == "active" for p in projects),

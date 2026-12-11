@@ -86,6 +86,9 @@ def ensure_schema() -> bool:
         from backend.app.core.migrate import upgrade
         with engine.begin() as conn:
             upgrade(conn, Base.metadata)
+        from backend.app.services.organisations import adopt_projects
+        with SessionLocal() as db:
+            adopt_projects(db)
         _schema_ready = True
         return True
 

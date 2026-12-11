@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { Plus, Search, X } from 'lucide-react';
 import { useSafety } from '../app/SafetyContext';
 import { explain, invalidate, send, useApi } from '../lib/data';
 import { day, dayTime } from '../lib/format';
 import { href, navigate, useRoute } from '../lib/router';
 import type { Camera, Severity, Violation } from '../lib/types';
 import { Evidence } from '../ui/evidence';
-import { Button, Dialog, Empty, Field, Loading, Notice, Page, Pager, SEVERITY_LABEL, SeverityTag, STATUS_LABEL, StatusTag } from '../ui/kit';
+import { Button, cx, DateRange, Dialog, Empty, Field, Loading, Notice, Page, Pager, SEVERITY_LABEL, SeverityTag, STATUS_LABEL, StatusTag } from '../ui/kit';
 
 export const SOURCE: Record<string, string> = { live: 'Webcam', cctv: 'CCTV', video: 'Video', photo: 'Photo', manual: 'Reported' };
 const FILTERS = ['status', 'severity', 'category', 'source', 'camera_id', 'work_zone', 'assigned_to', 'overdue', 'search', 'date_from', 'date_to', 'sort', 'skip'];
@@ -21,31 +22,31 @@ export default function ViolationsScreen() {
   const { data, error, loading, reload } = useApi<{ total: number; items: Violation[] }>(`/violations?${params}`);
   const { data: cameras } = useApi<Camera[]>(can('cameras.view', project?.id) && projects.length ? `/cameras${project ? `?project_id=${project.id}` : ''}` : null);
   const [text, setText] = useState(q.search);
-  const [more, setMore] = useState(() => ['source', 'camera_id', 'work_zone', 'assigned_to', 'overdue', 'date_from', 'date_to'].some(k => q[k]));
+  const [more, setMore] = useState(() => ['source', 'camera_id', 'work_zone', 'assigned_to', 'overdue'].some(k => q[k]));
   const zones = [...new Set((project ? [project] : projects).flatMap(p => p.work_zones))];
   const active = FILTERS.some(k => q[k] && !['sort', 'skip'].includes(k));
   const pick = (k: string, label: string, options: [string, string][]) => (
-    <select aria-label={label} value={q[k]} onChange={e => set({ [k]: e.target.value })} className="field w-[calc(50%-4px)] sm:w-auto sm:max-w-[200px]"><option value="">{label}</option>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>);
+    <select aria-label={label} value={q[k]} onChange={e => set({ [k]: e.target.value })} className="field !min-h-[36px] w-[calc(50%-4px)] !py-1.5 sm:w-auto sm:max-w-[180px]"><option value="">{label}</option>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>);
 
   return (
-    <Page wide title="Violations" lead={data && `${data.total} ${active ? 'match these filters' : 'recorded'}${project ? ` in ${project.name}` : ''}`} actions={can('violations.report', project?.id) && <Button kind="primary" onClick={() => set({ report: 1 })}>Report a violation</Button>}>
+    <Page title="Violations" lead={data && `${data.total} ${active ? 'match these filters' : 'recorded'}${project ? ` in ${project.name}` : ''}`} actions={can('violations.report', project?.id) && <Button kind="primary" onClick={() => set({ report: 1 })}><Plus size={17} aria-hidden="true" />Report a violation</Button>}>
       <div className="panel">
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
-          <form role="search" onSubmit={e => { e.preventDefault(); set({ search: text }); }} className="w-full sm:w-56"><input aria-label="Search" type="search" placeholder="Search or enter a number" value={text} onChange={e => { setText(e.target.value); if (!e.target.value) set({ search: null }); }} className="field" /></form>
-          {pick('status', 'Any status', [['open', 'All open'], ...Object.entries(STATUS_LABEL)])}
+          <form role="search" onSubmit={e => { e.preventDefault(); set({ search: text }); }} className="relative w-full sm:w-60"><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-soft" aria-hidden="true" /><input aria-label="Find a violation" type="search" placeholder="Find by text or number" value={text} onChange={e => { setText(e.target.value); if (!e.target.value) set({ search: null }); }} className="field !min-h-[36px] !py-1.5 !pl-9" /></form>
+          <div role="group" aria-label="Show" className="flex gap-0.5 rounded-lg bg-page p-0.5">{([['', 'All'], ['open', 'Open']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={q.status === v} onClick={() => set({ status: v })} className={cx('rounded-md px-2.5 py-[5px] text-[14px] font-medium transition-colors', q.status === v ? 'bg-panel text-ink shadow-card ring-1 ring-line' : 'text-soft hover:text-ink')}>{t}</button>)}</div>
+          {pick('status', 'Any status', [['open', 'Any open status'], ...Object.entries(STATUS_LABEL)])}
           {pick('severity', 'Any severity', (['critical', 'high', 'medium', 'low'] as Severity[]).map(s => [s, SEVERITY_LABEL[s]]))}
           {pick('category', 'Any type', (meta?.categories ?? []).map(c => [c.id, c.label]))}
           <Button kind="quiet" small aria-expanded={more} onClick={() => setMore(v => !v)}>{more ? 'Fewer filters' : 'More filters'}</Button>
-          <span className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto">{active && <Button kind="quiet" small onClick={() => { setText(''); navigate('violations', undefined, true); }}>Clear filters</Button>}
-            <select aria-label="Sort" value={q.sort || 'newest'} onChange={e => set({ sort: e.target.value })} className="field sm:w-auto"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="severity">Most severe first</option><option value="due">Due date</option></select></span>
+          <DateRange label="Any date" from={q.date_from} to={q.date_to} future={false} onChange={(a, b) => set({ date_from: a, date_to: b })} />
+          {active && <button type="button" onClick={() => { setText(''); navigate('violations', undefined, true); }} className="inline-flex items-center gap-1 px-1.5 text-[14px] font-medium text-accent hover:underline"><X size={14} aria-hidden="true" />Clear</button>}
           {more && <div className="flex w-full flex-wrap items-center gap-2 border-t border-line pt-2.5">
-          {pick('source', 'Any source', Object.entries(SOURCE))}
+          {pick('source', 'Any source', [['live,cctv', 'All cameras'], ...Object.entries(SOURCE)])}
           {!!cameras?.length && pick('camera_id', 'Any camera', cameras.map(c => [String(c.id), c.name]))}
           {!!zones.length && pick('work_zone', 'Any work zone', zones.map(z => [z, z]))}
           {pick('assigned_to', 'Anyone responsible', [['me', 'Assigned to me']])}
-          <label className="flex items-center gap-1.5 text-[14px] text-soft">From <input type="date" value={q.date_from} onChange={e => set({ date_from: e.target.value })} className="field w-auto" /></label>
-          <label className="flex items-center gap-1.5 text-[14px] text-soft">to <input type="date" value={q.date_to} onChange={e => set({ date_to: e.target.value })} className="field w-auto" /></label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={!!q.overdue} onChange={e => set({ overdue: e.target.checked ? 1 : null })} className="h-4 w-4 accent-accent" />Overdue</label>
+          <label className="flex items-center gap-2 px-1 text-[14.5px]"><input type="checkbox" checked={!!q.overdue} onChange={e => set({ overdue: e.target.checked ? 1 : null })} className="h-4 w-4 accent-accent" />Only overdue</label>
+          <select aria-label="Sort" value={q.sort || 'newest'} onChange={e => set({ sort: e.target.value })} className="field !min-h-[36px] !w-auto !py-1.5 sm:ml-auto"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="severity">Most severe first</option><option value="due">By due date</option></select>
           </div>}
         </div>
         {error && <div className="p-4"><Notice tone="error" onRetry={reload}>{error}</Notice></div>}
@@ -54,9 +55,9 @@ export default function ViolationsScreen() {
             <div className="hidden overflow-x-auto lg:block"><table className="datatable">
               <thead><tr><th><span className="sr-only">Evidence</span></th><th>Violation</th><th>Severity</th><th>Status</th><th>Where</th><th>Responsible</th><th>First seen</th></tr></thead>
               <tbody>{data.items.map(v => (
-                <tr key={v.id} onClick={e => { if (!(e.target as HTMLElement).closest('a')) navigate(`violations/${v.id}`); }} className="cursor-pointer hover:bg-sunken">
+                <tr key={v.id} onClick={e => { if (!(e.target as HTMLElement).closest('a')) navigate(`violations/${v.id}`); }} className="rowlink">
                   <td className="w-[88px]"><Evidence thumb src={v.evidence_url} boxes={v.boxes} severity={v.severity} label={v.label} className="h-12 w-[68px] rounded-sm" /></td>
-                  <td><a href={href(`violations/${v.id}`)} className="font-semibold text-accent hover:underline">{v.label}</a><span className="block text-[13.5px] text-soft">#{v.id}, {SOURCE[v.source].toLowerCase()}{v.confidence !== null && `, ${Math.round(v.confidence * 100)}% confidence`}</span></td>
+                  <td><a href={href(`violations/${v.id}`)} className="font-semibold">{v.label}</a><span className="block text-[13.5px] text-soft">#{v.id}, {SOURCE[v.source].toLowerCase()}{v.confidence !== null && `, ${Math.round(v.confidence * 100)}% confidence`}</span></td>
                   <td><SeverityTag value={v.severity} /></td><td><StatusTag value={v.status} overdue={v.overdue} />{v.escalated && <span className="block text-[13.5px] font-semibold text-critical">Escalated</span>}</td>
                   <td>{v.camera_name || v.work_zone || 'Not specified'}<span className="block text-[13.5px] text-soft">{!project ? v.project_name : v.camera_name ? v.work_zone : ''}</span></td>
                   <td>{v.assignee || <span className="text-soft">Nobody</span>}{v.due_date && <span className="block text-[13.5px] text-soft">Due {day(v.due_date)}</span>}</td><td className="whitespace-nowrap">{dayTime(v.first_seen_at)}</td>

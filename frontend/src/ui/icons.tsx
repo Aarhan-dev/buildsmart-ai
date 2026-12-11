@@ -11,17 +11,19 @@ const GLYPHS: Record<string, React.ReactNode> = {
 
 export const Pictogram: React.FC<{ name: string; size?: number; muted?: boolean; title?: string }> = ({ name, size = 28, muted, title }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} className="shrink-0">
-    <circle cx="16" cy="16" r="16" fill={muted ? '#a9b5c0' : 'var(--color-accent)'} />
+    <circle cx="16" cy="16" r="16" fill={muted ? '#a9b3c4' : 'var(--color-accent)'} />
     <g fill="#fff">{GLYPHS[name]}</g>
   </svg>
 );
 
+/** A hard hat whose brim is the level line of a survey mark. */
+export const Mark: React.FC<{ size?: number }> = ({ size = 30 }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
+    <rect width="32" height="32" rx="7.5" fill="#ffc53d" />
+    <path d="M7.6 19.2v-.9a8.4 8.4 0 0 1 5.3-7.8v4.6h1.5V9.7h3.2v5.4h1.5v-4.6a8.4 8.4 0 0 1 5.3 7.8v.9Z" fill="#0e1a38" />
+    <path d="M5.4 20.9h21.2v2.3H5.4Z" fill="#0e1a38" />
+  </svg>
+);
 export const Logo: React.FC<{ inverse?: boolean }> = ({ inverse }) => (
-  <span className="inline-flex items-center gap-2.5">
-    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
-      <circle cx="16" cy="16" r="16" fill={inverse ? '#fff' : 'var(--color-accent)'} />
-      <g fill={inverse ? 'var(--color-accent)' : '#fff'}>{GLYPHS.helmet}</g>
-    </svg>
-    <span className={`font-head text-[19px] font-semibold leading-none ${inverse ? 'text-white' : 'text-ink'}`}>SafeSite 360</span>
-  </span>
+  <span className="inline-flex items-center gap-2.5"><Mark /><span className={`whitespace-nowrap font-head text-[20px] font-semibold leading-none ${inverse ? 'text-white' : 'text-ink'}`}>SafeSite 360</span></span>
 );

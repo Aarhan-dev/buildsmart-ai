@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSafety } from '../app/SafetyContext';
 import { explain, invalidate, send, useApi } from '../lib/data';
 import { dayTime } from '../lib/format';
-import { href } from '../lib/router';
+import { href, navigate } from '../lib/router';
 import api from '../services/api';
 import type { Camera, Severity, Violation, WorkerBox, Zone } from '../lib/types';
 import { useWebcam } from '../lib/useWebcam';
@@ -10,7 +10,7 @@ import type { WebcamState } from '../lib/useWebcam';
 import { WorkerOverlay } from '../ui/evidence';
 import { Button, cx, Dialog, Field, Loading, Notice, Page, Section, SEVERITY_LABEL } from '../ui/kit';
 import { CameraStatus, TYPE } from './Cameras';
-import { ViolationLine } from './Dashboard';
+import { ViolationLine } from './blocks';
 
 const WEBCAM_HELP: Partial<Record<WebcamState, string>> = {
   denied: 'The browser is not allowed to use the camera. Allow it in the site settings next to the address bar, then start again.',
@@ -25,7 +25,7 @@ const FRAME_GAP_MS = 1000;
 interface Analysis { workers: WorkerBox[]; too_dark: boolean; at: number }
 
 export default function MonitorScreen({ id }: { id: number }) {
-  const { can } = useSafety();
+  const { can, project } = useSafety();
   const { data: cameras, error, reload } = useApi<Camera[]>('/cameras');
   const cam = cameras?.find(c => c.id === id);
   const { data: found } = useApi<{ total: number; items: Violation[] }>(`/violations?camera_id=${id}&limit=8`);
@@ -33,11 +33,11 @@ export default function MonitorScreen({ id }: { id: number }) {
   const snapshot = useRef<(() => string | null) | null>(null);
   const back = { href: href('cameras'), label: 'Cameras' };
   if (!cam) return <Page title="Camera" back={back}>{error ? <Notice tone="error" onRetry={reload}>{error}</Notice> : cameras ? <Notice tone="error">This camera does not exist or you do not have access to it.</Notice> : <Loading />}</Page>;
-  const run = can('monitoring.run', cam.project_id);
+  const run = can('monitoring.run', cam.project_id); const others = cameras!.filter(c => !project || c.project_id === project.id || c.id === id);
   return (
-    <Page wide title={cam.name} back={back} lead={[cam.location || cam.work_zone, TYPE[cam.source_type]].filter(Boolean).join(', ')} actions={can('cameras.manage', cam.project_id) && <Button onClick={() => setZones(true)}>Restricted zones ({cam.zones.length})</Button>}>
+    <Page title={cam.name} back={back} lead={[cam.location || cam.work_zone, TYPE[cam.source_type]].filter(Boolean).join(', ')} actions={<>{others.length > 1 && <select aria-label="Switch camera" value={id} onChange={e => navigate(`cameras/${e.target.value}`)} className="field !w-auto max-w-[220px]">{others.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}{can('cameras.manage', cam.project_id) && <Button onClick={() => setZones(true)}>Restricted zones ({cam.zones.length})</Button>}</>}>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-        {cam.source_type === 'webcam' ? <WebcamView cam={cam} run={run} snapshot={snapshot} /> : <NetworkView cam={cam} run={run} snapshot={snapshot} />}
+        {cam.source_type === 'webcam' ? <WebcamView key={id} cam={cam} run={run} snapshot={snapshot} /> : <NetworkView key={id} cam={cam} run={run} snapshot={snapshot} />}
         <Section flush title="Recorded by this camera" className="self-start" action={!!found?.total && <a href={href('violations', { camera_id: id })} className="font-medium text-accent hover:underline">All {found.total}</a>}>
           {found?.items.length ? found.items.map(v => <ViolationLine key={v.id} v={v} />) : <p className="px-5 pb-5 text-soft">Nothing yet. A violation is recorded when several frames in a row agree.</p>}
         </Section>

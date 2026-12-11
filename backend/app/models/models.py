@@ -282,6 +282,8 @@ class Document(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     title = Column(String(255), nullable=False)
     category = Column(String(100), default="plans")  # plans, contracts, invoices, bills, permits, certificates, inspection_reports, photos, site_reports
+    shared = Column(Boolean, default=False)                    # visible to the client
+    shared_with_contractors = Column(Boolean, default=False)
     file_url = Column(String(500), nullable=False)
     file_type = Column(String(50), default="pdf")
     file_size = Column(String(50), default="1.2 MB")
@@ -427,6 +429,7 @@ class AuditLog(Base):
     action = Column(String(100), nullable=False)
     module = Column(String(100), default="General")  # Projects, Sales, Finance, Construction, Documents, Workforce, Safety, Admin
     project_id = Column(Integer, ForeignKey("projects.id"), nullable=True)
+    org_id = Column(Integer, ForeignKey("organisations.id"), nullable=True, index=True)
     entity_type = Column(String(100), nullable=False)
     entity_id = Column(String(100), nullable=True)
     description = Column(Text, nullable=False)

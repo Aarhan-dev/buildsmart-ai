@@ -27,19 +27,11 @@ def test_validation_and_duplicates(signup):
     u.post("/projects", 409, json=project_payload(name="Other", code="dup-9"))
 
 
-def test_import_links_older_workspace_projects_once(signup):
-    u = signup("old@example.com", "Old")
-    item = {"client_ref": "proj_1720000000000", "name": "Legacy", "code": "LEG-1", "location": "Baner"}
-    assert u.post("/projects/import", json=[item])["linked"] == 1
-    assert u.post("/projects/import", json=[item])["linked"] == 0
-    assert u.get("/projects")[0]["client_ref"] == "proj_1720000000000"
-
-
 def test_outsiders_see_nothing(team):
     out, pid = team["outsider"], team["id"]
     for path in (f"/projects/{pid}", f"/projects/{pid}/members", f"/cameras?project_id={pid}", f"/violations?project_id={pid}", f"/uploads?project_id={pid}",
                  f"/inspections?project_id={pid}", f"/dashboard?project_id={pid}", f"/reports/summary?project_id={pid}", f"/site-data/documents?project_id={pid}",
-                 f"/audit-logs?project_id={pid}"):
+                 f"/orgs/1/activity?project_id={pid}"):
         out.get(path, 404)
     assert out.get("/projects") == [] and out.get("/violations")["total"] == 0
     out.post(f"/projects/{pid}/invites", 404, json={"email": "x@example.com", "role": "viewer"})
@@ -80,14 +72,6 @@ def test_documents_are_private(team, client):
     team["outsider"].delete(f"/site-data/documents/{doc['id']}", 404)
 
 
-def test_forged_workspace_reference_gives_no_access(team):
-    """client_ref is chosen by the client: copying someone else's must not expose their documents."""
-    out = team["outsider"]
-    out.post("/projects/import", json=[{"client_ref": str(team["id"]), "name": "Fake"}])
-    assert out.get(f"/site-data/documents?project_id={team['id']}") == []
-    out.delete(f"/projects/{out.get('/projects')[0]['id']}")
-
-
 def test_screens_do_not_repeat_queries(team):
     """The database can be far from the API: each query is a round trip the person waits for."""
     from sqlalchemy import event
@@ -96,7 +80,7 @@ def test_screens_do_not_repeat_queries(team):
     count = lambda *a: seen.append(a[2])  # noqa: E731
     event.listen(engine, "before_cursor_execute", count)
     try:
-        for path, most in {f"/dashboard?project_id={team['id']}": 10, "/projects": 6, "/violations": 5, "/notifications": 3, "/workspace": 2}.items():
+        for path, most in {f"/dashboard?project_id={team['id']}": 10, "/projects": 6, "/violations": 5, "/notifications": 3, "/orgs": 8}.items():
             seen.clear()
             team["owner"].get(path)
             assert len(seen) <= most, f"{path}: {len(seen)} queries"

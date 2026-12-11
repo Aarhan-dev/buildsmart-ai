@@ -1,5 +1,5 @@
 import React from 'react';
-import { ImageOff } from 'lucide-react';
+import { ImageOff, ShieldAlert } from 'lucide-react';
 import type { Severity, WorkerBox } from '../lib/types';
 import { media } from '../lib/format';
 import { SEVERITY_COLOR, cx } from './kit';
@@ -10,7 +10,8 @@ const box = ([x, y, w, h]: Rect): React.CSSProperties => ({ left: `${x * 100}%`,
 /** Evidence image with the marked person. The stored image itself is never altered. */
 export const Evidence: React.FC<{ src: string | null; boxes: { bbox: Rect }[]; severity: Severity; label: string; className?: string; thumb?: boolean }> = ({ src, boxes, severity, label, className, thumb }) => {
   const [failed, setFailed] = React.useState(false);
-  if (!src || failed) return <div className={cx('grid place-items-center bg-page text-soft', className, thumb ? '' : 'min-h-40')}><span className="flex items-center gap-2 text-[13.5px]"><ImageOff size={16} aria-hidden="true" />{!thumb && 'No image'}</span></div>;
+  if (thumb && (!src || failed)) return <span className={cx('grid place-items-center bg-page', className)} style={{ color: SEVERITY_COLOR[severity] }}><ShieldAlert size={20} strokeWidth={1.8} aria-hidden="true" /></span>;
+  if (!src || failed) return <div className={cx('grid place-items-center bg-page text-soft', className, 'min-h-40')}><span className="flex items-center gap-2 text-[13.5px]"><ImageOff size={16} aria-hidden="true" />No image</span></div>;
   if (thumb) {
     // Show the person concerned rather than a tiny copy of the whole scene.
     const [x, y, w, h] = boxes[0]?.bbox ?? [0, 0, 1, 1];

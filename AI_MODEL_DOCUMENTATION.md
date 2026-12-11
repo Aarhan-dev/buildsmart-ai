@@ -33,7 +33,7 @@ Code: `backend/app/services/vision/`. Thresholds and calibration: `backend/app/m
 ## Data
 
 Ultralytics *Construction-PPE*: 1,132 training, 143 validation and 141 test images, 11 classes.
-The test images were not used to train the fine-tuned candidate or to choose any threshold. How the original
+The test images were not used to train any fine-tuned candidate or to choose any threshold. How the original
 checkpoint was trained is not recorded in this repository, so whether it had seen them cannot be proven.
 
 The dataset and the Ultralytics training library carry the AGPL-3.0 licence. Get legal advice, or an
@@ -76,25 +76,55 @@ Simulated by altering the test images. Not a substitute for footage from your ow
 
 Night results are why the app refuses to judge very dark pictures. Use lit areas or cameras with good night images.
 
-Speed on an Apple M1 CPU: 72 to 110 ms per frame. A small cloud server is much slower.
+Speed on an Apple M1 CPU: 51 to 56 ms per frame (about 18 frames a second) with nothing else running, 110 ms under load. A small cloud server is much slower.
 
 ## Training that was run
 
-On 10 December 2026 the detector was fine-tuned for 25 epochs (`ml/train.py`), repeating images of the rare "missing" classes.
-It scored higher on validation (mAP50 0.582 against 0.572) but did not win on the test images, so **it is not used**.
+Two fine-tunings were run on 10 December 2026 with `ml/train.py`. **Neither is used.** The network in use is the original one (`ppe-1`) with the new,
+calibrated decision step, which is where the measured improvement came from.
 
-| Test images | In use (`ppe-1`) | Fine-tuned (`ppe-2`) |
+### `ppe-2`: 25 epochs on Construction-PPE only
+
+Better on validation (mAP50 0.582 against 0.572), not on the test images: mAP50 0.512 against 0.531, missing helmet F1 0.889 against 0.927. Rejected.
+
+### `ppe-3`: 24 epochs on four combined sources
+
+| Source | Training pictures | Licence stated by the source |
 |---|---|---|
-| mAP50 | **0.531** | 0.512 |
-| Missing helmet F1 | **0.927** | 0.889 |
-| Missing vest F1 | 0.863 | 0.863 |
-| Missing gloves F1 | 0.795 | **0.824** |
-| Missing eye protection F1 | **0.838** | 0.789 |
+| Construction-PPE (Ultralytics) | 1,126 | AGPL-3.0 |
+| `css-398`: "Construction Site Safety", Roboflow Universe Projects | 184 | CC BY 4.0 |
+| `ppes-kaxsi`: "PPEs", Roboflow, helmet labels only | 450 | CC BY 4.0 |
+| `vg-ppe`: "ppe-detection-1" by vincentspace, Roboflow | 1,034 | CC BY 4.0, **but many pictures carry stock-photo watermarks, so that licence may not be valid for them** |
 
-`ppe-2` was steadier in rain, blur and low resolution. Both reports are in `ml/reports/`.
+`ml/prepare_data.py` merged the labels and dropped pictures that also appear in a held-out set. 98 further `vg-ppe` pictures were kept as a second test set
+(`vg-eval`). They are unseen by every model, but share their source with part of the training data of `ppe-3`, so they favour it.
 
-So `ppe-1` is the original network with a new, calibrated decision step. More of the same data will not help much: the
-next real gain needs labelled pictures from real sites, above all of people *without* equipment.
+The rule for switching was fixed before looking at the results: helmet and vest F1 must improve on average over both test sets, and neither may fall by
+more than two points on either.
+
+| Workers in normal light | In use `ppe-1` | `ppe-3` |
+|---|---|---|
+| **Construction-PPE, 141 pictures** | | |
+| Helmet: precision / recall / F1 | .93 / .93 / **.93** | .90 / .90 / .90 |
+| Helmet: right, wrong, missed, correctly passed | 38, 3, 3, 162 | 37, 4, 4, 161 |
+| Vest: precision / recall / F1 | .93 / .80 / **.86** | .79 / .82 / .81 |
+| Vest: right, wrong, missed, correctly passed | 41, 3, 10, 160 | 42, 11, 9, 152 |
+| Gloves F1 | **.80** | .73 |
+| Eye protection F1 | **.84** | .83 |
+| Detector mAP50 | .531 | .541 |
+| **vg-eval, 98 pictures** | | |
+| Helmet: precision / recall / F1 | .91 / .91 / .91 | 1.0 / .97 / **.98** |
+| Helmet: right, wrong, missed, correctly passed | 30, 3, 3, 172 | 32, 0, 1, 175 |
+| Vest: precision / recall / F1 | .96 / .67 / .79 | .93 / .86 / **.89** |
+| Vest: right, wrong, missed, correctly passed | 48, 2, 24, 84 | 62, 5, 10, 81 |
+| Detector mAP50 | .253 | .327 |
+
+`ppe-3` is better on average, and better for helmets in rain and motion blur. It fails the second half of the rule: on Construction-PPE helmet F1 falls by
+2.5 points and vest F1 by 5.5, with 11 false vest alarms instead of 3. The licence question alone would also stop it from being shipped today.
+Fitting the decision step of `ppe-1` again on both validation sets did not help either (vest F1 .84 and .81).
+
+The difference on Construction-PPE is one helmet and eight vests, so the choice is close. `ppe-3` is the better starting point for the next round.
+Reports: `ml/reports/ppe-1.json`, `ppe-1-vg.json`, `ppe-3.json`, `ppe-3-vg.json` and the same names for the others.
 
 ## Improving it with your own footage
 
@@ -121,9 +151,9 @@ python ml/train.py --data /path/to/construction-ppe --weights backend/app/models
 ```
 
 ```bash
-cd ml && python export_and_calibrate.py --weights ../runs/ppe-finetune/weights/best.pt --data /path/to/construction-ppe --version ppe-3 --out candidates/ppe-3
+cd ml && python export_and_calibrate.py --weights ../runs/ppe-finetune/weights/best.pt --data /path/to/construction-ppe --version ppe-4 --out candidates/ppe-4
 ```
 
 ```bash
-cd ml && python evaluate.py --model candidates/ppe-3 --data /path/to/construction-ppe --out reports/ppe-3.json
+cd ml && python evaluate.py --model candidates/ppe-4 --data /path/to/construction-ppe --out reports/ppe-4.json
 ```

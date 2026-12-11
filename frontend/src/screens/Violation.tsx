@@ -34,13 +34,13 @@ export default function ViolationScreen({ id }: { id: number }) {
     ...(v.reporter ? [['Reported by', v.reporter] as [string, React.ReactNode]] : []), ...(v.reviewer ? [['Reviewed by', `${v.reviewer}, ${dayTime(v.reviewed_at)}`] as [string, React.ReactNode]] : []), ...(v.verifier ? [['Verified by', `${v.verifier}, ${dayTime(v.closed_at)}`] as [string, React.ReactNode]] : []),
   ];
   return (
-    <Page wide title={v.label} back={back} lead={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">#{v.id}<SeverityTag value={v.severity} /><StatusTag value={v.status} overdue={v.overdue} />{v.escalated && <strong className="font-semibold text-critical">Escalated</strong>}</span>}
-      actions={<>{v.can_escalate && <Button onClick={() => setAction('escalate')}>Escalate</Button>}{[...v.actions].sort((a, b) => Number(ACTIONS[a].kind === 'primary') - Number(ACTIONS[b].kind === 'primary')).map(a => <Button key={a} kind={a === 'assign' && v.status === 'assigned' ? 'plain' : ACTIONS[a].kind ?? 'plain'} onClick={() => setAction(a)}>{a === 'assign' && v.status === 'assigned' ? 'Change assignment' : ACTIONS[a].label}</Button>)}</>}>
+    <Page title={v.label} back={back} lead={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">#{v.id}<SeverityTag value={v.severity} /><StatusTag value={v.status} overdue={v.overdue} />{v.escalated && <strong className="font-semibold text-critical">Escalated</strong>}</span>}
+      actions={<>{v.can_escalate && <Button onClick={() => setAction('escalate')}>Escalate</Button>}{[...v.actions].sort((a, b) => Number(ACTIONS[a].kind === 'primary') - Number(ACTIONS[b].kind === 'primary')).map(a => <Button key={a} kind={ACTIONS[a].kind === 'primary' && a !== (v.status === 'confirmed' && v.actions.includes('assign') ? 'assign' : v.actions.find(x => ACTIONS[x].kind === 'primary' && !(x === 'assign' && v.status === 'assigned'))) ? 'plain' : ACTIONS[a].kind ?? 'plain'} onClick={() => setAction(a)}>{a === 'assign' && v.status === 'assigned' ? 'Change assignment' : ACTIONS[a].label}</Button>)}</>}>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
-          <figure className="panel overflow-hidden"><Evidence src={v.evidence_url} boxes={v.boxes} severity={v.severity} label={v.label} />
-            <figcaption className="px-5 py-3 text-[14px] text-soft">{v.evidence_purged_at ? `The image was deleted on ${day(v.evidence_purged_at)} under the project's retention setting.` : !v.evidence_url ? 'No image was attached to this report.' : v.confidence !== null
-              ? <>Flagged by the detection model with {Math.round(v.confidence * 100)}% confidence{v.verified_frames && v.verified_frames > 1 ? `, after ${v.verified_frames} frames agreed` : ', from a single photo'}. The model can be wrong: look at the image before you decide.</> : 'Photo attached to the report.'}</figcaption></figure>
+          {(v.evidence_url || v.evidence_purged_at) && <figure className="panel overflow-hidden"><Evidence src={v.evidence_url} boxes={v.boxes} severity={v.severity} label={v.label} />
+            <figcaption className="px-5 py-3 text-[14px] text-soft">{v.evidence_purged_at ? `The image was deleted on ${day(v.evidence_purged_at)} under the project's retention setting.` : v.confidence !== null
+              ? <>Flagged by the detection model with {Math.round(v.confidence * 100)}% confidence{v.verified_frames && v.verified_frames > 1 ? `, after ${v.verified_frames} frames agreed` : ', from a single photo'}. The model can be wrong: look at the image before you decide.</> : 'Photo attached to the report.'}</figcaption></figure>}
           {v.description && <Section title="Description"><p className="whitespace-pre-line">{v.description}</p></Section>}
           <History v={v} />
         </div>
@@ -84,7 +84,7 @@ const ActionDialog: React.FC<{ v: ViolationDetail; action: string; onClose: () =
       <form onSubmit={submit} className="space-y-4">
         {spec.help && <p className="text-soft">{spec.help}</p>}
         {assign && <>
-          <Field label="Responsible person"><select required value={f.assigned_to} onChange={set('assigned_to')}><option value="">{team ? 'Choose a person' : 'Loading the team'}</option>{team?.members.filter(m => m.role !== 'viewer').map(m => <option key={m.user_id} value={m.user_id}>{m.name} ({meta?.roles.find(r => r.id === m.role)?.label ?? m.role_label})</option>)}</select></Field>
+          <Field label="Responsible person"><select required value={f.assigned_to} onChange={set('assigned_to')}><option value="">{team ? 'Choose a person' : 'Loading the team'}</option>{team?.members.filter(m => m.capabilities?.includes('violations.resolve')).map(m => <option key={m.user_id} value={m.user_id}>{m.name} ({meta?.roles.find(r => r.id === m.role)?.label ?? m.role_label})</option>)}</select></Field>
           <Field label="Corrective action"><textarea required rows={3} value={f.corrective_action} onChange={set('corrective_action')} /></Field>
           <Field label="Due date" optional><input type="date" min={new Date().toLocaleDateString('sv')} value={f.due_date} onChange={set('due_date')} /></Field></>}
         {(action === 'confirm' || assign) && <Field label="Severity"><select value={f.severity} onChange={set('severity')}>{(['critical', 'high', 'medium', 'low'] as Severity[]).map(s => <option key={s} value={s}>{SEVERITY_LABEL[s]}</option>)}</select></Field>}

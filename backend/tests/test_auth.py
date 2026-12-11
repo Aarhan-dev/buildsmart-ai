@@ -57,7 +57,8 @@ def test_change_password_and_profile(signup, client):
 
 def test_every_route_needs_a_session(client):
     open_paths = {"/api/auth/send-signup-otp", "/api/auth/resend-signup-otp", "/api/auth/verify-signup-otp", "/api/auth/register", "/api/auth/login",
-                  "/api/auth/forgot-password", "/api/auth/reset-password", "/api/media/{token}", "/", "/health", "/health/ready"}
+                  "/api/auth/forgot-password", "/api/auth/reset-password", "/api/media/{token}", "/", "/health", "/health/ready",
+                  "/api/org-invites/{token}", "/api/auth/join", "/api/auth/email-status"}  # opened before signing in, by whoever holds the single-use link
     checked = 0
     for path, methods in client.get("/openapi.json").json()["paths"].items():
         if path in open_paths:
@@ -69,3 +70,29 @@ def test_every_route_needs_a_session(client):
             assert client.request(method, url).status_code == 401, f"{method} {path} is open"
             checked += 1
     assert checked > 45
+
+
+def test_signup_creates_the_organisation_in_one_step(client):
+    email = "founder@example.com"
+    client.post("/api/auth/send-signup-otp", json={"email": email, "full_name": "Fay Founder"})
+    body = {"email": email, "otp": code_for(email), "full_name": "Fay Founder", "password": PASSWORD, "title": "Director", "focus": "finance",
+            "organisation": {"name": "Founder Builders", "kind": "General contractor", "preferences": {"currency": "EUR", "modules": ["finance", "tasks"]}}}
+    bad = client.post("/api/auth/verify-signup-otp", json=body | {"organisation": {"name": "F"}})
+    assert bad.status_code == 422  # and the code still works
+    r = client.post("/api/auth/verify-signup-otp", json=body)
+    assert r.status_code == 201, r.text
+    org = client.get("/api/orgs", headers={"Authorization": f"Bearer {r.json()['access_token']}"}).json()[0]
+    assert (org["name"], org["role"], org["title"], org["preferences"]["currency"]) == ("Founder Builders", "owner", "Director", "EUR")
+
+
+def test_invited_person_signs_up_with_the_link(client, signup):
+    from backend.tests.test_roles import link_for
+    owner = signup("inviter@example.com", "Ina Viter")
+    org = owner.post("/orgs", 201, json={"name": "Invite Co"})["id"]
+    owner.post(f"/orgs/{org}/invites", 201, json={"email": "new-hire@example.com", "role": "sales_manager"})
+    token = link_for("new-hire@example.com")
+    assert client.get(f"/api/org-invites/{token}").json()["has_account"] is False
+    r = client.post("/api/auth/join", json={"token": token, "full_name": "Nia Hire", "password": PASSWORD})
+    assert r.status_code == 201 and r.json()["user"]["email"] == "new-hire@example.com"
+    assert client.get("/api/orgs", headers={"Authorization": f"Bearer {r.json()['access_token']}"}).json()[0]["role"] == "sales_manager"
+    assert client.post("/api/auth/join", json={"token": token, "full_name": "Again", "password": PASSWORD}).status_code == 404

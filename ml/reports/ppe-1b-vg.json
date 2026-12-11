@@ -1,0 +1,547 @@
+{
+ "version": "ppe-1b",
+ "split": "vg-eval/test (98 images)",
+ "box_threshold": 0.3,
+ "boxes": {
+  "helmet": {
+   "precision": 0.789,
+   "recall": 0.793,
+   "f1": 0.791,
+   "ap50": 0.774,
+   "labelled": 198
+  },
+  "gloves": {
+   "precision": 0.0,
+   "recall": null,
+   "f1": null,
+   "ap50": 0.0,
+   "labelled": 0
+  },
+  "vest": {
+   "precision": 0.545,
+   "recall": 0.867,
+   "f1": 0.67,
+   "ap50": 0.756,
+   "labelled": 90
+  },
+  "boots": {
+   "precision": 0.0,
+   "recall": null,
+   "f1": null,
+   "ap50": 0.0,
+   "labelled": 0
+  },
+  "goggles": {
+   "precision": 0.0,
+   "recall": null,
+   "f1": null,
+   "ap50": 0.0,
+   "labelled": 0
+  },
+  "none": {
+   "precision": 0.484,
+   "recall": 0.595,
+   "f1": 0.533,
+   "ap50": 0.45,
+   "labelled": 74
+  },
+  "Person": {
+   "precision": 0.791,
+   "recall": 0.85,
+   "f1": 0.82,
+   "ap50": 0.803,
+   "labelled": 227
+  },
+  "no_helmet": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "ap50": 0.001,
+   "labelled": 36
+  },
+  "no_goggle": {
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "ap50": 0.0,
+   "labelled": 0
+  },
+  "no_gloves": {
+   "precision": 0.0,
+   "recall": null,
+   "f1": null,
+   "ap50": 0.0,
+   "labelled": 0
+  },
+  "no_boots": {
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "ap50": 0.0,
+   "labelled": 0
+  },
+  "mAP50": 0.253
+ },
+ "workers": {
+  "normal": {
+   "helmet": {
+    "precision": 0.909,
+    "recall": 0.909,
+    "f1": 0.909,
+    "tp": 30,
+    "fp": 3,
+    "fn": 3,
+    "tn": 172,
+    "false_positive_rate": 0.017,
+    "false_negative_rate": 0.091
+   },
+   "vest": {
+    "precision": 0.912,
+    "recall": 0.722,
+    "f1": 0.806,
+    "tp": 52,
+    "fp": 5,
+    "fn": 20,
+    "tn": 81,
+    "false_positive_rate": 0.058,
+    "false_negative_rate": 0.278
+   },
+   "gloves": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "goggles": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "boots": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   }
+  },
+  "night (dark + sensor noise)": {
+   "helmet": {
+    "precision": 0.191,
+    "recall": 0.545,
+    "f1": 0.283,
+    "tp": 18,
+    "fp": 76,
+    "fn": 15,
+    "tn": 99,
+    "false_positive_rate": 0.434,
+    "false_negative_rate": 0.455
+   },
+   "vest": {
+    "precision": 0.406,
+    "recall": 0.542,
+    "f1": 0.464,
+    "tp": 39,
+    "fp": 57,
+    "fn": 33,
+    "tn": 29,
+    "false_positive_rate": 0.663,
+    "false_negative_rate": 0.458
+   },
+   "gloves": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "goggles": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "boots": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   }
+  },
+  "dust / haze": {
+   "helmet": {
+    "precision": 0.765,
+    "recall": 0.788,
+    "f1": 0.776,
+    "tp": 26,
+    "fp": 8,
+    "fn": 7,
+    "tn": 167,
+    "false_positive_rate": 0.046,
+    "false_negative_rate": 0.212
+   },
+   "vest": {
+    "precision": 0.879,
+    "recall": 0.806,
+    "f1": 0.841,
+    "tp": 58,
+    "fp": 8,
+    "fn": 14,
+    "tn": 78,
+    "false_positive_rate": 0.093,
+    "false_negative_rate": 0.194
+   },
+   "gloves": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "goggles": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "boots": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   }
+  },
+  "rain": {
+   "helmet": {
+    "precision": 0.722,
+    "recall": 0.788,
+    "f1": 0.754,
+    "tp": 26,
+    "fp": 10,
+    "fn": 7,
+    "tn": 165,
+    "false_positive_rate": 0.057,
+    "false_negative_rate": 0.212
+   },
+   "vest": {
+    "precision": 0.862,
+    "recall": 0.694,
+    "f1": 0.769,
+    "tp": 50,
+    "fp": 8,
+    "fn": 22,
+    "tn": 78,
+    "false_positive_rate": 0.093,
+    "false_negative_rate": 0.306
+   },
+   "gloves": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "goggles": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "boots": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   }
+  },
+  "motion blur": {
+   "helmet": {
+    "precision": 0.848,
+    "recall": 0.848,
+    "f1": 0.848,
+    "tp": 28,
+    "fp": 5,
+    "fn": 5,
+    "tn": 170,
+    "false_positive_rate": 0.029,
+    "false_negative_rate": 0.152
+   },
+   "vest": {
+    "precision": 0.87,
+    "recall": 0.653,
+    "f1": 0.746,
+    "tp": 47,
+    "fp": 7,
+    "fn": 25,
+    "tn": 79,
+    "false_positive_rate": 0.081,
+    "false_negative_rate": 0.347
+   },
+   "gloves": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "goggles": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "boots": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   }
+  },
+  "low-resolution CCTV (240p, JPEG 35)": {
+   "helmet": {
+    "precision": 0.8,
+    "recall": 0.606,
+    "f1": 0.69,
+    "tp": 20,
+    "fp": 5,
+    "fn": 13,
+    "tn": 170,
+    "false_positive_rate": 0.029,
+    "false_negative_rate": 0.394
+   },
+   "vest": {
+    "precision": 0.756,
+    "recall": 0.472,
+    "f1": 0.581,
+    "tp": 34,
+    "fp": 11,
+    "fn": 38,
+    "tn": 75,
+    "false_positive_rate": 0.128,
+    "false_negative_rate": 0.528
+   },
+   "gloves": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "goggles": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "boots": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   }
+  },
+  "over-exposed": {
+   "helmet": {
+    "precision": 0.686,
+    "recall": 0.727,
+    "f1": 0.706,
+    "tp": 24,
+    "fp": 11,
+    "fn": 9,
+    "tn": 164,
+    "false_positive_rate": 0.063,
+    "false_negative_rate": 0.273
+   },
+   "vest": {
+    "precision": 0.823,
+    "recall": 0.708,
+    "f1": 0.761,
+    "tp": 51,
+    "fp": 11,
+    "fn": 21,
+    "tn": 75,
+    "false_positive_rate": 0.128,
+    "false_negative_rate": 0.292
+   },
+   "gloves": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "goggles": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   },
+   "boots": {
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+   }
+  }
+ },
+ "previous_rule_same_model": {
+  "helmet": {
+   "precision": 1.0,
+   "recall": 0.061,
+   "f1": 0.114,
+   "tp": 2,
+   "fp": 0,
+   "fn": 31,
+   "tn": 175,
+   "false_positive_rate": 0.0,
+   "false_negative_rate": 0.939
+  },
+  "vest": {
+   "precision": 0.846,
+   "recall": 0.764,
+   "f1": 0.803,
+   "tp": 55,
+   "fp": 10,
+   "fn": 17,
+   "tn": 76,
+   "false_positive_rate": 0.116,
+   "false_negative_rate": 0.236
+  },
+  "gloves": {
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "tp": 0,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "false_positive_rate": 0.0,
+   "false_negative_rate": 0.0
+  },
+  "goggles": {
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "tp": 0,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "false_positive_rate": 0.0,
+   "false_negative_rate": 0.0
+  },
+  "boots": {
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "tp": 0,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "false_positive_rate": 0.0,
+   "false_negative_rate": 0.0
+  }
+ },
+ "latency_ms_cpu": {
+  "median": 55.8,
+  "p95": 68.7
+ }
+}

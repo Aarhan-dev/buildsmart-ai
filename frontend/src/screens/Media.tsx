@@ -6,8 +6,8 @@ import { ago, bytes, clock, dayTime, media, plural } from '../lib/format';
 import { href, navigate } from '../lib/router';
 import type { Upload } from '../lib/types';
 import { WorkerOverlay } from '../ui/evidence';
-import { Button, cx, Empty, Field, Loading, Notice, Page, Section, SeverityTag, StatusTag } from '../ui/kit';
-import { ViolationLine } from './Dashboard';
+import { Button, Confirm, cx, Empty, Field, Loading, Notice, Page, Section, SeverityTag, StatusTag } from '../ui/kit';
+import { ViolationLine } from './blocks';
 
 const VIDEO = /\.(mp4|mov|m4v|webm|avi|mkv)$/i;
 const IMAGE = /\.(jpe?g|png|webp)$/i;
@@ -60,15 +60,15 @@ const MediaList = () => {
     if (last && files.length === 1) navigate(`media/${last}`);
   };
   return (
-    <Page wide title="Photo and video analysis" lead="Check pictures or recordings from site. Analysis runs on the server, so you can leave this page.">
+    <Page title="Photo and video analysis" lead="Check pictures or recordings from site. Analysis runs on the server, so you can leave this page.">
       {target && <div className="panel mb-4 p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap gap-4">
           {options.length > 1 && <Field label="Project" className="w-full sm:w-64"><select value={String(target.id)} onChange={e => { setPid(e.target.value); setZone(''); }}>{options.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>}
           {target.work_zones.length > 0 && <Field label="Work zone" optional className="w-full sm:w-64"><select value={zone} onChange={e => setZone(e.target.value)}><option value="">Not specified</option>{target.work_zones.map(z => <option key={z}>{z}</option>)}</select></Field>}
         </div>
-        {sending ? <div className="rounded border border-line px-5 py-6"><p className="mb-2 truncate font-medium">{sending.pct < 1 ? 'Uploading' : 'Saving'} {sending.name}</p><progress value={sending.pct} max={1} className="h-2 w-full accent-accent" aria-label="Upload progress" /><div className="mt-2 flex items-center justify-between"><span className="tabular text-soft">{Math.round(sending.pct * 100)}%</span><Button small onClick={() => abort.current?.abort()}>Cancel</Button></div></div>
+        {sending ? <div className="rounded-lg border border-line px-5 py-6"><p className="mb-2 truncate font-medium">{sending.pct < 1 ? 'Uploading' : 'Saving'} {sending.name}</p><progress value={sending.pct} max={1} className="h-2 w-full accent-accent" aria-label="Upload progress" /><div className="mt-2 flex items-center justify-between"><span className="tabular text-soft">{Math.round(sending.pct * 100)}%</span><Button small onClick={() => abort.current?.abort()}>Cancel</Button></div></div>
           : <label onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); void upload([...e.dataTransfer.files]); }}
-            className={cx('flex cursor-pointer flex-col items-center rounded border-2 border-dashed px-5 py-9 text-center focus-within:border-accent', over ? 'border-accent bg-tint' : 'border-line-strong hover:border-accent hover:bg-sunken')}>
+            className={cx('flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed px-5 py-9 text-center focus-within:border-accent', over ? 'border-accent bg-tint' : 'border-line-strong hover:border-accent hover:bg-sunken')}>
             <UploadIcon size={24} className="text-accent" aria-hidden="true" /><span className="mt-2 font-semibold">Drop files here or choose them</span><span className="mt-0.5 text-[14px] text-soft">Photos up to {meta?.limits.image_mb ?? 15} MB. Videos up to {meta?.limits.video_mb ?? 300} MB and {meta?.limits.video_minutes ?? 30} minutes.</span>
             <input type="file" multiple accept="image/jpeg,image/png,image/webp,video/*,.mkv,.avi" className="sr-only" onChange={e => { void upload([...(e.target.files ?? [])]); e.target.value = ''; }} /></label>}
         {problems.length > 0 && <Notice tone="error" className="mt-3"><ul>{problems.map(p => <li key={p}>{p}</li>)}</ul></Notice>}
@@ -96,11 +96,9 @@ const Result: React.FC<{ id: string }> = ({ id }) => {
   const r = u.result; const found = u.violations ?? []; const done = u.status === 'done';
   const workers = r?.workers ?? [];
   const report = async () => { setBusy(true); setProblem(''); try { await download(`/reports/uploads/${id}.pdf`, `analysis-${u.filename}.pdf`); } catch (e: any) { setProblem(e.message); } finally { setBusy(false); } };
-  const remove = async () => { setProblem(''); try { await send('delete', `/uploads/${id}`); invalidate('/uploads'); setGone(false); } catch (e) { setProblem(explain(e)); } };
   return (
-    <Page wide title={u.filename} back={back} lead={`${u.kind === 'video' ? 'Video' : 'Photo'}, uploaded ${dayTime(u.created_at)}${u.work_zone ? `, ${u.work_zone}` : ''}`} actions={<>{can('cameras.manage', u.project_id) && u.media_url && !pending(u) && <Button onClick={() => setGone(true)}>Delete file</Button>}{done && <Button kind="primary" busy={busy} onClick={report}>Download report</Button>}</>}>
+    <Page title={u.filename} back={back} lead={`${u.kind === 'video' ? 'Video' : 'Photo'}, uploaded ${dayTime(u.created_at)}${u.work_zone ? `, ${u.work_zone}` : ''}`} actions={<>{can('cameras.manage', u.project_id) && u.media_url && !pending(u) && <Button onClick={() => setGone(true)}>Delete file</Button>}{done && <Button kind="primary" busy={busy} onClick={report}>Download report</Button>}</>}>
       {problem && <Notice tone="error" className="mb-4">{problem}</Notice>}
-      {gone && <Notice tone="warn" className="mb-4">Delete the original file for good? Violations found in it keep their own image. <button type="button" onClick={remove} className="font-semibold underline">Delete the file</button> or <button type="button" onClick={() => setGone(false)} className="font-semibold underline">keep it</button></Notice>}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <section className="panel self-start overflow-hidden">
           <div className="grid min-h-[200px] place-items-center bg-viewport">
@@ -117,10 +115,11 @@ const Result: React.FC<{ id: string }> = ({ id }) => {
               {u.kind === 'video' && <p className="text-[14px] text-soft">{clock(r.duration_s ?? 0)} long, {r.frames_analysed} frames checked. Something must be visible in {r.confirm_frames} frames before it counts, and each person is counted once.</p>}
               {!found.length && <p className="text-[14px] text-soft">This does not prove the site was safe. People who are far away, hidden or cut off can be missed.</p>}</div>}
           </Section>
-          {done && u.kind === 'image' && workers.length > 0 && <Section flush title="People in this photo" note="Select a person to see only their result."><ul>{workers.map((w, i) => <li key={i} className="border-t border-line"><button type="button" aria-pressed={picked === i} onClick={() => setPicked(p => p === i ? null : i)} className={cx('w-full px-5 py-2.5 text-left', picked === i ? 'bg-tint' : 'hover:bg-sunken')}><span className="font-semibold">Person {i + 1}</span><span className="block text-[14px] text-soft">{Object.entries(w.ppe).map(([k, p]) => `${k}: ${p.state === 'uncertain' ? 'unclear' : p.state}`).join(', ')}{w.zone && `, in zone ${w.zone}`}</span></button></li>)}</ul></Section>}
+          {done && u.kind === 'image' && workers.length > 0 && <Section flush title="People in this photo" note="Select a person to see only their result."><ul>{workers.map((w, i) => <li key={i} className="border-t border-line"><button type="button" aria-pressed={picked === i} onClick={() => setPicked(p => p === i ? null : i)} className={cx('w-full px-5 py-2.5 text-left', picked === i ? 'bg-tint' : 'hover:bg-sunken')}><span className="font-semibold">Person {i + 1}</span><span className="block text-[14px] text-soft">{Object.entries(w.ppe).map(([k, p], n) => `${n ? k : k[0].toUpperCase() + k.slice(1)} ${p.state === 'uncertain' ? 'unclear' : p.state}`).join(', ')}{w.zone && `, in zone ${w.zone}`}</span></button></li>)}</ul></Section>}
           {found.length > 0 && <Section flush title="Recorded violations">{u.kind === 'video' ? <ul>{found.map(v => <li key={v.id} className="flex items-center gap-3 border-t border-line px-5 py-2.5"><button type="button" onClick={() => { if (video.current) video.current.currentTime = v.video_offset_s ?? 0; }} className="tabular font-medium text-accent underline">{clock(v.video_offset_s ?? 0)}</button><a href={href(`violations/${v.id}`)} className="min-w-0 flex-1 font-semibold hover:underline">{v.label}<span className="block font-normal"><StatusTag value={v.status} /></span></a><SeverityTag value={v.severity} /></li>)}</ul> : found.map(v => <ViolationLine key={v.id} v={v} />)}</Section>}
         </div>
       </div>
+      {gone && <Confirm danger title="Delete the original file?" action="Delete the file" onClose={() => setGone(false)} onConfirm={async () => { try { await send('delete', `/uploads/${id}`); } catch (x) { throw new Error(explain(x)); } invalidate('/uploads'); }}>It cannot be brought back. Violations found in it keep their own image.</Confirm>}
     </Page>
   );
 };

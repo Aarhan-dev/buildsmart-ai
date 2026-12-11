@@ -70,9 +70,9 @@ def add_event(v: Violation, actor: User | None, action: str, *, from_status=None
 
 
 def notify(db: Session, user_ids, *, kind: str, title: str, body: str = "", project_id=None, violation: Violation | None = None,
-           exclude: int | None = None) -> None:
+           exclude: int | None = None, org_id: int | None = None, link: str | None = None) -> None:
     for uid in set(user_ids) - {exclude, None}:
-        db.add(UserNotification(user_id=uid, project_id=project_id or (violation.project_id if violation else None),
+        db.add(UserNotification(user_id=uid, org_id=org_id, link=link, project_id=project_id or (violation.project_id if violation else None),
                                 violation_id=violation.id if violation else None, kind=kind,
                                 severity=violation.severity if violation else None, title=title[:200], body=body))
 

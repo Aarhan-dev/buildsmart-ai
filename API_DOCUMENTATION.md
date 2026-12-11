@@ -12,7 +12,8 @@ Base address: `/api`. Requests and answers are JSON unless noted. Interactive do
 
 | Method | Path | What it does |
 |---|---|---|
-| POST | `/api/auth/send-signup-otp` | Email a 6-digit code to a new address. |
+| GET | `/api/auth/email-status` | `notice`: why codes cannot reach everyone at the moment, or null. |
+| POST | `/api/auth/send-signup-otp` | Email a 6-digit code to a new address. Answers with an error when the provider refuses it. |
 | POST | `/api/auth/resend-signup-otp` | Same; the earlier code stops working. |
 | POST | `/api/auth/verify-signup-otp` | Check the code and create the account. Returns a session. |
 | POST | `/api/auth/register` | Retired: it created verified accounts without proving email ownership and let the caller choose any role (including admin). Use /send-signup-otp + /verify-signup-otp. |
@@ -34,7 +35,6 @@ Base address: `/api`. Requests and answers are JSON unless noted. Interactive do
 | GET | `/api/projects/draft` | Unfinished registration. |
 | PUT | `/api/projects/draft` | Save it. |
 | DELETE | `/api/projects/draft` | Discard it. |
-| POST | `/api/projects/import` | Links projects made in earlier versions (stored only in the user's workspace). Safe to repeat. |
 | GET | `/api/projects/{project_id}` | One project. |
 | PATCH | `/api/projects/{project_id}` | Edit it. |
 | DELETE | `/api/projects/{project_id}` | Archives: the project disappears for everyone, its safety records are kept. |
@@ -105,18 +105,66 @@ Base address: `/api`. Requests and answers are JSON unless noted. Interactive do
 | GET | `/api/reports/uploads/{job_id}.pdf` | Report for one photo or video. |
 | GET | `/api/reports/review-feedback` | Reviewer verdicts on AI findings, for the next training round (see AI_MODEL_DOCUMENTATION.md). |
 
-## Documents, construction records, activity
+## Documents
 
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/api/site-data/documents` | Documents you may see. |
 | POST | `/api/site-data/documents/upload` | Add one. |
+| PATCH | `/api/site-data/documents/{doc_id}` | Rename it or share it with the client. |
 | DELETE | `/api/site-data/documents/{doc_id}` | Delete one for good. |
-| GET | `/api/workspace` | Construction records of the signed-in owner. |
-| PUT | `/api/workspace` | Save them. |
-| GET | `/api/audit-logs` | Activity log. |
-| POST | `/api/audit-logs` | Record an action on construction records. |
-| GET | `/api/audit-logs/stats` | Counts. |
+
+## Organisations, people and business records
+
+Everything under `/api/orgs/{org_id}` needs an active membership there; otherwise the answer is 404.
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/api/auth/join` | The link was sent to the invited address only, so opening it proves the inbox belongs to this person. |
+| GET | `/api/orgs` | Organisations you belong to, with your role and permissions in each. |
+| POST | `/api/orgs` | Create one. You become its owner. |
+| GET | `/api/orgs/permissions` | The permission catalogue. |
+| PATCH | `/api/orgs/{org_id}` | Change profile, currency, formats and areas in use. |
+| PATCH | `/api/orgs/{org_id}/me` | Your own preferences in this organisation. |
+| GET | `/api/orgs/{org_id}/onboarding` | Steps are ticked by what exists, not by what was clicked. |
+| PUT | `/api/orgs/{org_id}/onboarding` | Skip a step, hide or show the setup list. |
+| POST | `/api/orgs/{org_id}/import-earlier` | Brings the creator's records from the earlier version into the organisation, once. |
+| GET | `/api/orgs/{org_id}/people` | People, roles, projects and invitations. |
+| PATCH | `/api/orgs/{org_id}/people/{user_id}` | Change role, projects, single permissions, or suspend and restore. The last owner is protected. |
+| DELETE | `/api/orgs/{org_id}/people/{user_id}` | Removes access. Records the person made stay, with their name. |
+| GET | `/api/orgs/{org_id}/roles` | Built-in and own roles. |
+| POST | `/api/orgs/{org_id}/roles` | Create a role from chosen permissions. You cannot hand out a sensitive permission you do not hold. |
+| PUT | `/api/orgs/{org_id}/roles/{role_id}` | Change an own role. |
+| DELETE | `/api/orgs/{org_id}/roles/{role_id}` | Delete one that nobody holds. |
+| POST | `/api/orgs/{org_id}/invites` | Invite by email. The link works once, for that address, until it expires. |
+| POST | `/api/orgs/{org_id}/invites/{invite_id}/resend` | New link; the earlier one stops working. |
+| DELETE | `/api/orgs/{org_id}/invites/{invite_id}` | Withdraw an invitation. |
+| GET | `/api/org-invites/{token}` | What the person sees before signing in. Only someone holding the link gets here. |
+| POST | `/api/org-invites/{token}/accept` | Join with the signed-in account, if the address matches. |
+| GET | `/api/my-invites` | Invitations to the signed-in, verified address. They can be accepted here without the email. |
+| POST | `/api/my-invites/{invite_id}/{answer}` | `accept` or `decline`. |
+| GET | `/api/orgs/{org_id}/activity` | Organisation-wide for those who may see it, otherwise the projects where the person may, and always one's own actions. |
+| GET | `/api/orgs/{org_id}/records/{kind}` | List: `page`, `size`, `q`, `state`, `sort`, `project_id`, dates and filters of that type. |
+| POST | `/api/orgs/{org_id}/records/{kind}` | Create. |
+| GET | `/api/orgs/{org_id}/export/{kind}.csv` | The same list as CSV, for those with export permission. |
+| GET | `/api/orgs/{org_id}/records/{kind}/{row_id}` | One record with what you may do to it. |
+| PATCH | `/api/orgs/{org_id}/records/{kind}/{row_id}` | Change. |
+| DELETE | `/api/orgs/{org_id}/records/{kind}/{row_id}` | Delete or archive. Records with money or history behind them are refused. |
+| POST | `/api/orgs/{org_id}/records/{kind}/{row_id}/comments` | Add a comment, a file, or both (form data). |
+| GET | `/api/orgs/{org_id}/records/{kind}/{row_id}/comments` | Conversation and evidence. |
+| POST | `/api/orgs/{org_id}/records/{kind}/{row_id}/{action}` | Next step, such as `approve`, `reject`, `issue`, `order`, `pay`, `accept`, `verify`, `close`. Refused when the state or role does not allow it. |
+| POST | `/api/orgs/{org_id}/stock` | Move, use or correct stock. It can never go below zero. |
+| POST | `/api/orgs/{org_id}/orders/{order_id}/requests` | Marks approved requests as covered by a purchase order. |
+| POST | `/api/orgs/{org_id}/units/generate` | Numbers units floor by floor (101, 102, 201, ...). Numbers that already exist are left alone. |
+| GET | `/api/orgs/{org_id}/crew` | Everyone assigned to a project on a day, with the attendance recorded so far. |
+| PUT | `/api/orgs/{org_id}/crew` | Save a day's attendance for the whole crew. |
+| GET | `/api/orgs/{org_id}/overview` | What needs attention now. A count is present only when the person may act on or see what it counts. |
+| GET | `/api/orgs/{org_id}/finance` | Costs are approved expenses. Invoiced is issued invoices. Received and paid are payment records. |
+| GET | `/api/orgs/{org_id}/sales` | Pipeline, win rate, sources and units. |
+| GET | `/api/orgs/{org_id}/calendar` | Dated work of all kinds in one list. |
+| GET | `/api/orgs/{org_id}/search` | Search in everything you may see. |
+
+`{kind}` is one of: `customers`, `leads`, `quotes`, `units`, `contractors`, `contracts`, `vendors`, `employees`, `assignments`, `attendance`, `milestones`, `tasks`, `site-reports`, `site-notes`, `budgets`, `expenses`, `invoices`, `payments`, `materials`, `stock-moves`, `material-requests`, `orders`, `audits`, `findings`.
 
 ## Health
 
@@ -127,25 +175,102 @@ Base address: `/api`. Requests and answers are JSON unless noted. Interactive do
 
 ## Roles
 
-What each role may do. The server checks every request; the web app only hides what would be refused.
+The server checks a permission on every request; the web app only hides what would be refused. Roles marked "all" act in every project, the others
+only in projects the person is assigned to. Organisations can add their own roles, and single permissions can be given to or taken from one person.
 
-| Capability | Roles |
-|---|---|
-| `project.edit` | Project owner, Administrator, Project manager |
-| `project.delete` | Project owner |
-| `members.manage` | Project owner, Administrator |
-| `cameras.view` | Project owner, Administrator, Builder / developer, Project manager, Site engineer, Safety officer, Site supervisor, Inspection personnel, Viewer |
-| `cameras.manage` | Project owner, Administrator, Project manager, Site engineer, Safety officer |
-| `monitoring.run` | Project owner, Administrator, Project manager, Site engineer, Safety officer, Site supervisor, Inspection personnel |
-| `violations.report` | Project owner, Administrator, Builder / developer, Project manager, Site engineer, Safety officer, Site supervisor, Contractor, Inspection personnel |
-| `violations.comment` | Project owner, Administrator, Builder / developer, Project manager, Site engineer, Safety officer, Site supervisor, Contractor, Inspection personnel |
-| `violations.review` | Project owner, Administrator, Project manager, Site engineer, Safety officer |
-| `violations.assign` | Project owner, Administrator, Project manager, Site engineer, Safety officer |
-| `violations.resolve` | Project owner, Administrator, Project manager, Site engineer, Safety officer, Site supervisor, Contractor |
-| `violations.verify` | Project owner, Administrator, Safety officer |
-| `inspections.manage` | Project owner, Administrator, Project manager, Site engineer, Safety officer |
-| `inspections.perform` | Project owner, Administrator, Project manager, Site engineer, Safety officer, Site supervisor, Inspection personnel |
-| `reports.view` | Project owner, Administrator, Builder / developer, Project manager, Site engineer, Safety officer, Contractor, Inspection personnel, Viewer |
-| `audit.view` | Project owner, Administrator, Project manager |
+| Role | Projects | For | Permissions |
+|---|---|---|---|
+| Owner | all | Everything, including money, people and settings. | 71 |
+| Administrator | all | People, projects, settings and all records. Cannot approve expenses or record payments. | 68 |
+| Project manager | assigned | Runs assigned projects: team, plan, budget, contractors and site. | 49 |
+| Finance manager | all | Budgets, expenses, invoices and payments. | 18 |
+| Sales manager | all | Leads, quotations and customers. | 11 |
+| Workforce manager | all | Employees, attendance, assignments and contractors. | 12 |
+| Safety officer | assigned | Cameras, violations, inspections and audits on assigned projects. | 26 |
+| Engineer | assigned | Technical work, drawings and site observations on assigned projects. | 26 |
+| Site supervisor | assigned | Daily work, crews and attendance on assigned sites. | 22 |
+| Contractor | assigned | Own tasks, contracts and payments on assigned projects. No company finances. | 9 |
+| Employee | assigned | Own tasks, schedule, attendance and certificates. | 4 |
+| Client | assigned | Progress, shared milestones and documents, own invoices. | 2 |
+| Inspector | assigned | Inspections and audits on assigned projects. | 14 |
+| Developer | assigned | Follows assigned projects, with their costs. | 12 |
+| Viewer | assigned | Read only, without money. | 6 |
 
-Contractors see only violations assigned to them or in their work zones. Commercial documents (contracts, invoices, bills) are limited to owner, administrator, project manager and builder.
+| Permission | Meaning | Roles |
+|---|---|---|
+| `users.view` | See the people in the organisation | Owner, Administrator, Project manager |
+| `users.manage` | Invite, change and suspend people | Owner, Administrator |
+| `settings.manage` | Change organisation settings and roles | Owner, Administrator |
+| `audit.view` | See the activity log | Owner, Administrator, Project manager |
+| `project.create` | Create projects | Owner, Administrator |
+| `project.edit` | Edit project details | Owner, Administrator, Project manager |
+| `project.delete` | Archive projects | Owner |
+| `members.manage` | Choose a project's team | Owner, Administrator, Project manager |
+| `tasks.view` | See all tasks | Owner, Administrator, Project manager, Finance manager, Workforce manager, Safety officer, Engineer, Site supervisor, Inspector, Developer, Viewer |
+| `tasks.create` | Create tasks | Owner, Administrator, Project manager, Safety officer, Engineer, Site supervisor |
+| `tasks.edit` | Edit tasks and milestones | Owner, Administrator, Project manager, Engineer, Site supervisor |
+| `tasks.assign` | Assign tasks | Owner, Administrator, Project manager, Site supervisor |
+| `tasks.approve` | Accept submitted work | Owner, Administrator, Project manager |
+| `tasks.delete` | Delete tasks | Owner, Administrator, Project manager |
+| `tasks.own` | See and update own tasks | Engineer, Contractor, Employee |
+| `site.view` | See daily reports and site notes | Owner, Administrator, Project manager, Workforce manager, Safety officer, Engineer, Site supervisor, Inspector, Developer, Viewer |
+| `site.create` | Write daily reports and site notes | Owner, Administrator, Project manager, Safety officer, Engineer, Site supervisor |
+| `site.edit` | Edit and close them | Owner, Administrator, Project manager, Safety officer, Engineer, Site supervisor |
+| `site.own` | Read instructions and send requests | Contractor, Employee, Client |
+| `finance.view` | See budgets, expenses and invoices | Owner, Administrator, Project manager, Finance manager, Developer |
+| `finance.create` | Record expenses and draft invoices | Owner, Administrator, Project manager, Finance manager |
+| `finance.edit` | Edit and issue invoices | Owner, Administrator, Finance manager |
+| `finance.approve` | Approve expenses | Owner, Finance manager |
+| `finance.delete` | Void or delete | Owner, Administrator, Finance manager |
+| `finance.export` | Export financial data | Owner, Administrator, Finance manager |
+| `budget.manage` | Set budgets | Owner, Administrator, Project manager, Finance manager |
+| `payments.manage` | Record payments | Owner, Finance manager |
+| `finance.own` | See own contracts, invoices and payments | Contractor |
+| `sales.view` | See leads and quotations | Owner, Administrator, Sales manager |
+| `sales.create` | Add leads and quotations | Owner, Administrator, Sales manager |
+| `sales.edit` | Edit and move leads | Owner, Administrator, Sales manager |
+| `sales.delete` | Delete leads | Owner, Administrator, Sales manager |
+| `sales.export` | Export sales data | Owner, Administrator, Sales manager |
+| `customers.view` | See customers | Owner, Administrator, Project manager, Finance manager, Sales manager |
+| `customers.create` | Add customers | Owner, Administrator, Finance manager, Sales manager |
+| `customers.edit` | Edit customers | Owner, Administrator, Finance manager, Sales manager |
+| `customers.delete` | Archive customers | Owner, Administrator, Sales manager |
+| `contractors.view` | See contractors | Owner, Administrator, Project manager, Finance manager, Workforce manager |
+| `contractors.create` | Add contractors and contracts | Owner, Administrator, Project manager, Workforce manager |
+| `contractors.edit` | Edit them | Owner, Administrator, Project manager, Workforce manager |
+| `contractors.delete` | Delete them | Owner, Administrator |
+| `workforce.view` | See employees | Owner, Administrator, Project manager, Workforce manager, Safety officer, Engineer, Site supervisor |
+| `workforce.create` | Add employees | Owner, Administrator, Project manager, Workforce manager |
+| `workforce.edit` | Edit and assign them | Owner, Administrator, Project manager, Workforce manager |
+| `workforce.delete` | Delete employees | Owner, Administrator, Workforce manager |
+| `attendance.manage` | Record attendance | Owner, Administrator, Project manager, Workforce manager, Site supervisor |
+| `workforce.own` | See own profile, schedule and attendance | Employee |
+| `procurement.view` | See materials, stock and orders | Owner, Administrator, Project manager, Finance manager, Engineer, Site supervisor |
+| `procurement.request` | Request materials | Owner, Administrator, Project manager, Engineer, Site supervisor |
+| `procurement.create` | Manage materials, vendors and orders | Owner, Administrator, Project manager |
+| `procurement.stock` | Receive, move and use stock | Owner, Administrator, Project manager, Site supervisor |
+| `procurement.approve` | Approve requests and orders | Owner, Administrator |
+| `procurement.delete` | Delete and cancel | Owner, Administrator |
+| `audits.view` | See audits | Owner, Administrator, Project manager, Finance manager, Safety officer, Engineer, Site supervisor, Inspector, Developer |
+| `audits.create` | Plan audits | Owner, Administrator, Project manager, Safety officer, Inspector |
+| `audits.perform` | Record findings | Owner, Administrator, Project manager, Safety officer, Engineer, Inspector |
+| `audits.verify` | Verify corrective actions | Owner, Administrator, Project manager, Safety officer |
+| `audits.delete` | Cancel audits | Owner, Administrator, Project manager, Safety officer |
+| `documents.view` | See project documents | Owner, Administrator, Project manager, Finance manager, Sales manager, Workforce manager, Safety officer, Engineer, Site supervisor, Contractor, Inspector, Developer, Viewer |
+| `documents.upload` | Upload documents | Owner, Administrator, Project manager, Finance manager, Sales manager, Workforce manager, Safety officer, Engineer, Site supervisor, Contractor, Inspector, Developer |
+| `documents.delete` | Delete documents | Owner, Administrator, Project manager |
+| `documents.commercial` | See contracts, invoices and bills | Owner, Administrator, Project manager, Finance manager, Developer |
+| `cameras.view` | See cameras and live view | Owner, Administrator, Project manager, Safety officer, Engineer, Site supervisor, Inspector, Developer, Viewer |
+| `cameras.manage` | Add and change cameras | Owner, Administrator, Project manager, Safety officer, Engineer |
+| `monitoring.run` | Run AI monitoring and analysis | Owner, Administrator, Project manager, Safety officer, Engineer, Site supervisor, Inspector |
+| `violations.view` | See violations | Owner, Administrator, Project manager, Safety officer, Engineer, Site supervisor, Contractor, Inspector, Developer, Viewer |
+| `violations.report` | Report violations | Owner, Administrator, Project manager, Safety officer, Engineer, Site supervisor, Contractor, Employee, Inspector, Developer |
+| `violations.comment` | Comment | Owner, Administrator, Project manager, Safety officer, Engineer, Site supervisor, Contractor, Inspector, Developer |
+| `violations.review` | Review AI findings | Owner, Administrator, Project manager, Safety officer, Engineer |
+| `violations.assign` | Assign corrective actions | Owner, Administrator, Project manager, Safety officer, Engineer |
+| `violations.resolve` | Resolve | Owner, Administrator, Project manager, Safety officer, Engineer, Site supervisor, Contractor |
+| `violations.verify` | Verify and close | Owner, Administrator, Safety officer |
+| `inspections.manage` | Schedule inspections | Owner, Administrator, Project manager, Safety officer, Engineer |
+| `inspections.perform` | Carry out inspections | Owner, Administrator, Project manager, Safety officer, Engineer, Site supervisor, Inspector |
+| `reports.view` | See and export safety reports | Owner, Administrator, Project manager, Safety officer, Engineer, Inspector, Developer, Viewer |
+| `portal.view` | See progress, shared milestones, shared documents and own invoices | Client |

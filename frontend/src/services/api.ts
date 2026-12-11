@@ -1,4 +1,6 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios from 'axios';
+import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { endSession, getOrg, getToken } from '../lib/session';
 
 const PROD_API_FALLBACK = 'https://buildsmart-ai-miu0.onrender.com/api';
 
@@ -90,21 +92,15 @@ const stopTracking = (config?: TrackedConfig) => {
 // ---------------------------------------------------------------------------
 // Session expiry
 // ---------------------------------------------------------------------------
-export const SESSION_EXPIRED_EVENT = 'buildsmart:session-expired';
 export const AUTH_NOTICE_KEY = 'buildsmart_auth_notice';
-const AUTH_ENDPOINTS = ['/auth/login', '/auth/send-signup-otp', '/auth/resend-signup-otp', '/auth/verify-signup-otp', '/auth/reset-password', '/auth/forgot-password'];
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/send-signup-otp', '/auth/resend-signup-otp', '/auth/verify-signup-otp', '/auth/reset-password', '/auth/forgot-password', '/auth/join'];
 
-export const clearStoredSession = () => {
-  localStorage.removeItem('buildsmart_token');
-  localStorage.removeItem('buildsmart_current_user');
-  localStorage.removeItem('buildsmart_user');
-};
 
 // ---------------------------------------------------------------------------
 // Interceptors
 // ---------------------------------------------------------------------------
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('buildsmart_token');
+  const token = getToken();
 
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -112,6 +108,9 @@ api.interceptors.request.use((config) => {
 
   // Lets the server cut days, report periods and due dates in the user's own zone.
   config.headers?.set('X-Time-Zone', TIME_ZONE);
+  // Narrows every list to the organisation that is open.
+  const org = getOrg();
+  if (org) config.headers?.set('X-Org', String(org));
 
   // If payload is FormData, delete Content-Type so browser sets multipart boundary automatically
   if (config.data instanceof FormData && config.headers) {
@@ -181,15 +180,12 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       const url = config?.url || '';
       const isAuthCall = AUTH_ENDPOINTS.some(p => url.includes(p));
-      const hadToken = !!localStorage.getItem('buildsmart_token');
+      const hadToken = !!getToken();
       if (!isAuthCall && hadToken) {
-        clearStoredSession();
         try {
           sessionStorage.setItem(AUTH_NOTICE_KEY, 'Your session has expired. Please sign in again.');
         } catch { /* storage unavailable */ }
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
-        }
+        endSession();
       }
     }
 

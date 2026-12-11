@@ -1,7 +1,7 @@
 # Local setup
 
 You need Python 3.12 and Node 20 or newer. No accounts or keys are required: the local setup uses its own SQLite database in
-`.local/`, and prints verification codes in the terminal instead of sending email.
+`.local/`, and prints verification codes in the terminal instead of sending email (real email: [EMAIL_SETUP.md](EMAIL_SETUP.md)).
 
 Install once, from the repository root:
 
@@ -22,6 +22,15 @@ npm --prefix frontend run dev
 ```
 
 Open http://localhost:3000, create an account, and copy the 6-digit code from the API terminal.
+
+## Example data
+
+```bash
+venv/bin/python scripts/sample_data.py
+```
+
+Stop the API first. This fills the local database with an invented construction company: three projects and one account per role. The addresses and
+the shared password are in the script. It refuses to touch any database other than `.local/dev.db`. To run it again, delete that file.
 
 ## Checks
 

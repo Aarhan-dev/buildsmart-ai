@@ -129,7 +129,7 @@ def add_camera(body: CameraCreate, db: Session = Depends(get_db), user: User = D
     project_access(db, user, body.project_id, "cameras.manage")
     cam = new_camera(body, body.project_id, user.id)
     db.add(cam)
-    audit(db, user, "Camera added", "Cameras", body.project_id, f"Added camera {cam.name}")
+    audit(db, user, "Camera added", "Cameras", body.project_id, cam.name)
     db.commit()
     return serialize(cam)
 
@@ -169,7 +169,7 @@ def edit_camera(camera_id: int, body: CameraPatch, db: Session = Depends(get_db)
         cam.stream_url_enc, cam.status, cam.status_detail = camera_urls.encrypt(url), "untested", None
     elif data.get("password") or data.get("username"):
         raise HTTPException(422, "Enter the stream address again when you change the login.")
-    audit(db, user, "Camera changed", "Cameras", cam.project_id, f"Edited camera {cam.name}")
+    audit(db, user, "Camera changed", "Cameras", cam.project_id, cam.name)
     db.commit()
     if data.get("stream_url") and cam.monitoring:
         cctv.stop(cam.id)
@@ -183,7 +183,7 @@ def remove_camera(camera_id: int, db: Session = Depends(get_db), user: User = De
     cctv.stop(cam.id)
     # Past violations keep their camera name; the stream credentials are erased.
     cam.removed_at, cam.monitoring, cam.stream_url_enc, cam.status = utcnow(), False, None, "offline"
-    audit(db, user, "Camera removed", "Cameras", cam.project_id, f"Removed camera {cam.name}")
+    audit(db, user, "Camera removed", "Cameras", cam.project_id, cam.name)
     db.commit()
     return {"removed": True}
 

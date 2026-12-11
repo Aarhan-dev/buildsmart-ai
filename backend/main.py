@@ -9,11 +9,15 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, DisconnectionError
 from backend.app.core.clock import use_zone
+from backend.app.core.permissions import use_org
 from backend.app.core.config import settings
 from backend.app.core.database import engine, ensure_schema
 from backend.app.models import models
 
 # Import API Routers
+from backend.app.api.business import router as business_router
+from backend.app.api.insights import router as insights_router
+from backend.app.api.organisations import router as organisations_router
 from backend.app.api.auth import router as auth_router
 from backend.app.api.projects import router as projects_router
 from backend.app.api.cameras import router as cameras_router
@@ -21,10 +25,8 @@ from backend.app.api.media import router as media_router
 from backend.app.api.violations import router as violations_router
 from backend.app.api.safety_ops import router as safety_router
 from backend.app.api.documents_reports import router as documents_router
-from backend.app.api.workspace import router as workspace_router
-from backend.app.api.audit_logs import router as audit_router
 from backend.app.services import cctv, jobs
-from backend.app.services.email_service import missing_settings
+from backend.app.services.email_service import missing_settings, using_testing_sender
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("buildsmart")
@@ -54,6 +56,8 @@ except Exception as e:  # noqa: BLE001
 async def lifespan(_: FastAPI):
     if missing := missing_settings():
         logger.error("Sign-up and password reset will not work: email is not set up, missing: %s", ", ".join(missing))
+    elif using_testing_sender():
+        logger.warning("Email uses Resend's testing sender: only the Resend account's own address receives anything. Verify a domain before inviting people.")
     jobs.start()
     threading.Thread(target=_resume_cameras, daemon=True).start()
     yield
@@ -99,6 +103,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 @app.middleware("http")
 async def security_headers(request, call_next):
     use_zone(request.headers.get("x-time-zone"))
+    use_org(request.headers.get("x-org"))
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -120,7 +125,7 @@ async def database_unavailable_handler(request, exc):
     )
 
 for api_router in (auth_router, projects_router, cameras_router, media_router, violations_router, safety_router,
-                   documents_router, workspace_router, audit_router):
+                   documents_router, organisations_router, business_router, insights_router):
     app.include_router(api_router, prefix=settings.API_V1_STR)
 
 

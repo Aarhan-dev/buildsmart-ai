@@ -20,6 +20,8 @@ class ProjectProfile(Base):
     __tablename__ = "project_profiles"
     project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    org_id = Column(Integer, ForeignKey("organisations.id"), nullable=True, index=True)  # filled for older projects at start
+    customer_id = Column(Integer, ForeignKey("biz_customers.id"), nullable=True, index=True)
     # Id used by the owner's commercial workspace (towers, units, finance) for the same project.
     client_ref = Column(String(100), nullable=True, index=True)
     organisation = Column(JSON, nullable=False, default=dict)    # contractor, manager, engineer, contact...
@@ -64,6 +66,7 @@ class ProjectInvite(Base):
     work_zones = Column(JSON, nullable=False, default=list)
     status = Column(String(20), nullable=False, default="pending")  # pending, accepted, declined, revoked
     email_sent = Column(Boolean, nullable=False, default=False)
+    email_problem = None  # why the email just attempted did not go out; not stored
     invited_by = Column(Integer, ForeignKey("users.id"), nullable=False)
     expires_at = Column(DateTime, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
@@ -195,6 +198,8 @@ class UserNotification(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=True)
     violation_id = Column(Integer, ForeignKey("safety_violations.id", ondelete="CASCADE"), nullable=True)
+    org_id = Column(Integer, ForeignKey("organisations.id", ondelete="CASCADE"), nullable=True)
+    link = Column(String(200), nullable=True)                 # screen in the web app, e.g. tasks?open=12
     kind = Column(String(40), nullable=False)
     severity = Column(String(20), nullable=True)
     title = Column(String(200), nullable=False)
