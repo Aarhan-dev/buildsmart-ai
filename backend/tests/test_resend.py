@@ -109,7 +109,7 @@ def test_verified_domain_reaches_anyone_by_changing_the_sender_only(client, rese
     resend.verified.add("mail.builder.example")
     assert ask(client, "customer@example.com").status_code == 200
     assert verify(client, "customer@example.com", last_code(resend)).status_code == 201
-    assert client.get("/api/auth/email-status").json() == {"notice": None}
+    assert client.get("/api/auth/email-status").json()["notice"] is None
 
 
 @pytest.mark.parametrize("error, status, words", [

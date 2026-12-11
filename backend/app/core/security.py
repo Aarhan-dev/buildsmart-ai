@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -10,6 +11,10 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
+
+
+def session_fingerprint(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 oauth2_scheme = OAuth2PasswordBearer(
@@ -98,14 +103,17 @@ def get_current_user(
         )
 
     from backend.app.models.models import User
+    from backend.app.models.identity import EndedSession, MailLink
     from backend.app.models.safety import UserSecurity
 
-    user, security = (
-        db.query(User, UserSecurity)
+    user, security, ended, reset_open = (
+        db.query(User, UserSecurity, EndedSession.fingerprint,
+                 db.query(MailLink.fingerprint).filter(MailLink.user_id == User.id, MailLink.kind == "reset").correlate(User).exists())
         .outerjoin(UserSecurity, UserSecurity.user_id == User.id)
+        .outerjoin(EndedSession, EndedSession.fingerprint == session_fingerprint(token))
         .filter(User.id == user_id)
         .first()
-    ) or (None, None)
+    ) or (None, None, None, None)
 
     if not user:
         raise HTTPException(
@@ -113,13 +121,18 @@ def get_current_user(
             detail="User not found"
         )
 
-    # Password changes and "sign out everywhere" invalidate older tokens.
-    if security and issued_at < security.tokens_valid_from.replace(tzinfo=timezone.utc).timestamp():
+    # Signing out ends this session; password changes and "sign out everywhere" end every older one.
+    if ended or security and issued_at < security.tokens_valid_from.replace(tzinfo=timezone.utc).timestamp():
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Your session has ended. Please sign in again.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    if reset_open and settings.AUTH_PROVIDER == "firebase":
+        from backend.app.services.accounts import ended_by_reset
+        if ended_by_reset(db, user_id):
+            raise HTTPException(401, "Your password was changed. Please sign in again.", headers={"WWW-Authenticate": "Bearer"})
 
     if not user.is_active:
         raise HTTPException(

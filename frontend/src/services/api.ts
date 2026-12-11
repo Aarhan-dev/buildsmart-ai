@@ -93,7 +93,7 @@ const stopTracking = (config?: TrackedConfig) => {
 // Session expiry
 // ---------------------------------------------------------------------------
 export const AUTH_NOTICE_KEY = 'buildsmart_auth_notice';
-const AUTH_ENDPOINTS = ['/auth/login', '/auth/send-signup-otp', '/auth/resend-signup-otp', '/auth/verify-signup-otp', '/auth/reset-password', '/auth/forgot-password', '/auth/join'];
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/send-signup-otp', '/auth/resend-signup-otp', '/auth/verify-signup-otp', '/auth/reset-password', '/auth/forgot-password', '/auth/join', '/auth/signup-link', '/auth/resend-link', '/auth/check-link', '/auth/confirm-link', '/auth/reset-link', '/auth/check-back', '/auth/finish-link', '/auth/logout'];
 
 
 // ---------------------------------------------------------------------------

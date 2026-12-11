@@ -9,6 +9,11 @@ const parse = (): Route => {
   return { path: path.split('/').filter(Boolean).map(decodeURIComponent), query: new URLSearchParams(query), key: raw };
 };
 
+// Emails lead here with a secret in the address itself (?mail=… or ?mode=…&oobCode=…). Move it to a page of ours and out of the history.
+const mail = new URLSearchParams(window.location.search);
+if (mail.get('mail')) history.replaceState(null, '', `${window.location.pathname}#/link?mail=${encodeURIComponent(mail.get('mail')!)}`);
+else if (mail.get('oobCode')) history.replaceState(null, '', `${window.location.pathname}#/link?code=${encodeURIComponent(mail.get('oobCode')!)}`);
+
 let current = parse();
 const listeners = new Set<() => void>();
 window.addEventListener('hashchange', () => {

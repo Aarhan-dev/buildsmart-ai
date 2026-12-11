@@ -67,7 +67,7 @@ def code(fake):
 
 
 def test_anyone_can_sign_up_and_reset_without_a_domain(client, brevo):
-    assert client.get("/api/auth/email-status").json() == {"notice": None}
+    assert client.get("/api/auth/email-status").json()["notice"] is None
     for email in ("first@gmail.example", "second@outlook.example", "third@company.example"):
         assert ask(client, email).status_code == 200
         assert brevo.accepted[-1]["to"] == [{"email": email}] and brevo.accepted[-1]["sender"]["email"] == SENDER

@@ -3,7 +3,8 @@ import { Bell, Building2, Check, ChevronsUpDown, CloudOff, HardHat, LogOut, Menu
 import { clearCache, invalidate, send, useApi } from '../lib/data';
 import { ago } from '../lib/format';
 import { href, navigate, useRoute } from '../lib/router';
-import { endSession, useUser } from '../lib/session';
+import { leave } from '../lib/auth';
+import { useUser } from '../lib/session';
 import type { Notice as Note } from '../lib/types';
 import { subscribeConnectionState } from '../services/api';
 import type { ConnectionState } from '../services/api';
@@ -81,7 +82,7 @@ const Notifications = () => {
     </Menu>);
 };
 
-export const signOut = () => { clearCache(); endSession(); window.location.hash = '#/login'; };
+export const signOut = () => { clearCache(); leave(); window.location.hash = '#/login'; };
 
 export const Shell: React.FC<{ children: React.ReactNode; onSearch: () => void }> = ({ children, onSearch }) => {
   const user = useUser();

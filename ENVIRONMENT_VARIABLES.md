@@ -43,3 +43,13 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 | `VITE_API_URL` | production | API address, with or without `/api`. Built into the page, so redeploy after a change. Leave empty locally. |
 
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are no longer used and can be removed.
+
+## Accounts with Firebase (optional)
+
+Only on the API. See [FIREBASE_MIGRATION.md](FIREBASE_MIGRATION.md).
+
+| Name | Needed | Meaning |
+|---|---|---|
+| `AUTH_PROVIDER` | no | `local` (default) or `firebase` |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | with `firebase` | Whole content of the private key file. **Secret** |
+| `FIREBASE_WEB_API_KEY` | with `firebase` | The apiKey of the web app in Firebase |

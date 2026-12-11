@@ -24,6 +24,11 @@ Base address: `/api`. Requests and answers are JSON unless noted. Interactive do
 | POST | `/api/auth/logout-all` | End every other session. |
 | POST | `/api/auth/forgot-password` | The answer is the same whether or not the account exists, and mail is sent after responding so timing does not tell either. |
 | POST | `/api/auth/reset-password` | Set a new password with the emailed code. |
+| POST | `/api/auth/logout` | End this session on the server. |
+| GET | `/api/auth/email-status` | Whether email works right now, and `method`: `code` or `link`. |
+| POST | `/api/auth/signup-link`, `/api/auth/resend-link` | Only with `AUTH_PROVIDER=firebase`, like all rows below. Firebase emails a link. The answer is the same for every address. |
+| POST | `/api/auth/check-back`, `/api/auth/finish-link` | Back from Firebase's page with the secret from the email. Finishing also takes the password. Returns a session. |
+| POST | `/api/auth/check-link`, `/api/auth/confirm-link`, `/api/auth/reset-link` | The same for links that open our own page, should Firebase ever allow that. |
 
 ## Projects, team and invitations
 

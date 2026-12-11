@@ -14,6 +14,7 @@ import { Button, LinkButton, Loading, Notice, Page, Toasts } from './ui/kit';
 const AuthScreens = lazy(() => import('./app/auth'));
 const SearchPalette = lazy(() => import('./app/Search'));
 const Print = lazy(() => import('./screens/Print'));
+const LinkPage = lazy(() => import('./app/auth/Link').then(m => ({ default: m.LinkPage })));
 const InvitePage = lazy(() => import('./app/auth/Invite').then(m => ({ default: m.InvitePage })));
 const S: Record<string, React.ComponentType> = Object.fromEntries(Object.entries({
   dashboard: () => import('./screens/Dashboard'), calendar: () => import('./screens/Calendar'), tasks: () => import('./screens/Tasks'), site: () => import('./screens/Site'), materials: () => import('./screens/Materials'),
@@ -94,5 +95,6 @@ export default function App() {
     document.addEventListener('visibilitychange', seen); return () => document.removeEventListener('visibilitychange', seen);
   }, []);
   useEffect(() => { if (!user) clearCache(); }, [user]);
-  return <Suspense fallback={<Splash />}>{user ? <OrgProvider key={user.id}><Inside /></OrgProvider> : <><ConnectionBanner /><AuthScreens /></>}<Toasts /></Suspense>;
+  const link = useRoute().path[0] === 'link';  // may belong to someone other than the person signed in
+  return <Suspense fallback={<Splash />}>{link ? <><ConnectionBanner /><LinkPage /></> : user ? <OrgProvider key={user.id}><Inside /></OrgProvider> : <><ConnectionBanner /><AuthScreens /></>}<Toasts /></Suspense>;
 }

@@ -3,6 +3,7 @@ import { UserPlus } from 'lucide-react';
 import { useOrg, useOrgUrl } from '../app/OrgContext';
 import { useSafety } from '../app/SafetyContext';
 import { explain, invalidate, send, useApi } from '../lib/data';
+import { copyInvitation } from '../lib/invitation';
 import { day } from '../lib/format';
 import { navigate } from '../lib/router';
 import type { Invite, Member, ProjectFull } from '../lib/types';
@@ -24,7 +25,7 @@ export const ProjectTeam: React.FC<{ p: ProjectFull }> = ({ p }) => {
         <li key={m.user_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-3 sm:px-5"><Avatar name={m.name} size={38} /><div className="min-w-0 flex-1 basis-44"><p className="font-semibold">{m.name}{m.user_id === user?.id && <span className="font-normal text-soft"> (you)</span>}</p>{m.email && <p className="truncate text-[14px] text-soft">{m.email}</p>}</div>
           <p className="min-w-[180px]">{m.role_label}<span className="block text-[13.5px] text-soft">{m.from_org ? 'Role covers every project' : m.work_zones.join(', ') || `Since ${day(m.since)}`}</span></p><span className="w-[76px] text-right">{editable && <Button small onClick={() => setDialog(m)}>Change</Button>}</span></li>); })}</ul>
     </Section>
-    {data.invites.length > 0 && <Section flush title="Open invitations"><ul>{data.invites.map(i => <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3"><div><p className="font-medium">{i.email}</p><p className="text-[14px] text-soft">{i.role_label}, {i.status === 'pending' ? `valid until ${day(i.expires_at)}` : i.status}{!i.email_sent && i.status === 'pending' && '. No email could be sent: they can accept after signing in with this address.'}</p></div><Button small onClick={() => withdraw(i)}>Withdraw</Button></li>)}</ul></Section>}
+    {data.invites.length > 0 && <Section flush title="Open invitations"><ul>{data.invites.map(i => <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3"><div><p className="font-medium">{i.email}</p><p className="text-[14px] text-soft">{i.role_label}, {i.status === 'pending' ? `valid until ${day(i.expires_at)}` : i.status}{!i.email_sent && i.status === 'pending' && '. No email could be sent: copy the invitation and send it yourself.'}</p></div><span className="flex gap-2">{i.status === 'pending' && <Button small onClick={() => copyInvitation(p.name, i)}>Copy invitation</Button>}<Button small onClick={() => withdraw(i)}>Withdraw</Button></span></li>)}</ul></Section>}
     {self && !self.from_org && self.role !== 'owner' && <Button kind="quiet" className="!text-critical hover:!bg-critical-tint" onClick={() => setLeave(true)}>Leave this project</Button>}
     {leave && <Confirm danger title={`Leave ${p.name}?`} action="Leave project" onClose={() => setLeave(false)} onConfirm={async () => { try { await send('delete', `/projects/${p.id}/members/${user!.id}`); } catch (e) { throw new Error(explain(e)); } refresh(); navigate('projects'); }}>Someone who manages the team has to add you again before you can come back.</Confirm>}
     {dialog && <MemberDialog p={p} member={dialog === 'add' ? null : dialog} taken={data.members.map(m => m.user_id)} onClose={() => setDialog(null)} />}

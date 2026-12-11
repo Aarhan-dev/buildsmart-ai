@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { joinByInvite, signIn } from '../../lib/auth';
+import { joinByInvite, leave, signIn } from '../../lib/auth';
 import { explain, invalidate, send, useApi } from '../../lib/data';
 import { day } from '../../lib/format';
 import { navigate } from '../../lib/router';
-import { endSession, setOrg, useUser } from '../../lib/session';
+import { setOrg, useUser } from '../../lib/session';
 import { Button, Field, Loading, Notice } from '../../ui/kit';
 import { AuthFrame, AuthLink, PasswordField } from './parts';
 
@@ -29,7 +29,7 @@ export const InvitePage = ({ token }: { token: string }) => {
   return (
     <AuthFrame title={`Join ${i.organisation}`} lead={<>{i.invited_by} invited {i.email} as <strong className="font-semibold text-ink">{i.title ? `${i.title} (${i.role_label})` : i.role_label}</strong>.</>}>
       {i.projects.length > 0 && <div className="mt-5 rounded-lg border border-line bg-sunken px-4 py-3"><p className="text-[13.5px] text-soft">Your projects</p><p className="font-medium">{i.projects.join(', ')}</p></div>}
-      {user && !same ? <div className="mt-5 space-y-4"><Notice tone="warn">You are signed in as {user.email}. This invitation is for {i.email}.</Notice><Button kind="primary" onClick={endSession}>Sign out and continue</Button></div> : (
+      {user && !same ? <div className="mt-5 space-y-4"><Notice tone="warn">You are signed in as {user.email}. This invitation is for {i.email}.</Notice><Button kind="primary" onClick={leave}>Sign out and continue</Button></div> : (
         <form onSubmit={submit} className="mt-5 space-y-4">
           {error && <Notice tone="error">{error}</Notice>}
           {!same && !i.has_account && <Field label="Full name"><input required minLength={2} autoFocus autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></Field>}
