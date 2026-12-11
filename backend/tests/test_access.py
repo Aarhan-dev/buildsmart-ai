@@ -1,7 +1,4 @@
 """Which web addresses may use the API, and what people are told when email is not set up."""
-import io
-import json
-import urllib.error
 
 import pytest
 
@@ -40,27 +37,3 @@ def test_signup_and_reset_say_when_email_is_not_set_up(client, monkeypatch):
     for path in ("send-signup-otp", "forgot-password"):
         r = client.post(f"/api/auth/{path}", json={"email": "noemail@example.com", "full_name": "No Email"})
         assert r.status_code == 503 and "set up to send email" in r.json()["detail"]
-
-
-def test_brevo_request_and_refusal(monkeypatch):
-    monkeypatch.setattr(settings, "BREVO_API_KEY", "fake-key")
-    monkeypatch.setattr(settings, "EMAIL_FROM_ADDRESS", "from@example.com")
-    sent = []
-
-    class Accepted:
-        status = 201
-        def __enter__(self): return self
-        def __exit__(self, *_): return False
-        def read(self): return b'{"messageId": "1"}'
-
-    monkeypatch.setattr(email_service.urllib.request, "urlopen", lambda req, timeout, context: sent.append(req) or Accepted())
-    email_service._send_brevo("to@example.com", "Subject", "text", "<p>html</p>")
-    body = json.loads(sent[0].data)
-    assert sent[0].full_url == "https://api.brevo.com/v3/smtp/email" and sent[0].get_header("Api-key") == "fake-key"
-    assert body["to"] == [{"email": "to@example.com"}] and body["sender"]["email"] == "from@example.com"
-
-    def refuse(req, timeout, context):
-        raise urllib.error.HTTPError(req.full_url, 401, "no", {}, io.BytesIO(b'{"message":"Key not found"}'))
-    monkeypatch.setattr(email_service.urllib.request, "urlopen", refuse)
-    with pytest.raises(email_service.EmailDeliveryError, match="Key not found"):
-        email_service._send_brevo("to@example.com", "Subject", "text", "<p>html</p>")

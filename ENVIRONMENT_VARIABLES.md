@@ -13,10 +13,10 @@ Templates: `backend/.env.example`, `frontend/.env.example`. Never commit real va
 | `CORS_ORIGIN_REGEX` | optional | Pattern for further allowed addresses, matched against the whole address. Vercel gives every deployment its own address; without this only the ones in `CORS_ORIGINS` can sign in. |
 | `APP_URL` | production | Web app address used in emails. |
 | `EMAIL_PROVIDER` | production | `brevo`, `resend`, `smtp`, or `console` (development only, refused in production). |
-| `EMAIL_FROM_ADDRESS` | production | Sender address verified with the provider. With Resend and no domain: `onboarding@resend.dev`, which only reaches your own Resend address. See [EMAIL_SETUP.md](EMAIL_SETUP.md). |
+| `EMAIL_FROM_ADDRESS` | production | Sender address verified with the provider. With Resend and no domain: `onboarding@resend.dev`, which only reaches your own Resend address. With Brevo any address you confirmed there, and everyone can be reached. See [EMAIL_SETUP.md](EMAIL_SETUP.md). |
 | `EMAIL_FROM_NAME` | no | Default `SafeSite 360`. |
 | `BREVO_API_KEY` / `RESEND_API_KEY` | with that provider | Server only, never in Vercel. A Resend key needs permission to send, nothing more. |
-| `RESEND_API_URL` | no | Only for tests against a stand-in. Leave it unset. |
+| `RESEND_API_URL`, `BREVO_API_URL` | no | Only for tests against a stand-in. Leave it unset. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD` | with `smtp` | Security is `starttls`, `ssl` or `none`. Render's free plan blocks SMTP ports: use Brevo or Resend there. |
 | `STORAGE_PROVIDER` | production | `supabase` or `local`. Render's disk is wiped on every deploy, so `local` loses evidence there. |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | with `supabase` | The service key stays on the server. Never put it in the web app. |

@@ -4,7 +4,8 @@ Transactional email delivery for SafeSite 360.
 Providers (EMAIL_PROVIDER):
   brevo   - HTTPS API (https://api.brevo.com). Works on hosts that block SMTP ports
             (Render free tier blocks outbound 25/465/587). Free tier: 300 emails/day,
-            sender can be a single verified address such as a Gmail account.
+            sender can be a single verified address such as a Gmail account, and anyone can
+            be reached without a domain. Brevo then replaces the visible sender address.
   resend  - HTTPS API (https://api.resend.com). With Resend's testing sender
             (onboarding@resend.dev) it only delivers to the address of the Resend account.
             Anyone else needs a domain verified at Resend and EMAIL_FROM_ADDRESS on that domain.
@@ -57,7 +58,7 @@ class EmailDeliveryError(Exception):
 
     def __init__(self, detail: str, reason: str = "unavailable"):
         detail = re.sub(r"[^\s@<>`'\"(]+@[^\s@<>`'\")]+", "[address]", detail)
-        super().__init__(re.sub(r"\bre_\w+", "[key]", detail))
+        super().__init__(re.sub(r"\b(re_|xkeysib-)[\w-]+", "[key]", detail))
         self.reason = reason
 
     @property
@@ -93,15 +94,15 @@ def current_fault() -> str | None:
     return PUBLIC[_fault] if _fault else None
 
 
-def _post_json(url: str, headers: dict, payload: dict, reason_for=lambda status, body: {401: "setup", 403: "setup", 429: "busy"}.get(status, "unavailable")) -> dict:
+def _call(url: str, headers: dict, payload: dict | None, reason_for=lambda status, body: {401: "setup", 403: "setup", 429: "busy"}.get(status, "unavailable")) -> dict:
     if any(not v.isascii() or not v.isprintable() for v in headers.values()):
         # Python's own error would quote the whole header, key included.
         raise EmailDeliveryError("the API key contains a line break or another character that does not belong in a key", "setup")
     req = urllib.request.Request(
         url,
-        data=json.dumps(payload).encode("utf-8"),
+        data=None if payload is None else json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", "Accept": "application/json", "User-Agent": USER_AGENT, **headers},
-        method="POST",
+        method="GET" if payload is None else "POST",
     )
     try:
         with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_SECONDS, context=TLS) as resp:
@@ -120,9 +121,46 @@ def _post_json(url: str, headers: dict, payload: dict, reason_for=lambda status,
         raise EmailDeliveryError(f"could not reach provider: {e}") from e
 
 
+def _brevo_reason(status: int, body: str) -> str:
+    """https://developers.brevo.com/docs/how-it-works: an error has a code and a message."""
+    try:
+        answer = json.loads(body)
+        code, message = str(answer.get("code", "")).lower(), str(answer.get("message", "")).lower()
+    except (ValueError, AttributeError):
+        code, message = "", body.lower()
+    if status == 402 or code in ("not_enough_credits", "insufficient credits"):
+        return "limit"
+    if status == 429:
+        return "busy"
+    if status in (401, 403) or "sender" in message:  # wrong key, blocked server address, account not approved, unverified sender
+        return "setup"
+    if status in (400, 422):
+        return "recipient" if " to" in message else "setup"
+    return "unavailable"
+
+
+_brevo_sender_ok: str | None = None  # the address last found to be verified
+
+
+def _check_brevo_sender() -> None:
+    """Brevo can accept a message from an unverified sender and drop it later, which would look like a sent code."""
+    global _brevo_sender_ok
+    sender = settings.EMAIL_FROM_ADDRESS.lower()
+    if _brevo_sender_ok == sender:
+        return
+    headers = {"api-key": settings.BREVO_API_KEY}
+    senders = _call(f"{settings.BREVO_API_URL}/senders", headers, None, _brevo_reason).get("senders") or []
+    if not any(str(s.get("email", "")).lower() == sender and s.get("active") for s in senders):
+        domains = _call(f"{settings.BREVO_API_URL}/senders/domains", headers, None, _brevo_reason).get("domains") or []
+        if not any(str(d.get("domain_name", "")).lower() == sender.rsplit("@", 1)[-1] and d.get("authenticated") for d in domains):
+            raise EmailDeliveryError("EMAIL_FROM_ADDRESS is not a verified sender at Brevo (Settings, Senders)", "setup")
+    _brevo_sender_ok = sender
+
+
 def _send_brevo(to: str, subject: str, text: str, html: str) -> None:
-    _post_json(
-        "https://api.brevo.com/v3/smtp/email",
+    _check_brevo_sender()
+    answer = _call(
+        f"{settings.BREVO_API_URL}/smtp/email",
         {"api-key": settings.BREVO_API_KEY},
         {
             "sender": {"name": settings.EMAIL_FROM_NAME, "email": settings.EMAIL_FROM_ADDRESS},
@@ -131,7 +169,11 @@ def _send_brevo(to: str, subject: str, text: str, html: str) -> None:
             "textContent": text,
             "htmlContent": html,
         },
+        _brevo_reason,
     )
+    if not answer.get("messageId"):
+        raise EmailDeliveryError("Brevo answered without a message id")
+    logger.info("Brevo accepted message %s", str(answer["messageId"]).split("@")[0].strip("<"))
 
 
 def _resend_reason(status: int, body: str) -> str:
@@ -155,7 +197,7 @@ def _resend_reason(status: int, body: str) -> str:
 
 
 def _send_resend(to: str, subject: str, text: str, html: str) -> None:
-    answer = _post_json(
+    answer = _call(
         f"{settings.RESEND_API_URL}/emails",
         {"Authorization": f"Bearer {settings.RESEND_API_KEY}"},
         {

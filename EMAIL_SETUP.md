@@ -1,6 +1,37 @@
-# Email setup with Resend
+# Email setup
 
-Sign-up codes, password resets and invitations are sent by the API through [Resend](https://resend.com). The key is kept on the server only.
+Sign-up codes, password resets and invitations are sent by the API. The provider is chosen with settings, and the key is kept on the server only.
+
+| | Who receives email | Needs a domain | Good for |
+|---|---|---|---|
+| **Resend, testing sender** | Only your own Resend address | No | Trying it out |
+| **Brevo, your normal address** | Everyone | No | Starting with real users |
+| **Resend or Brevo with your domain** | Everyone | Yes | Long term: your name as sender, fewest emails in spam |
+
+## Everyone, without a domain: Brevo
+
+1. Create a free account at [brevo.com](https://www.brevo.com) and complete the profile. If Brevo asks to activate or approve the account, do that first: until then it refuses every email.
+2. Open [Senders](https://account.brevo.com/senders), add your own address, for example your Gmail address, and confirm it with the code Brevo emails you.
+3. Open [SMTP & API](https://app.brevo.com/settings/keys/api), **API keys**, **Generate a new API key**. Copy it: it is shown once.
+4. Click your name, then **Security**, **Authorized IPs**. Either add the addresses Render shows under **Connect**, **Outbound** on the service page, or leave **Block unknown IP addresses** off. Otherwise Brevo can refuse the server even with a correct key.
+5. In Render, **Environment**, set these and choose **Save only** if a new version is about to be deployed, otherwise **Save and deploy**:
+
+| Key | Value |
+|---|---|
+| `EMAIL_PROVIDER` | `brevo` |
+| `EMAIL_FROM_ADDRESS` | the address confirmed in step 2 |
+| `BREVO_API_KEY` | the key from step 3 |
+
+`RESEND_API_KEY` can stay: it is not used while the provider is `brevo`.
+
+6. Have someone with another address sign up, and look in spam too.
+
+Good to know:
+- Brevo replaces a Gmail, Yahoo or Outlook sender by a technical address of its own, because such addresses cannot be authenticated. People still see the name **SafeSite 360**. More of these emails land in spam than with your own domain.
+- The free plan is reported to allow 300 emails a day.
+- The API checks that the sender is confirmed before it sends, because Brevo can accept an email from an unconfirmed sender and drop it later.
+
+# Resend
 
 | Stage | Sender | Who receives email |
 |---|---|---|
@@ -70,17 +101,17 @@ In the Vercel project open **Settings**, **Domains**, **Add Existing**, and add 
 
 ## What people see when an email cannot be sent
 
-A success message appears only after Resend has accepted the email. Otherwise no code is stored, there is no waiting time, and an earlier code keeps working.
+A success message appears only after the provider has accepted the email. Otherwise no code is stored, there is no waiting time, and an earlier code keeps working.
 
-| Resend's answer | Message | Status |
+| Provider's answer | Message | Status |
 |---|---|---|
-| Testing sender, other recipient | Email is still being tested, no email was sent | 403 |
-| Key wrong or revoked, domain not verified | Email is not set up correctly | 503 |
-| Daily or monthly limit (free plan: 100 a day, 3,000 a month) | Limit reached | 503 |
+| Testing sender, other recipient (Resend) | Email is still being tested, no email was sent | 403 |
+| Key wrong or revoked, domain or sender not verified, server address blocked | Email is not set up correctly | 503 |
+| Daily or monthly limit (Resend free plan: 100 a day, 3,000 a month) | Limit reached | 503 |
 | Too many requests at once | Busy, try again in a minute | 503 |
 | Recipient address refused | Check the address | 400 |
-| Resend down or unreachable | Try again in a few minutes | 503 |
+| Provider down or unreachable | Try again in a few minutes | 503 |
 
-Accepted is not yet delivered: a mailbox can still reject the message later. That shows on Resend's **Emails** page only.
+Accepted is not yet delivered: a mailbox can still reject the message later. That shows in the provider's own log only.
 Password reset gives the same answer for every address, so it never reveals who has an account. The exact reason is in the server log, without addresses, codes or the key.
 A refused invitation is kept and says so. The person can accept it in the app once they have an account with that address, which a new person can only get after a domain is verified.
