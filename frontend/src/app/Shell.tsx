@@ -44,7 +44,7 @@ const ProjectPicker = () => {
   if (!projects.length) return null;
   const shown = projects.filter(p => `${p.name} ${p.code} ${p.location}`.toLowerCase().includes(q.toLowerCase()));
   return (
-    <Menu label={`Project: ${project?.name ?? 'All projects'}`} align="left" width="w-[min(330px,calc(100vw-32px))]" className="flex max-w-[44vw] items-center gap-2 rounded-md px-2.5 py-1.5 font-semibold transition-colors hover:bg-page sm:max-w-[300px]"
+    <Menu label={`Project: ${project?.name ?? 'All projects'}`} align="left" width="w-[min(330px,calc(100vw-32px))]" className="flex max-w-[44vw] max-[359px]:max-w-[calc(100vw-204px)] items-center gap-2 rounded-md px-2.5 py-1.5 font-semibold transition-colors hover:bg-page sm:max-w-[300px]"
       trigger={<><HardHat size={18} strokeWidth={1.9} className="shrink-0 text-accent" aria-hidden="true" /><span className="truncate">{project?.name ?? 'All projects'}</span><Caret /></>}>
       {close => { const pick = (id: number | null) => { selectProject(id); close(); setQ(''); }; return <>
         {projects.length > 6 && <div className="px-2 pb-1.5"><input autoFocus type="search" aria-label="Find a project" placeholder="Find a project" value={q} onChange={e => setQ(e.target.value)} className="field" /></div>}
